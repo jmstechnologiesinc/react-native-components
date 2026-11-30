@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { List, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
 
+import { useListInsets, withLeadingInset } from '../List/listInsets';
 import { iconSlot, nodeSlot } from './listSlots';
 
 /**
@@ -41,6 +42,7 @@ const ListRow = ({
     children,
 }) => {
     const { colors, roundness, spacing } = useTheme();
+    const insets = useListInsets();
     const pressable = Boolean(onPress);
     const detailed = details ? (
         <View>
@@ -71,10 +73,12 @@ const ListRow = ({
                 testID={testID}
                 style={[
                     inset ? { paddingLeft: spacing.x2, paddingRight: spacing.x4 } : styles.flush,
+                    // Inside a Layout Body the body owns the side insets (listInsets.js).
+                    insets.item,
                     rounded && { marginHorizontal: spacing.x3, borderRadius: roundness * 4 },
                     selected && { backgroundColor: colors.secondaryContainer },
                 ]}
-                left={icon ? iconSlot(icon, iconColor) : undefined}
+                left={icon ? withLeadingInset(iconSlot(icon, iconColor), insets.leading) : undefined}
                 right={trailing ? nodeSlot(<View style={styles.trailing}>{trailing}</View>) : undefined}
             />
             {children}

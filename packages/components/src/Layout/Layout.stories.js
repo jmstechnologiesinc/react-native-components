@@ -4,6 +4,8 @@ import { View } from 'react-native';
 import { MD3LightTheme, Provider, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
 
 import { LAYOUT, PANE, Pane, PaneFooter, PaneHeader, PaneLayout, BottomSheet } from '.';
+import Body from './Body';
+import Panes from './Panes';
 import SideSheet from './SideSheet';
 import ListRow from '../ListRow/ListRow';
 import SideNav from '../SideNav/SideNav';
@@ -148,3 +150,46 @@ export const Sheets = () => {
         </Provider>
     );
 };
+
+// A contained body (1440 at most, centred, the window's MD3 margin inside) holding panes by weight and a fixed one.
+// Resize the window: from expanded up the panes stand side by side while every flexible one is at least a fixed
+// pane wide, else they stack in reading order.
+export const BodyPanes = () => (
+    <Provider>
+        <Window>
+            <Body width="contained">
+                <Panes>
+                    <Pane fixed accessibilityLabel="Fixed">
+                        <PaneHeader title="Fixed" subtitle="MD3 fixed pane" />
+                    </Pane>
+                    <Pane weight={2} accessibilityLabel="Two shares">
+                        <PaneHeader title="Weight 2" />
+                    </Pane>
+                    <Pane weight={3} accessibilityLabel="Three shares">
+                        <PaneHeader title="Weight 3" />
+                    </Pane>
+                </Panes>
+            </Body>
+        </Window>
+    </Provider>
+);
+
+// Transparent panes (`surface={false}`) with a nested body: the inner body adds no margins.
+export const TransparentPanes = () => (
+    <Provider>
+        <Window>
+            <Body width="contained">
+                <Panes align="center">
+                    <Pane weight={2} surface={false}>
+                        <Body>
+                            <Text variant="headlineMedium">Two fifths</Text>
+                        </Body>
+                    </Pane>
+                    <Pane weight={3} surface={false}>
+                        <Text variant="bodyLarge">Three fifths, centred against its neighbour.</Text>
+                    </Pane>
+                </Panes>
+            </Body>
+        </Window>
+    </Provider>
+);

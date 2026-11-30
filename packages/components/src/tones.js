@@ -54,3 +54,32 @@ export const toneColors = (theme, tone) => {
             return { container: colors.surfaceVariant, onContainer: colors.onSurfaceVariant, accent: colors.outline };
     }
 };
+
+// The MD3 surface roles a large area of a page (a band, a closing panel) can be set on, for contrast without rules.
+// Material (styles/color/roles) keeps backgrounds and large low-emphasis areas on the surface roles and reserves the
+// accent containers (primary, secondary, tertiary) for foreground components such as a FAB or a tonal button; text and
+// icons on any surface or surface container are `onSurface` / `onSurfaceVariant`, so a part set on one of these keeps
+// the theme's own pairs (no «on» color to swap).
+//
+// Paper's MD3 theme has no surface container roles; it keeps MD3's earlier tinted surfaces as `elevation.level1–5`,
+// which Material maps to the container roles (level 1 → container low, level 2 → container, level 3 → container high).
+// A host theme that declares the container role wins.
+export const SURFACE_TONES = Object.freeze({
+    surface: 'surface',
+    surfaceContainerLow: 'surfaceContainerLow',
+    surfaceContainer: 'surfaceContainer',
+    surfaceContainerHigh: 'surfaceContainerHigh',
+});
+
+const ELEVATION_OF_CONTAINER = Object.freeze({
+    [SURFACE_TONES.surfaceContainerLow]: 'level1',
+    [SURFACE_TONES.surfaceContainer]: 'level2',
+    [SURFACE_TONES.surfaceContainerHigh]: 'level3',
+});
+
+/** A surface tone's color, from the theme in use. An unknown tone is `surface`. */
+export const surfaceToneColor = (theme, tone) => {
+    const { colors } = theme;
+    const level = ELEVATION_OF_CONTAINER[tone];
+    return level ? colors[tone] ?? colors.elevation[level] : colors.surface;
+};

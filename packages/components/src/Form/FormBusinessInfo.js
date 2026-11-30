@@ -275,6 +275,8 @@ const FormBusinessInfo = ({
                                         ? `${localized('taxIdentificationNumber')} (${taxIdTypeLabel})`
                                         : localized('taxIdentificationNumber')
                                 }
+                                // Masked but not a credential: no saved password is filled in under its label.
+                                autoComplete="off"
                                 value={tin}
                                 onChangeText={(text) => inputActionHandler('tin', text)}
                             />

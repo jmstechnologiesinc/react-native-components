@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Text } from '@jmstechnologiesinc/react-native-paper';
+import { Button } from '@jmstechnologiesinc/react-native-paper';
 
 import FormPhoneNumber from './FormPhoneNumber';
 import EmailPassword from './FormEmailPassword';
@@ -73,24 +73,19 @@ const EmailOrPhoneSwitcher = ({
             )}
 
             {isSwitcherEnable ? (
-                <>
-                    <ScreenWrapper.Section>
-                        <Text style={{ textAlign: 'center' }}>OR</Text>
-                    </ScreenWrapper.Section>
-                    <ScreenWrapper.Section>
-                        <Button
-                            mode="outlined"
-                            icon={selectedLogin === LOGIN_OPTIONS.PHONE ? 'email-outline' : 'cellphone'}
-                            onPress={() =>
-                                setSelectedLogin(
-                                    selectedLogin === LOGIN_OPTIONS.PHONE ? LOGIN_OPTIONS.EMAIL : LOGIN_OPTIONS.PHONE
-                                )
-                            }
-                        >
-                            {localized(selectedLogin === LOGIN_OPTIONS.PHONE ? 'continueEmail' : 'continuePhoneNumber')}
-                        </Button>
-                    </ScreenWrapper.Section>
-                </>
+                <ScreenWrapper.Section>
+                    <Button
+                        mode="outlined"
+                        icon={selectedLogin === LOGIN_OPTIONS.PHONE ? 'email-outline' : 'cellphone'}
+                        onPress={() =>
+                            setSelectedLogin(
+                                selectedLogin === LOGIN_OPTIONS.PHONE ? LOGIN_OPTIONS.EMAIL : LOGIN_OPTIONS.PHONE
+                            )
+                        }
+                    >
+                        {localized(selectedLogin === LOGIN_OPTIONS.PHONE ? 'continueEmail' : 'continuePhoneNumber')}
+                    </Button>
+                </ScreenWrapper.Section>
             ) : null}
         </>
     );

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { List, MD3LightTheme, Text } from '@jmstechnologiesinc/react-native-paper';
 import * as JMSList from './List';
+import { useListInsets, withLeadingInset } from './listInsets';
 import { StyleSheet, ScrollView } from 'react-native';
 
 const ListItem = ({
@@ -26,6 +27,7 @@ const ListItem = ({
     metaTitleStyle,
     ...rests
 }) => {
+    const insets = useListInsets();
     const renderTitle = titleVariant
         ? ({ selectable, titleEllipsizeMode, color }) => (
               <Text
@@ -101,13 +103,13 @@ const ListItem = ({
         <List.Item
             title={renderTitle}
             description={renderDescription}
-            left={renderLeft}
+            left={withLeadingInset(renderLeft, insets.leading)}
             right={renderRight}
             titleVariant={titleVariant}
             titleNumberOfLines={titleNumberOfLines}
             descriptionNumberOfLines={descriptionNumberOfLines}
             onPress={onPress}
-            style={style}
+            style={[insets.item, style]}
             titleStyle={titleStyle}
             {...rests}
         />

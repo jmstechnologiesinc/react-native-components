@@ -5,7 +5,7 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Paragraph, Provider, TextInput } from '@jmstechnologiesinc/react-native-paper';
+import { Banner, MD3LightTheme, Provider, TextInput } from '@jmstechnologiesinc/react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
 import DriverInfo from '../FormDriverInfo';
@@ -51,18 +51,19 @@ const inputWithValue = (tree, value) =>
     tree.root.findAll((node) => node.type === 'TextInput' && node.props.value === value)[0];
 
 describe('Form.DriverInfo', () => {
-    it('keeps the disclosure and every field editable without the new props', () => {
+    it('shows its fields alone, every one editable, without the new props', () => {
         const tree = render(<DriverInfo {...DRIVER} />);
-        expect(tree.root.findAllByType(Paragraph)).toHaveLength(1);
+        // The background-check disclosure is the sign-up screen's banner, not the form's (owner, 2026-11-30).
+        expect(tree.root.findAllByType(Banner)).toHaveLength(0);
         expect(inputWithValue(tree, 'D1234567').props.editable).toBe(true);
         expect(inputWithValue(tree, '123456789').props.editable).toBe(true);
         // Each secret offers its «show» toggle while it can be typed.
         expect(tree.root.findAllByType(TextInput.Icon)).toHaveLength(2);
     });
 
-    it('shows every field read-only, shows the date it is given and drops the disclosure under readOnly', () => {
+    it('shows every field read-only and shows the date it is given under readOnly', () => {
         const tree = render(<DriverInfo {...DRIVER} dateOfBirth="01/02/90" readOnly />);
-        expect(tree.root.findAllByType(Paragraph)).toHaveLength(0);
+        expect(tree.root.findAllByType(Banner)).toHaveLength(0);
         // Alta y consola plan 2.4 (audit F6): not editable, and not disabled — the enabled colours.
         for (const value of ['D1234567', '01/02/90', '123456789']) {
             const { editable, textColor } = drawnInput(tree, value);
@@ -119,6 +120,12 @@ describe('Form.DriverInfo', () => {
         expect(inputWithValue(tree, '•••• 4567').props.secureTextEntry).toBe(false);
         expect(inputWithValue(tree, '•••• 4567').props.editable).toBe(false);
         expect(inputWithValue(tree, '1990 · 35–44')).toBeDefined();
+    });
+
+    it('tells a browser the masked licence and SSN are no saved password to fill in', () => {
+        const tree = render(<DriverInfo {...DRIVER} />);
+        expect(inputWithValue(tree, 'D1234567').props.autoComplete).toBe('off');
+        expect(inputWithValue(tree, '123456789').props.autoComplete).toBe('off');
     });
 
     it('keeps the licence secure and the SSN field by default', () => {

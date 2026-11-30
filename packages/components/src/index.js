@@ -97,7 +97,7 @@ export { default as DecisionDialog } from './DecisionDialog/DecisionDialog';
 export { useModalFocus } from './useModalFocus';
 export { default as Timeline } from './Timeline/Timeline';
 export { default as StateFlow } from './StateFlow/StateFlow';
-export { STATUS_TONES, toneColors } from './tones';
+export { STATUS_TONES, TONE_ICONS, toneColors } from './tones';
 
 // The generic UI of a web host (the partner console, the admin app), moved
 // here from the console: the MD3 pane system, data display and feedback,
@@ -110,6 +110,7 @@ export {
     SIZE_CLASS,
     SIZE_CLASS_BREAKPOINTS,
     SUPPORTING_MODE,
+    isExpandedOrWider,
     paneMetrics,
     sizeClassOf,
     tokenScale,
@@ -125,11 +126,38 @@ export {
     useFeedColumns,
     Breadcrumbs,
     Pane,
+    Panes,
     PaneHeader,
     PaneFooter,
     footerButtons,
     BottomSheet,
 } from './Layout';
+
+// A host's public pages, composed by the host piece by piece (owner, 2026-11-30: no page component, no content data):
+// the frame (LandingPage), the opening with its sign-in (LandingHero), each section from its pieces (SectionStack, its
+// heading SectionHeading, AvatarItem or SectionPhotoAvatar, Layout's Panes and Pane with a SectionPhoto beside it), their blocks
+// (PromoCards, IconList, IconCards, ImageCards, StepList, FaqAccordion), the closing invitation (ClosingInvitation) and
+// the site's footer (SiteFooter). Their words are the library's catalogue (`customer…` keys).
+export { default as SiteFooter } from './Landing/SiteFooter';
+// A public page's text link (the footer's, a landing's top app bar's): a real link on the web.
+export { default as TextLink } from './Landing/TextLink';
+export { default as LandingPage } from './Landing/LandingPage';
+export { default as LandingHero } from './Landing/LandingHero';
+export { default as SectionStack } from './Landing/SectionStack';
+export { default as SectionHeading } from './Landing/SectionHeading';
+export { default as AvatarItem } from './Landing/AvatarItem';
+export { default as SectionPhoto } from './Landing/SectionPhoto';
+export { default as SectionPhotoAvatar } from './Landing/SectionPhotoAvatar';
+export { default as IconCards } from './Landing/IconCards';
+export { default as PromoCards } from './Landing/PromoCards';
+export { default as IconList } from './Landing/IconList';
+export { default as ImageCards } from './Landing/ImageCards';
+export { default as StepList } from './Landing/StepList';
+export { default as FaqAccordion } from './Landing/FaqAccordion';
+export { default as ClosingInvitation } from './Landing/ClosingInvitation';
+// The page frame a host's own screens share with the landing pages (a form's single column: `<Body><Body
+// width="form">`): the window's MD3 margins and the approved body and form widths, from Layout.
+export { default as Body } from './Layout/Body';
 export { default as SectionCard } from './SectionCard/SectionCard';
 export { default as KeyValueList } from './KeyValueList/KeyValueList';
 export { default as ListRow } from './ListRow/ListRow';

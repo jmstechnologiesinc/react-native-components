@@ -9,7 +9,7 @@ import renderer, { act } from 'react-test-renderer';
 import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
-import { LAYOUT, PANE, Pane, PaneHeader, PaneLayout, paneMetrics, tokenScale, usePaneContext } from '..';
+import { LAYOUT, PANE, Pane, PaneHeader, PaneLayout, paneMetrics, SIZE_CLASS, tokenScale, usePaneContext } from '..';
 
 // The pane scaffold per window size: which panes show, how wide, and the
 // buttons PaneHeader adds from the layout (back, show supporting, close).
@@ -75,15 +75,19 @@ const widthOf = (tree, role) => StyleSheet.flatten(hostOf(tree, `pane-layout-${r
 const labelOf = (tree, testID) => hostOf(tree, testID)?.props.accessibilityLabel;
 
 describe('PaneLayout', () => {
-    it('L3 at XL: three panes side by side, list and supporting 360dp in tokens', () => {
+    it('L3 at XL: three panes side by side, list and supporting MD3 412dp (large and wider) in tokens', () => {
         setWindow(1700);
         const tree = render(<PaneLayout {...L3} />);
+        const { fixedPane } = paneMetrics(MD3LightTheme, SIZE_CLASS.EXTRA_LARGE);
 
+        expect(fixedPane).toBeCloseTo(412 * tokenScale(MD3LightTheme));
         expect(inlinePanes(tree)).toEqual(['list', 'detail', 'supporting']);
-        expect(widthOf(tree, 'list')).toBe(METRICS.fixedPane);
-        expect(widthOf(tree, 'supporting')).toBe(METRICS.fixedPane);
+        expect(widthOf(tree, 'list')).toBe(fixedPane);
+        expect(widthOf(tree, 'supporting')).toBe(fixedPane);
         expect(widthOf(tree, 'detail')).toBeUndefined();
-        expect(StyleSheet.flatten(hostOf(tree, 'pane-layout').props.style).padding).toBe(METRICS.margin);
+        expect(StyleSheet.flatten(hostOf(tree, 'pane-layout').props.style).padding).toBe(
+            paneMetrics(MD3LightTheme, SIZE_CLASS.EXTRA_LARGE).margin
+        );
         expect(StyleSheet.flatten(hostOf(tree, 'pane-layout-detail').props.style).marginLeft).toBe(METRICS.spacer);
         expect(hostOf(tree, 'header-Detail-show-supporting')).toBeUndefined();
     });
@@ -207,7 +211,8 @@ describe('PaneLayout', () => {
         const measure = (tree, width) =>
             act(() => hostOf(tree, 'pane-layout').props.onLayout({ nativeEvent: { layout: { width, height: 900 } } }));
         /** The flexible pane's width with the list beside it, in a layout `width` wide. */
-        const detailWidth = (width) => width - 2 * CONSOLE.margin - CONSOLE.spacer - CONSOLE.fixedPane;
+        const detailWidth = (width) =>
+            width - 2 * paneMetrics(CONSOLE_THEME, SIZE_CLASS.EXPANDED).margin - CONSOLE.spacer - CONSOLE.fixedPane;
 
         it('at 840 beside the rail the detail would be narrower than the list: one pane at a time', () => {
             setWindow(840);

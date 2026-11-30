@@ -4,10 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { IconButton, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
 
 import { localized } from '../Localization/Localization';
-import { paneMetrics, SIZE_CLASS } from './metrics';
+import { isExpandedOrWider, paneMetrics } from './metrics';
 import { useWindowSizeClass } from './useWindowSizeClass';
-
-const WIDE = new Set([SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE]);
 
 /**
  * Whether a list column and a detail column fit side by side in `width`: the detail at least as wide as the
@@ -47,11 +45,12 @@ const ListDetail = ({
     testID = 'list-detail',
 }) => {
     const theme = useTheme();
-    const metrics = paneMetrics(theme);
     const { sizeClass } = useWindowSizeClass();
+    // The list column is the compact fixed pane (360) on every window: a block inside a pane, not a window pane.
+    const metrics = paneMetrics(theme);
     const [measuredWidth, setMeasuredWidth] = useState(null);
     const onLayout = useCallback((event) => setMeasuredWidth(event.nativeEvent.layout.width), []);
-    const sideBySide = measuredWidth === null ? WIDE.has(sizeClass) : fitsListDetail(measuredWidth, metrics);
+    const sideBySide = measuredWidth === null ? isExpandedOrWider(sizeClass) : fitsListDetail(measuredWidth, metrics);
 
     const listColumn = (
         <View

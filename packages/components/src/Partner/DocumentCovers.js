@@ -13,8 +13,8 @@ import { PDF_MIME_TYPE } from '../ImagePicker/utils';
 
 /**
  * Two covers or more: a Material 3 hero carousel, one large item with the next one peeking, or all of them whole, side
- * by side and sharing the width, where each one is at least as wide as a column of MD3's feed (`paneMetrics.fixedPane`,
- * 360 dp: Layout `feedColumns`). A cover is Card.Cover's 16:9, so its height follows the width it is given.
+ * by side and sharing the width, where each one is at least as wide as a column of the feed
+ * (`paneMetrics.feedColumnMinWidth`, 360 dp on every window: Layout `feedColumns`). A cover is Card.Cover's 16:9, so its height follows the width it is given.
  *
  * The carousel's measures are Material's (material-components-android carousel): it snaps to an item, items stand
  * 8 dp apart, and the item that peeks is a small item of at most 56 dp (`m3_carousel_small_item_size_max`), here the
@@ -27,6 +27,7 @@ import { PDF_MIME_TYPE } from '../ImagePicker/utils';
 const CoverCarousel = ({ covers, renderCover, testID }) => {
     const theme = useTheme();
     const { spacing } = theme;
+    const coverMinWidth = paneMetrics(theme).feedColumnMinWidth;
     const [width, setWidth] = useState(0);
     const carouselRef = useRef(null);
     const restingItem = useRef(0);
@@ -47,7 +48,7 @@ const CoverCarousel = ({ covers, renderCover, testID }) => {
         );
 
     const share = (width - (covers.length - 1) * gap) / covers.length;
-    const fitWhole = share >= paneMetrics(theme).fixedPane;
+    const fitWhole = share >= coverMinWidth;
 
     // `restOf` changes only with these two.
     useEffect(() => {

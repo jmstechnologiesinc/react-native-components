@@ -49,4 +49,13 @@ describe('MutedText', () => {
         expect(JSON.stringify(text.props.style)).toContain(MD3LightTheme.colors.onSurfaceVariant);
         expect(textOf(tree)).toContain('No open tasks');
     });
+
+    it("passes Paper Text's own props through, such as a heading's role", () => {
+        const tree = render(
+            <MutedText variant="titleSmall" accessibilityRole="header" testID="muted">
+                Legal
+            </MutedText>
+        );
+        expect(hostOf(tree, 'muted').props.accessibilityRole).toBe('header');
+    });
 });
