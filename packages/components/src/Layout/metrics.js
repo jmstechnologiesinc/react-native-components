@@ -1,14 +1,26 @@
+import { useWindowDimensions } from 'react-native';
+
 import { useTheme } from '@jmstechnologiesinc/react-native-paper';
 
 // MD3 pane geometry (canvas «MD3 layouts v1»), expressed in the Paper theme's tokens.
 //
-// Every size is a token of the theme in use, never a raw pixel: Paper scales its tokens
-// (`moderateScale`) and the hosts keep that scaling, on the web too. A pane 360 wide next to a
-// Paper component 1.16× its MD3 size would look shrunken; derived from the tokens, the panes scale
-// with the components they hold. With an identity scale the values are MD3's exactly (80, 24, 360…).
+// Every size is a token of the theme in use, never a raw pixel: on a phone Paper scales its tokens
+// (`moderateScale`), and a pane 360 wide next to a Paper component scaled past its MD3 size would look
+// shrunken; derived from the tokens, the panes scale with the components they hold. On the web the
+// fork's size-matters is the identity (`scaling-utils.web.js`), so the values are MD3's exactly (80,
+// 24, 360…), as with any identity scale.
+//
+// The window's margins and the spacer between panes are the exception: they are the space around and between the
+// panes, not a component's size, so they stay MD3's exact dp on every device (16 compact, 24 from medium up, spacer
+// 24; audit 2026-11-29, owner order). A scaled token made them 16 × the scale on a phone (about 17 dp).
 
 /** The MD3 spacing unit, in dp: `theme.spacing.x1` is this, scaled. */
 const MD3_SPACING_UNIT = 4;
+
+/** MD3's window margins (compact, medium and wider) and the spacer between panes, in exact dp (grid units × 4). */
+const MD3_COMPACT_MARGIN = MD3_SPACING_UNIT * 4;
+const MD3_MARGIN = MD3_SPACING_UNIT * 6;
+const MD3_SPACER = MD3_SPACING_UNIT * 6;
 
 /**
  * How much the theme scales MD3's dp (`theme.spacing.x1 / 4`): 1 when the host renders dp 1:1.
@@ -19,29 +31,41 @@ const MD3_SPACING_UNIT = 4;
  */
 export const tokenScale = (theme) => theme.spacing.x1 / MD3_SPACING_UNIT;
 
+/** MD3's fixed pane on large and extra-large windows (m3.material.io breakpoints, large & extra-large), in dp. */
+const MD3_LARGE_FIXED_PANE = 412;
+
 /**
- * The pane geometry of a theme:
- * - `rail` 80 (`x20`), `margin` and `spacer` 24 (`x6`), `fixedPane` 360 (`x20 × 4.5`);
+ * The pane geometry of a theme, for a window `sizeClass` (compact by default):
+ * - `rail` 80 (`x20`), `spacer` 24 (exact dp, never scaled);
+ * - `margin`: the window's margin, MD3's 16 on a compact window and 24 from medium up (exact dp, never scaled);
+ * - `fixedPane`: MD3's fixed pane, 360 (`x20 × 4.5`), and 412 on large and extra-large windows: a canonical
+ *   pane's width (PaneLayout's list and supporting panes);
+ * - `feedColumnMinWidth` 360 (`x20 × 4.5`) on every window: the narrowest column of a feed (Feed, DocumentCovers).
+ *   MD3's feed sets no column minimum; this is the library's convention, the compact fixed pane's width;
  * - `paneRadius` 16 (MD3 shape «large», `roundness × 4`);
- * - `sideSheetWidth` 360 and `sideSheetRadius` 16;
+ * - `sideSheetWidth` 360 on every window (MD3: a side sheet is at most 400 wide) and `sideSheetRadius` 16;
  * - `bottomSheetMaxWidth` 640 (`x20 × 8`), `bottomSheetRadius` 28 (MD3 «extra large», `roundness × 7`);
  * - `dragHandle` 32 × 4 (`x8` × `x1`);
  * - `documentStage` 560 (`x20 × 7`): the fixed height of a document viewer inside a scrolling pane, a
  *   letter page at the fixed pane's width (360 × 11/8.5 ≈ 466) plus the viewer's own bar.
  *
  * @param {object} theme a Paper theme
+ * @param {string} [sizeClass] the window's SIZE_CLASS
  */
-export const paneMetrics = (theme) => {
+export const paneMetrics = (theme, sizeClass = SIZE_CLASS.COMPACT) => {
     const { spacing, roundness } = theme;
-    const fixedPane = spacing.x20 * 4.5;
+    const pane = spacing.x20 * 4.5;
+    const largeWindow = sizeClass === SIZE_CLASS.LARGE || sizeClass === SIZE_CLASS.EXTRA_LARGE;
+    const fixedPane = largeWindow ? MD3_LARGE_FIXED_PANE * tokenScale(theme) : pane;
     const paneRadius = roundness * 4;
     return Object.freeze({
         rail: spacing.x20,
-        margin: spacing.x6,
-        spacer: spacing.x6,
+        margin: sizeClass === SIZE_CLASS.COMPACT ? MD3_COMPACT_MARGIN : MD3_MARGIN,
+        spacer: MD3_SPACER,
         fixedPane,
+        feedColumnMinWidth: pane,
         paneRadius,
-        sideSheetWidth: fixedPane,
+        sideSheetWidth: pane,
         sideSheetRadius: paneRadius,
         bottomSheetMaxWidth: spacing.x20 * 8,
         bottomSheetRadius: roundness * 7,
@@ -50,8 +74,34 @@ export const paneMetrics = (theme) => {
     });
 };
 
-/** `paneMetrics` of the theme in use. */
-export const usePaneMetrics = () => paneMetrics(useTheme());
+/** `paneMetrics` of the theme in use, for the current window's size class (live, as `useWindowSizeClass`). */
+export const usePaneMetrics = () => {
+    const { width } = useWindowDimensions();
+    return paneMetrics(useTheme(), sizeClassOf(width));
+};
+
+/**
+ * The widest a form gets, in dp (theme-scaled where used): 412 from MD3's medium window up, stacked too; on a phone
+ * (compact) the landing's sign-in takes the column's whole width instead (owner, 2026-11-30). A **Daxir decision**
+ * (owner, 2026-11-29, D3): a content limit, never a pane's or a feed column's minimum (`fixedPane`,
+ * `feedColumnMinWidth`), though it shares the large fixed pane's value. Internal until the console round.
+ */
+export const FORM_MAX_WIDTH = 412;
+
+/**
+ * The readable width, in dp (theme-scaled where used): 640, a paragraph of about 60 characters (the adaptive Material
+ * codelab asks for a line of at most 60 characters; MD3 has no token for it). The landing's text width and a
+ * screen form's single column (owner, 2026-11-29: «B», a long form reads too narrow at 412).
+ */
+export const READABLE_WIDTH = 640;
+
+/**
+ * The widest a `Body` gets, in dp (theme-scaled where used, as every size here): `full` spans the window, `contained`
+ * stops at 1440 and is centred, `form` is a screen form's single column (`READABLE_WIDTH`), meant inside another body,
+ * which owns the window's margins. 1440 is a **Daxir decision** (owner, 2026-11-29): MD3 sets no maximum body width,
+ * nor a form width. Not exported from `Layout/index.js`.
+ */
+export const BODY_WIDTH = Object.freeze({ full: null, contained: 1440, form: READABLE_WIDTH });
 
 /** A modal bottom sheet never covers more than this share of the window's height. */
 export const BOTTOM_SHEET_MAX_HEIGHT = 0.85;
@@ -81,6 +131,16 @@ export const SIZE_CLASS_BREAKPOINTS = Object.freeze([
  * @returns {string} a SIZE_CLASS
  */
 export const sizeClassOf = (width) => SIZE_CLASS_BREAKPOINTS.find(([min]) => width >= min)?.[1] ?? SIZE_CLASS.COMPACT;
+
+const EXPANDED_OR_WIDER = new Set([SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE]);
+
+/**
+ * Whether a window class has room for two panes side by side (MD3: expanded and wider).
+ *
+ * @param {string} sizeClass a SIZE_CLASS
+ * @returns {boolean}
+ */
+export const isExpandedOrWider = (sizeClass) => EXPANDED_OR_WIDER.has(sizeClass);
 
 /** The layouts a screen may declare. */
 export const LAYOUT = Object.freeze({

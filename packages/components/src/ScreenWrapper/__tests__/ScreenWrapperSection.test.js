@@ -3,12 +3,15 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { List, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
 
+import Body from '../../Layout/Body';
 import { setI18nConfig } from '../../Localization/Localization';
 import MutedText from '../../MutedText/MutedText';
+import { containerPaddings } from '../ScreenWrapperContainer';
 import ScreenWrapperSection from '../ScreenWrapperSection';
 
 // A section's description is MD3's supporting text under its subheader: the theme's muted body text, on the spacing
@@ -43,6 +46,17 @@ describe('ScreenWrapperSection', () => {
         const description = tree.root.findByType(MutedText);
         expect(description.props.children).toBe('Where your earnings go');
         expect(description.props.style).toEqual({ paddingBottom: MD3LightTheme.spacing.x3 });
+    });
+
+    it('keeps its 16 side padding on a screen, and adds none inside a Layout Body (the body owns the margin)', () => {
+        const section = <ScreenWrapperSection withPaddingHorizontal />;
+        // The section's own view: the last View drawn (inside a Body, the body's comes first).
+        const sidePadding = (tree) => {
+            const style = StyleSheet.flatten(tree.root.findAll((node) => node.type === View).pop().props.style);
+            return [style.paddingLeft, style.paddingRight];
+        };
+        expect(sidePadding(render(section))).toEqual([containerPaddings.left, containerPaddings.right]);
+        expect(sidePadding(render(<Body>{section}</Body>))).toEqual([undefined, undefined]);
     });
 
     it('has no supporting text without a description', () => {

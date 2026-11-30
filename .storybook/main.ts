@@ -53,6 +53,8 @@ module.exports = {
     '../packages/components/src/StatusBanner/*.stories.?(ts|tsx|js|jsx)',
     // The partner directory's filter chip (2026-10-09); the composed pages are under Partner/.
     '../packages/components/src/MenuFilterChip/*.stories.?(ts|tsx|js|jsx)',
+    // The landing page's reusable parts, each shown inside the page's layout (2026-11-27).
+    '../packages/components/src/Landing/*.stories.?(ts|tsx|js|jsx)',
     // Only the display avatar: the picker's own stories need native modules.
     '../packages/components/src/ImagePicker/AvatarDisplay.stories.?(ts|tsx|js|jsx)',
   ],

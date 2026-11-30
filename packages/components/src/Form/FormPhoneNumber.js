@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, HelperText, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Button, HelperText } from '@jmstechnologiesinc/react-native-paper';
 
 import { PhoneInput } from '@jmstechnologiesinc/react-native-phone-input';
 
@@ -87,6 +87,10 @@ const FormPhoneNumber = ({
                                 {localized('phoneNumberIsRequired')}
                             </HelperText>
                         ) : null}
+                        {/* The input's own helper text (owner, 2026-11-29): what typing the number agrees to. */}
+                        {showPhoneVerificationCodeAgreement ? (
+                            <HelperText padding="none">{localized('phoneVerificationCodeAgreement')}</HelperText>
+                        ) : null}
                         <View id="recaptcha" />
                     </>
                 ) : null}
@@ -98,12 +102,6 @@ const FormPhoneNumber = ({
                         {localized('logIn')}
                     </Button>
                 </ScreenWrapper.Section>
-            ) : null}
-
-            {showPhoneVerificationCodeAgreement ? (
-                <HelperText style={{ marginBottom: MD3LightTheme.spacing.x2 }}>
-                    {localized('phoneVerificationCodeAgreement')}
-                </HelperText>
             ) : null}
 
             <FormVerificationCode

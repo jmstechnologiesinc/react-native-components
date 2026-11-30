@@ -49,8 +49,8 @@ const PaneLayout = ({
     supportingLabel,
     testID = 'pane-layout',
 }) => {
-    const metrics = paneMetrics(useTheme());
     const { sizeClass } = useWindowSizeClass();
+    const metrics = paneMetrics(useTheme(), sizeClass);
     const [measuredWidth, setMeasuredWidth] = useState(null);
     const onLayout = useCallback((event) => setMeasuredWidth(event.nativeEvent.layout.width), []);
     const arrangement =

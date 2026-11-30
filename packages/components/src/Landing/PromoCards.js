@@ -1,0 +1,63 @@
+import React from 'react';
+import { StyleSheet } from 'react-native';
+
+import { Button, Card, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+
+import { Feed } from '../Layout';
+import { CARD_MEDIA_ASPECT_RATIO, useLandingLayout } from './landingLayout';
+import { cardIcon } from './listLeading';
+
+/**
+ * A photograph's card with its action: cover; Paper's card header (Card.Title, as IconCards) with the role's icon in an
+ * Avatar.Icon, the title at its card size and the subtitle, every line shown; the description under it;
+ * filled button (owner, 2026-11-30); as Layout's MD3 feed, never more columns than cards, so the cards share the
+ * page's whole row (owner, 2026-11-30). Each is a flat card at elevation 1 (owner, 2026-11-30): Paper's card without
+ * a shadow (`contained`) on the landing's card surface (`cardColor`, MD3's surface container low); its picture in
+ * m3.material.io's cards' 2:1 frame (`CARD_MEDIA_ASPECT_RATIO`).
+ *
+ * @param {{items: {key: string, title: string, subtitle: string, text: string, icon: string,
+ *     cover: {uri: string, lqipUri: string},
+ *     action: {label: string, onPress: () => void, testID?: string}}[], testID?: string}} props
+ */
+const PromoCards = ({ items, testID }) => {
+    const { spacing } = useTheme();
+    const layout = useLandingLayout();
+    return (
+        <Feed gap={layout.gutter} maxColumns={items.length} testID={testID}>
+            {items.map((item) => (
+                <Card key={item.key} mode="contained" style={[styles.fill, { backgroundColor: layout.cardColor }]}>
+                    <Card.Cover source={item.cover} style={styles.cover} />
+                    <Card.Title
+                        title={item.title}
+                        subtitle={item.subtitle}
+                        titleVariant="titleLarge"
+                        titleNumberOfLines={0}
+                        subtitleNumberOfLines={0}
+                        left={cardIcon(item.icon)}
+                    />
+                    <Card.Content>
+                        <Text variant="bodyMedium">{item.text}</Text>
+                    </Card.Content>
+                    {/* MD3's card padding (16 dp) around the action, the inset of the card's title and text, so the
+                        button lines up with them (Paper's actions keep 8). */}
+                    <Card.Actions style={{ padding: spacing.x4 }}>
+                        <Button mode="contained" onPress={item.action.onPress} testID={item.action.testID}>
+                            {item.action.label}
+                        </Button>
+                    </Card.Actions>
+                </Card>
+            ))}
+        </Feed>
+    );
+};
+
+const styles = StyleSheet.create({
+    fill: {
+        flex: 1,
+    },
+    cover: {
+        aspectRatio: CARD_MEDIA_ASPECT_RATIO,
+    },
+});
+
+export default PromoCards;

@@ -2783,59 +2783,6 @@
       },
       "children": [
        {
-        "type": "Text",
-        "props": {
-         "style": [
-          {
-           "color": "rgb(31, 27, 22)"
-          },
-          {
-           "textAlign": "left"
-          },
-          [
-           {
-            "textAlign": "left"
-           },
-           {
-            "color": "rgba(31, 27, 22, 0.87)",
-            "writingDirection": "ltr"
-           },
-           [
-            {
-             "fontSize": 22,
-             "lineHeight": 31.428571428571427,
-             "marginVertical": 3.142857142857143,
-             "letterSpacing": 0.39285714285714285
-            },
-            null
-           ]
-          ]
-         ]
-        },
-        "children": [
-         "Before granting new drivers to access the platform, undefined uses Checkr as its third-party provider to run secure background checks to ensure safety and security of all members of its platform."
-        ]
-       }
-      ]
-     },
-     {
-      "type": "View",
-      "props": {
-       "style": [
-        {
-         "paddingTop": 12.571428571428571,
-         "paddingBottom": 12.571428571428571
-        },
-        [
-         {
-          "flex": null
-         },
-         null
-        ]
-       ]
-      },
-      "children": [
-       {
         "type": "View",
         "props": {
          "style": {}
@@ -3048,6 +2995,7 @@
              "secureTextEntry": true,
              "autoCapitalize": "none",
              "autoCorrect": false,
+             "autoComplete": "off",
              "maxFontSizeMultiplier": 1.5,
              "placeholder": " ",
              "editable": true,
@@ -3744,6 +3692,7 @@
              "secureTextEntry": true,
              "autoCapitalize": "none",
              "autoCorrect": false,
+             "autoComplete": "off",
              "maxFontSizeMultiplier": 1.5,
              "placeholder": " ",
              "editable": true,
@@ -18306,6 +18255,7 @@
                "secureTextEntry": true,
                "autoCapitalize": "none",
                "autoCorrect": false,
+               "autoComplete": "off",
                "maxFontSizeMultiplier": 1.5,
                "placeholder": " ",
                "editable": true,
@@ -22060,6 +22010,7 @@
                "secureTextEntry": true,
                "autoCapitalize": "none",
                "autoCorrect": false,
+               "autoComplete": "off",
                "maxFontSizeMultiplier": 1.5,
                "placeholder": " ",
                "editable": false,
@@ -23083,59 +23034,6 @@
       },
       "children": [
        {
-        "type": "Text",
-        "props": {
-         "style": [
-          {
-           "color": "rgb(31, 27, 22)"
-          },
-          {
-           "textAlign": "left"
-          },
-          [
-           {
-            "textAlign": "left"
-           },
-           {
-            "color": "rgba(31, 27, 22, 0.87)",
-            "writingDirection": "ltr"
-           },
-           [
-            {
-             "fontSize": 22,
-             "lineHeight": 31.428571428571427,
-             "marginVertical": 3.142857142857143,
-             "letterSpacing": 0.39285714285714285
-            },
-            null
-           ]
-          ]
-         ]
-        },
-        "children": [
-         "Before granting new drivers to access the platform, undefined uses Checkr as its third-party provider to run secure background checks to ensure safety and security of all members of its platform."
-        ]
-       }
-      ]
-     },
-     {
-      "type": "View",
-      "props": {
-       "style": [
-        {
-         "paddingTop": 12.571428571428571,
-         "paddingBottom": 12.571428571428571
-        },
-        [
-         {
-          "flex": null
-         },
-         null
-        ]
-       ]
-      },
-      "children": [
-       {
         "type": "View",
         "props": {
          "style": {}
@@ -23348,6 +23246,7 @@
              "secureTextEntry": true,
              "autoCapitalize": "none",
              "autoCorrect": false,
+             "autoComplete": "off",
              "maxFontSizeMultiplier": 1.5,
              "placeholder": " ",
              "editable": true,
@@ -25048,7 +24947,10 @@
               "paddingVertical": 12.571428571428571,
               "paddingRight": 37.714285714285715
              },
-             null
+             [
+              null,
+              null
+             ]
             ]
            ],
            "collapsable": false
@@ -25203,7 +25105,10 @@
               "paddingVertical": 12.571428571428571,
               "paddingRight": 37.714285714285715
              },
-             null
+             [
+              null,
+              null
+             ]
             ]
            ],
            "collapsable": false
@@ -25429,7 +25334,10 @@
               "paddingVertical": 12.571428571428571,
               "paddingRight": 37.714285714285715
              },
-             null
+             [
+              null,
+              null
+             ]
             ]
            ],
            "collapsable": false

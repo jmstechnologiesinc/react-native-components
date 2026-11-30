@@ -9,10 +9,9 @@ import { sizeClassOf, tokenScale } from './metrics';
  * (`useWindowDimensions`).
  *
  * The class is read from the window's raw width: MD3 breakpoints are dp, and on the web a dp is a CSS
- * pixel. When Paper scales its tokens (the fork's size-matters scaling on the web), components and
- * panes grow, but the window a person has does not: classifying by the scaled width would treat a
- * 1024px laptop as "medium" and demand ~1850px for three panes. `scale` is still returned so a host
- * can size things with it.
+ * pixel. Where Paper scales its tokens (the fork's size-matters, on a phone; on the web it is the
+ * identity), components and panes grow, but the window a person has does not, so the class never
+ * depends on the scale. `scale` is still returned so a host can size things with it.
  *
  * @returns {{sizeClass: string, width: number, height: number, scale: number}} `width`/`height` are the
  *     window's, unscaled; `scale` is the theme's token scale

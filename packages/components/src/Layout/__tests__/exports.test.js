@@ -1,0 +1,52 @@
+// The library barrel loads every module, and some read the device's locales when imported.
+jest.mock('react-native-localize', () => ({
+    findBestLanguageTag: jest.fn(() => ({ languageTag: 'en', isRTL: false })),
+    getLocales: jest.fn(() => [{ languageCode: 'en', languageTag: 'en', countryCode: 'US', isRTL: false }]),
+}));
+
+import * as Layout from '..';
+import * as Library from '../..';
+
+// Characterization (C2): what Layout publishes, and the part of it the library's barrel publishes, by name.
+
+const LAYOUT_EXPORTS = [
+    'BOTTOM_SHEET_MAX_HEIGHT',
+    'BottomSheet',
+    'Breadcrumbs',
+    'Feed',
+    'LAYOUT',
+    'ListDetail',
+    'PANE',
+    'Pane',
+    'PaneFooter',
+    'PaneHeader',
+    'PaneLayout',
+    'Panes',
+    'SIZE_CLASS',
+    'SIZE_CLASS_BREAKPOINTS',
+    'SUPPORTING_MODE',
+    'feedColumns',
+    'fitsListDetail',
+    'footerButtons',
+    'isExpandedOrWider',
+    'paneArrangement',
+    'paneMetrics',
+    'sizeClassOf',
+    'tokenScale',
+    'useFeedColumns',
+    'usePaneContext',
+    'usePaneMetrics',
+    'useWindowSizeClass',
+];
+
+describe('Layout exports', () => {
+    it('Layout/index.js publishes exactly these names', () => {
+        expect(Object.keys(Layout).sort()).toEqual([...LAYOUT_EXPORTS].sort());
+    });
+
+    it('the library barrel publishes every one of them, the same binding', () => {
+        LAYOUT_EXPORTS.forEach((name) => {
+            expect([name, Library[name]]).toEqual([name, Layout[name]]);
+        });
+    });
+});

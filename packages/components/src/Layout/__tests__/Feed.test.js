@@ -5,7 +5,7 @@ import renderer, { act } from 'react-test-renderer';
 import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
 
 import Feed, { feedColumns } from '../Feed';
-import { paneMetrics } from '../metrics';
+import { paneMetrics, SIZE_CLASS, sizeClassOf } from '../metrics';
 
 // MD3's feed: as many columns as fit at least a fixed pane wide, each item as wide as its column.
 
@@ -13,7 +13,7 @@ const INITIAL_WINDOW = Dimensions.get('window');
 const METRICS = paneMetrics(MD3LightTheme);
 // The theme's tokens are scaled under jest (size-matters on the default window): widths are taken from the theme.
 const GAP = MD3LightTheme.spacing.x4;
-const TWO_COLUMNS = 2 * METRICS.fixedPane + GAP;
+const TWO_COLUMNS = 2 * METRICS.feedColumnMinWidth + GAP;
 
 const setWindow = (width) =>
     act(() => {
@@ -60,7 +60,21 @@ describe('feedColumns', () => {
     it('is one column until two fit at least a fixed pane wide each, with the gap between them', () => {
         expect(feedColumns(TWO_COLUMNS - 1, METRICS, GAP).columns).toBe(1);
         expect(feedColumns(TWO_COLUMNS, METRICS, GAP).columns).toBe(2);
-        expect(feedColumns(3 * METRICS.fixedPane + 2 * GAP, METRICS, GAP).columns).toBe(3);
+        expect(feedColumns(3 * METRICS.feedColumnMinWidth + 2 * GAP, METRICS, GAP).columns).toBe(3);
+    });
+
+    it('fits columns at a given `minWidth` instead of the fixed pane', () => {
+        expect(feedColumns(2 * 240 + GAP, METRICS, GAP, 240).columns).toBe(2);
+        expect(feedColumns(2 * 240 + GAP - 1, METRICS, GAP, 240).columns).toBe(1);
+    });
+
+    it('never has more columns than `maxColumns`, which then share the whole width', () => {
+        const width = 3 * METRICS.feedColumnMinWidth + 2 * GAP;
+        expect(feedColumns(width, METRICS, GAP, undefined, 2)).toEqual({
+            columns: 2,
+            itemWidth: Math.floor((width - GAP) / 2),
+        });
+        expect(feedColumns(TWO_COLUMNS - 1, METRICS, GAP, undefined, 2).columns).toBe(1);
     });
 
     it('is never fewer than one column, however narrow the width', () => {
@@ -104,5 +118,19 @@ describe('Feed', () => {
         expect(flatStyle(hostOf(tree, 'feed-item-0')).width).toBe(Math.floor((TWO_COLUMNS - GAP) / 2));
         setWindow(TWO_COLUMNS - 1);
         expect(flatStyle(hostOf(tree, 'feed-item-0')).width).toBe(Math.floor(TWO_COLUMNS - 1));
+    });
+
+    it('keeps the 360 column minimum on large and wider windows, where the fixed pane is 412', () => {
+        const fourColumns = 4 * METRICS.feedColumnMinWidth + 3 * GAP;
+        const sizeClass = sizeClassOf(fourColumns);
+        expect([SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE]).toContain(sizeClass);
+        expect(paneMetrics(MD3LightTheme, sizeClass).fixedPane).toBeGreaterThan(METRICS.feedColumnMinWidth);
+
+        setWindow(fourColumns);
+        const tree = render(feed());
+        expect(flatStyle(hostOf(tree, 'feed-item-0')).width).toBe(Math.floor((fourColumns - 3 * GAP) / 4));
+
+        measure(tree, fourColumns);
+        expect(flatStyle(hostOf(tree, 'feed-item-0')).width).toBe(Math.floor((fourColumns - 3 * GAP) / 4));
     });
 });

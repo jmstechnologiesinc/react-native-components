@@ -1,0 +1,45 @@
+import React from 'react';
+import { View } from 'react-native';
+
+import { Card, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+
+import { SURFACE_TONES, surfaceToneColor } from '../tones';
+import { cardIcon } from './listLeading';
+
+/**
+ * Points one under the other, each a flat card at elevation 2 (owner, 2026-11-30): Paper's card without a shadow
+ * (`contained`) on MD3's surface container, the colour of elevation level 2 (tones.js). Its parts are Paper's own
+ * composition at their default spaces: Card.Title with the point's icon in an Avatar.Icon in its leading slot, beside
+ * the title in MD3's title large (every line shown), then Card.Content with the text in body large. 16 dp between the
+ * cards.
+ *
+ * @param {{items: {key: string, title: string, text: string, icon: string}[], testID?: string}} props testIDs
+ *     `<testID>` and `<testID>-<key>`
+ */
+const IconCards = ({ items, testID }) => {
+    const theme = useTheme();
+    const { spacing } = theme;
+    return (
+        <View style={{ gap: spacing.x4 }} testID={testID}>
+            {items.map((item) => (
+                <Card
+                    key={item.key}
+                    mode="contained"
+                    style={{ backgroundColor: surfaceToneColor(theme, SURFACE_TONES.surfaceContainer) }}
+                    testID={testID ? `${testID}-${item.key}` : undefined}
+                >
+                    <Card.Title
+                        title={item.title}
+                        subtitle={item.text}
+
+                        titleVariant="titleMedium"
+                        titleNumberOfLines={0}
+                        left={cardIcon(item.icon)}
+                    />
+                </Card>
+            ))}
+        </View>
+    );
+};
+
+export default IconCards;

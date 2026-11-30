@@ -45,4 +45,20 @@ describe('Form.PhoneNumber', () => {
         expect(phoneInput.onPressFlag).toBeUndefined();
         expect(phoneInput.initialValue).toBe('+15555550100');
     });
+
+    it("keeps the code agreement as the input's helper text, in the number's own section", () => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={MD3LightTheme}>
+                    <FormPhoneNumber value="+15555550100" onChangeText={() => {}} />
+                </Provider>
+            );
+        });
+        const [numberSection] = tree.root.findAllByType('ScreenWrapper.Section');
+        const texts = numberSection.findAll((node) => typeof node.props.children === 'string');
+        // The catalogue is not loaded under jest: localized() gives the key.
+        expect(texts.map((node) => node.props.children)).toContain('phoneVerificationCodeAgreement');
+        act(() => tree.unmount());
+    });
 });

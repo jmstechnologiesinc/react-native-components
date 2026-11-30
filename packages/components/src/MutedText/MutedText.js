@@ -5,18 +5,13 @@ import { Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
 /**
  * Secondary body text in `onSurfaceVariant`: an empty section's line («No open tasks»), a hint.
  *
- * @param {{children?: React.ReactNode, variant?: string, numberOfLines?: number, style?: any,
- *     testID?: string}} props `variant` is an MD3 type role (default `bodyMedium`)
+ * @param {{children?: React.ReactNode, variant?: string, style?: any}} props `variant` is an MD3 type role (default
+ *     `bodyMedium`); every other prop is Paper Text's (`numberOfLines`, `testID`, `accessibilityRole`, …)
  */
-const MutedText = ({ children, variant = 'bodyMedium', numberOfLines, style, testID }) => {
+const MutedText = ({ children, variant = 'bodyMedium', style, ...rest }) => {
     const { colors } = useTheme();
     return (
-        <Text
-            variant={variant}
-            numberOfLines={numberOfLines}
-            style={[{ color: colors.onSurfaceVariant }, style]}
-            testID={testID}
-        >
+        <Text variant={variant} {...rest} style={[{ color: colors.onSurfaceVariant }, style]}>
             {children}
         </Text>
     );

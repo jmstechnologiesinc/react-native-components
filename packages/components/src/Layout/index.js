@@ -12,6 +12,7 @@ export {
     SIZE_CLASS,
     SIZE_CLASS_BREAKPOINTS,
     SUPPORTING_MODE,
+    isExpandedOrWider,
     paneMetrics,
     sizeClassOf,
     tokenScale,
@@ -25,6 +26,7 @@ export { default as ListDetail, fitsListDetail } from './ListDetail';
 export { default as Feed, feedColumns, useFeedColumns } from './Feed';
 export { default as Breadcrumbs } from './Breadcrumbs';
 export { default as Pane } from './Pane';
+export { default as Panes } from './Panes';
 export { default as PaneHeader } from './PaneHeader';
 export { default as PaneFooter, footerButtons } from './PaneFooter';
 export { default as BottomSheet } from './BottomSheet';

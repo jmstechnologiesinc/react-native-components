@@ -1,4 +1,4 @@
-import { LAYOUT, PANE, SIZE_CLASS, SUPPORTING_MODE } from './metrics';
+import { LAYOUT, PANE, SIZE_CLASS, SUPPORTING_MODE, isExpandedOrWider } from './metrics';
 
 /**
  * @typedef {object} PaneArrangement
@@ -6,8 +6,6 @@ import { LAYOUT, PANE, SIZE_CLASS, SUPPORTING_MODE } from './metrics';
  * @property {boolean} single one pane at a time (list ⇄ detail, with a back arrow)
  * @property {string} supporting a SUPPORTING_MODE
  */
-
-const WIDE = new Set([SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE]);
 
 /**
  * The MD3 collapse table, as data. Compact windows (<600) collapse like medium ones.
@@ -25,7 +23,7 @@ const WIDE = new Set([SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LA
  * @returns {PaneArrangement}
  */
 export const paneArrangement = (layout, sizeClass, activePane = PANE.LIST) => {
-    const wide = WIDE.has(sizeClass);
+    const wide = isExpandedOrWider(sizeClass);
     const single = [activePane === PANE.DETAIL ? PANE.DETAIL : PANE.LIST];
 
     switch (layout) {
@@ -66,6 +64,18 @@ const FALLBACK_CLASSES = Object.freeze([
 ]);
 
 /**
+ * The room the flexible panes of a row share: `width` (the panes' own, inside any margin) less the spacers between
+ * `count` panes and the `fixed` ones at `fixedPane`. The core of every pane rule here (`fitsWidth`, `fitsWeights`).
+ *
+ * @param {number} width
+ * @param {number} count
+ * @param {number} fixed
+ * @param {ReturnType<import('./metrics').paneMetrics>} metrics
+ * @returns {number}
+ */
+const flexibleRoom = (width, count, fixed, metrics) => width - (count - 1) * metrics.spacer - fixed * metrics.fixedPane;
+
+/**
  * Whether an arrangement fits `width` (the layout's own width, its padding included): every flexible pane at
  * least as wide as a fixed one (MD3: the flexible pane is the wider one). One pane always fits.
  *
@@ -78,10 +88,64 @@ export const fitsWidth = (arrangement, width, metrics) => {
     const { panes } = arrangement;
     if (arrangement.single || panes.length < 2) return true;
     const fixed = panes.filter((pane) => FIXED_WIDTH_PANES.has(pane)).length;
-    const flexible = panes.length - fixed;
-    if (!flexible) return true;
-    const room = width - 2 * metrics.margin - (panes.length - 1) * metrics.spacer - fixed * metrics.fixedPane;
-    return room / flexible >= metrics.fixedPane;
+    if (fixed === panes.length) return true;
+    return (
+        flexibleRoom(width - 2 * metrics.margin, panes.length, fixed, metrics) / (panes.length - fixed) >=
+        metrics.fixedPane
+    );
+};
+
+/**
+ * @typedef {object} PaneSize
+ * @property {boolean} [fixed] the pane is MD3's fixed pane (`metrics.fixedPane`)
+ * @property {number} [weight] a flexible pane's share of the room the flexible panes share (1 by default)
+ */
+
+const weightOf = (pane) => (pane.fixed ? 0 : pane.weight ?? 1);
+
+/**
+ * Whether `panes` fit side by side in `width` (their own room, inside the margins: `Body`'s available width or a
+ * pane's): the fixed ones at `fixedPane`, the rest sharing what is left after the spacers by weight, every flexible
+ * pane at least a fixed pane wide. The same rule as `fitsWidth` (equal panes are weight 1); it is RNC's policy
+ * (MD3 makes the flexible pane the wider one). One pane, or no flexible pane, always fits.
+ *
+ * @param {number} width
+ * @param {PaneSize[]} panes
+ * @param {ReturnType<import('./metrics').paneMetrics>} metrics
+ * @returns {boolean}
+ */
+export const fitsWeights = (width, panes, metrics) => {
+    if (panes.length < 2) return true;
+    const fixed = panes.filter((pane) => pane.fixed).length;
+    if (fixed === panes.length) return true;
+    const room = flexibleRoom(width, panes.length, fixed, metrics);
+    const total = panes.reduce((sum, pane) => sum + weightOf(pane), 0);
+    const narrowest = Math.min(...panes.filter((pane) => !pane.fixed).map(weightOf));
+    return (room * narrowest) / total >= metrics.fixedPane;
+};
+
+/**
+ * How `panes` stand in `width` (their own room): side by side when the window is expanded or wider (`wideWindow`;
+ * MD3 shows one pane on compact and medium windows, as `paneArrangement`) and they fit (`fitsWeights`), each at its
+ * width (fixed ones `fixedPane`, flexible ones their weight's share of the room); else stacked in the same order, each
+ * the whole `width`.
+ *
+ * @param {number} width
+ * @param {PaneSize[]} panes
+ * @param {ReturnType<import('./metrics').paneMetrics>} metrics
+ * @param {boolean} wideWindow
+ * @returns {{sideBySide: boolean, widths: number[]}}
+ */
+export const paneSplit = (width, panes, metrics, wideWindow) => {
+    const sideBySide = wideWindow && panes.length > 1 && fitsWeights(width, panes, metrics);
+    if (!sideBySide) return { sideBySide, widths: panes.map(() => width) };
+    const fixed = panes.filter((pane) => pane.fixed).length;
+    const room = flexibleRoom(width, panes.length, fixed, metrics);
+    const total = panes.reduce((sum, pane) => sum + weightOf(pane), 0);
+    return {
+        sideBySide,
+        widths: panes.map((pane) => (pane.fixed ? metrics.fixedPane : (room * weightOf(pane)) / total)),
+    };
 };
 
 /**
