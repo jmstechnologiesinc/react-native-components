@@ -1,7 +1,9 @@
 import React from 'react';
 import { Linking, Platform, StyleSheet } from 'react-native';
 
-import { Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Text } from 'react-native-paper';
+
+import { useAppTheme } from '../Theme/appTheme';
 
 /**
  * A public page's links, shared by the site's footer (SiteFooter) and a landing's top app bar (owner, 2026-11-30): a
@@ -44,7 +46,7 @@ export const LinkElement = ({ link, LinkComponent, children }) =>
  *     `{key, label, href?, hrefAttrs?, onPress?, lang?, to?}`
  */
 const TextLink = ({ link, variant, underlined, LinkComponent }) => {
-    const { colors, fonts, spacing } = useTheme();
+    const { colors, fonts, spacing } = useAppTheme();
     const target = targetOf(spacing);
     return (
         <LinkElement link={link} LinkComponent={LinkComponent}>

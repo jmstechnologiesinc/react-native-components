@@ -15,7 +15,6 @@ import React from 'react';
 
 import * as JMSList from '../List/List';
 import { localized } from '../Localization/Localization';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
 import { imageKitListImage, imageKitListImagelqip, isPublicUrl } from '../utils';
 
 const ProductListItem = ({
@@ -43,8 +42,6 @@ const ProductListItem = ({
         descriptionList.push(description);
     }
 
-    const setDynamicSize = description === undefined && photo === null ? moderateScale(56) : moderateScale(100);
-
     return (
         <JMSList.Item
             title={title}
@@ -58,7 +55,6 @@ const ProductListItem = ({
             onPress={onPress}
             titleNumberOfLines={0}
             left={left}
-            // style={{ height: setDynamicSize }}
         />
     );
 };

@@ -4,10 +4,10 @@
 // import() the first time a map renders. index.js, the native picker, is unchanged.
 import { View, Dimensions, StyleSheet } from 'react-native';
 import React from 'react';
-import { Appbar, IconButton, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
+import { Appbar, IconButton } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapboxGLWrapper from '../../MapboxGLWrapper';
+import { appTheme } from '../../Theme/appTheme';
 import AddressSelectionSheet from './AddressSelectionSheet';
 
 const MapPicker = ({
@@ -51,8 +51,8 @@ const MapPicker = ({
                 <View style={styles.iconLocation}>
                     <IconButton
                         icon="map-marker-outline"
-                        size={MD3LightTheme.spacing.x12}
-                        iconColor={MD3LightTheme.colors.primary}
+                        size={appTheme.spacing.x12}
+                        iconColor={appTheme.colors.primary}
                     />
                 </View>
             ) : null}
@@ -61,7 +61,7 @@ const MapPicker = ({
                 <View style={[styles.centerButton, { bottom: height * 0.25 }]}>
                     <IconButton
                         icon="crosshairs-gps"
-                        size={MD3LightTheme.spacing.x6}
+                        size={appTheme.spacing.x6}
                         mode="contained"
                         onPress={centerMapOnUserLocation}
                     />
@@ -74,7 +74,7 @@ const MapPicker = ({
                 isLoading={isLoading}
             />
 
-            <View style={[styles.backAction, { top: moderateScale(insets.top) }]}>
+            <View style={[styles.backAction, { top: insets.top }]}>
                 <Appbar.BackAction mode="contained" onPress={onBackPress} />
             </View>
         </>
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     },
     centerButton: {
         position: 'absolute',
-        right: MD3LightTheme.spacing.x2,
+        right: appTheme.spacing.x2,
     },
     backAction: {
         position: 'absolute',

@@ -1,8 +1,9 @@
 import React from 'react';
 
-import { Banner, MD3LightTheme, Card, Text, TouchableRipple } from '@jmstechnologiesinc/react-native-paper';
+import { Banner, Card, Text, TouchableRipple } from 'react-native-paper';
 
 import PhotoGallery from '../PhotoGallery/PhotoGallery';
+import { appTheme } from '../Theme/appTheme';
 
 const VendorView = ({
     title,
@@ -24,7 +25,7 @@ const VendorView = ({
             <TouchableRipple
                 onPress={onPressVendorOverview}
                 onLayout={onLayoutTitleOffsetY ? (event) => onLayoutTitleOffsetY(event.nativeEvent.layout.y) : null}
-                style={{ paddingBottom: MD3LightTheme.spacing.x2 }}
+                style={{ paddingBottom: appTheme.spacing.x2 }}
             >
                 <>
                     <Card.Title

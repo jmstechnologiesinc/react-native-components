@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Avatar } from '@jmstechnologiesinc/react-native-paper';
+import { Avatar } from 'react-native-paper';
 
 import { useLandingLayout } from './landingLayout';
 import SectionHeading from './SectionHeading';

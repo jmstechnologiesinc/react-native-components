@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Appbar, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Appbar, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 import { SUPPORTING_MODE } from './metrics';
 import { usePaneContext } from './PaneContext';
@@ -21,7 +22,7 @@ import { usePaneContext } from './PaneContext';
  * The top app bar of a pane, on Paper `Appbar` (not `Appbar.Header`: a pane has no status-bar inset).
  * From the enclosing PaneLayout it adds by itself the back arrow (single-pane windows, detail pane), the
  * button that opens a collapsed supporting pane (detail pane of L3, primary pane of L2B) and the close
- * button of a pane shown in a sheet. MD3 small app bar; the fork's `Appbar.Content` drops `subtitle` under
+ * button of a pane shown in a sheet. MD3 small app bar; Paper's `Appbar.Content` drops `subtitle` under
  * MD3, so the subtitle is drawn under the title here.
  *
  * @param {{title: string, subtitle?: string, onBack?: () => void, actions?: PaneAction[],
@@ -40,7 +41,7 @@ const PaneHeader = ({
     closeLabel,
     testID = 'pane-header',
 }) => {
-    const { colors, spacing } = useTheme();
+    const { colors, spacing } = useAppTheme();
     const pane = usePaneContext();
     const back = onBack ?? pane.onBack;
 

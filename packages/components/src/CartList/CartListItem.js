@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 
 import { View } from 'react-native';
 
-import { Text, Button, List, MD3LightTheme, Divider, Avatar, MD3Colors } from '@jmstechnologiesinc/react-native-paper';
+import { Text, Button, List, Divider, Avatar, MD3Colors } from 'react-native-paper';
 import { CART_ITEM_TYPE } from '@jmstechnologiesinc/cart';
 
 import CartListProductItem from './CartListProductItem';
@@ -13,6 +13,7 @@ import { Item as JMSItem } from '../List/List';
 import ButtonWrapper from '../ButtonWrapper/ButtonWrapper';
 import { getMainPhoto } from '@jmstechnologiesinc/commons';
 import { localized } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
 
 const CartListItem = ({
     title,
@@ -39,7 +40,7 @@ const CartListItem = ({
         return (
             <ScreenWrapper.Section
                 withPaddingHorizontal
-                style={{ paddingTop: MD3LightTheme.spacing.x8, paddingBottom: MD3LightTheme.spacing.x4 }}
+                style={{ paddingTop: appTheme.spacing.x8, paddingBottom: appTheme.spacing.x4 }}
             >
                 <Button mode="contained" onPress={() => onCheckout(item.vendorIds)}>
                     {checkoutTitle}
@@ -48,7 +49,7 @@ const CartListItem = ({
         );
     } else if (type === 'industryWarning') {
         return (
-            <View style={{ marginTop: MD3LightTheme.spacing.x4, marginBottom: MD3LightTheme.spacing.x4 }}>
+            <View style={{ marginTop: appTheme.spacing.x4, marginBottom: appTheme.spacing.x4 }}>
                 <Text variant={'headlineMedium'}>{vendor.title}</Text>
                 <Text variant={'bodyMedium'}>{description}</Text>
             </View>

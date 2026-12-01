@@ -3,9 +3,9 @@ import React from 'react';
 import { View } from 'react-native';
 
 import RNSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { MD3LightTheme, Text, TouchableRipple } from '@jmstechnologiesinc/react-native-paper';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
+import { Text, TouchableRipple } from 'react-native-paper';
 import { localized } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
 
 let row = [];
 let prevOpenedRow;
@@ -14,7 +14,7 @@ const rightSwipeActions = (onClick) => {
     return (
         <TouchableRipple
             style={{
-                backgroundColor: MD3LightTheme.colors.error,
+                backgroundColor: appTheme.colors.error,
                 justifyContent: 'center',
                 alignItems: 'flex-end',
             }}
@@ -23,8 +23,8 @@ const rightSwipeActions = (onClick) => {
             <Text
                 variant="labelLarge"
                 style={{
-                    color: MD3LightTheme.colors.onError,
-                    paddingHorizontal: moderateScale(24),
+                    color: appTheme.colors.onError,
+                    paddingHorizontal: appTheme.spacing.x6,
                 }}
             >
                 {localized('remove')}
@@ -53,7 +53,7 @@ const Swipeable = ({ children, onSwipeableRightOpen, index, isRemoveable = true,
         }}
         ref={(ref) => (row[index] = ref)}
     >
-        <View style={{ backgroundColor: MD3LightTheme.colors.background, flex: 1 }}>{children}</View>
+        <View style={{ backgroundColor: appTheme.colors.background, flex: 1 }}>{children}</View>
     </RNSwipeable>
 );
 

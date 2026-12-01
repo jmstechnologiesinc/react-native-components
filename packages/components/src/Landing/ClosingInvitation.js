@@ -1,8 +1,9 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Surface, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Button, Surface, Text } from 'react-native-paper';
 
+import { useAppTheme } from '../Theme/appTheme';
 import { SURFACE_TONES, surfaceToneColor } from '../tones';
 import { useLandingLayout } from './landingLayout';
 
@@ -18,7 +19,7 @@ import { useLandingLayout } from './landingLayout';
  *     tone?: string}} props
  */
 const ClosingInvitation = ({ title, text, action, tone = SURFACE_TONES.surfaceContainer }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const { spacing } = theme;
     const layout = useLandingLayout();
     return (

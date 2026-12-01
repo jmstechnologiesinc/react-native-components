@@ -3,7 +3,7 @@ import React from 'react';
 import * as JMSList from '../List/List';
 import { imageKitAvatar } from '../utils';
 
-import { Avatar } from '@jmstechnologiesinc/react-native-paper';
+import { Avatar } from 'react-native-paper';
 
 // ADR-0017 §5.4 — ONE `chips` CONTRACT, and it is DATA.
 //

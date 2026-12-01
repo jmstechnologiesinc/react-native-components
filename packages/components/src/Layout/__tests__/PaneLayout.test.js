@@ -6,9 +6,10 @@ import React from 'react';
 import { Dimensions, StyleSheet, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import { LAYOUT, PANE, Pane, PaneHeader, PaneLayout, paneMetrics, SIZE_CLASS, tokenScale, usePaneContext } from '..';
 
 // The pane scaffold per window size: which panes show, how wide, and the
@@ -17,8 +18,8 @@ import { LAYOUT, PANE, Pane, PaneHeader, PaneLayout, paneMetrics, SIZE_CLASS, to
 jest.useFakeTimers();
 
 const INITIAL_WINDOW = Dimensions.get('window');
-const SCALE = tokenScale(MD3LightTheme);
-const METRICS = paneMetrics(MD3LightTheme);
+const SCALE = tokenScale(appTheme);
+const METRICS = paneMetrics(appTheme);
 
 /** Sets the window to `width` raw pixels: MD3 breakpoints are dp, and a web dp is a CSS pixel. */
 const setWindow = (width) =>
@@ -31,7 +32,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -78,15 +79,15 @@ describe('PaneLayout', () => {
     it('L3 at XL: three panes side by side, list and supporting MD3 412dp (large and wider) in tokens', () => {
         setWindow(1700);
         const tree = render(<PaneLayout {...L3} />);
-        const { fixedPane } = paneMetrics(MD3LightTheme, SIZE_CLASS.EXTRA_LARGE);
+        const { fixedPane } = paneMetrics(appTheme, SIZE_CLASS.EXTRA_LARGE);
 
-        expect(fixedPane).toBeCloseTo(412 * tokenScale(MD3LightTheme));
+        expect(fixedPane).toBeCloseTo(412 * tokenScale(appTheme));
         expect(inlinePanes(tree)).toEqual(['list', 'detail', 'supporting']);
         expect(widthOf(tree, 'list')).toBe(fixedPane);
         expect(widthOf(tree, 'supporting')).toBe(fixedPane);
         expect(widthOf(tree, 'detail')).toBeUndefined();
         expect(StyleSheet.flatten(hostOf(tree, 'pane-layout').props.style).padding).toBe(
-            paneMetrics(MD3LightTheme, SIZE_CLASS.EXTRA_LARGE).margin
+            paneMetrics(appTheme, SIZE_CLASS.EXTRA_LARGE).margin
         );
         expect(StyleSheet.flatten(hostOf(tree, 'pane-layout-detail').props.style).marginLeft).toBe(METRICS.spacer);
         expect(hostOf(tree, 'header-Detail-show-supporting')).toBeUndefined();
@@ -112,7 +113,10 @@ describe('PaneLayout', () => {
         const sheet = hostOf(tree, 'pane-layout-supporting-sheet');
         expect(sheet.props.role).toBe('dialog');
         expect(sheet.props['aria-label']).toBe('Case');
-        expect(StyleSheet.flatten(sheet.props.style).width).toBe(METRICS.sideSheetWidth);
+        // Paper's Surface (iOS, Jest's platform) keeps the sheet's size on its outer layer.
+        expect(StyleSheet.flatten(hostOf(tree, 'pane-layout-supporting-sheet-outer-layer').props.style).width).toBe(
+            METRICS.sideSheetWidth
+        );
         // The pane inside the sheet is flat and its header closes the sheet.
         expect(StyleSheet.flatten(hostOf(tree, 'pane-Support').props.style).borderRadius).toBeUndefined();
         expect(labelOf(tree, 'header-Support-close')).toBe('Close');
@@ -138,7 +142,7 @@ describe('PaneLayout', () => {
 
         act(() => {
             tree.update(
-                <Provider theme={MD3LightTheme}>
+                <Provider theme={appTheme}>
                     <PaneLayout {...L2A} activePane={PANE.DETAIL} onBack={onBack} />
                 </Provider>
             );
@@ -193,9 +197,9 @@ describe('PaneLayout', () => {
         // The console's theme: Paper scales its tokens by the window the page loaded in, 1.157 at 1440 × 900.
         const CONSOLE_SCALE = 1.157;
         const CONSOLE_THEME = {
-            ...MD3LightTheme,
+            ...appTheme,
             spacing: Object.fromEntries(
-                Object.entries(MD3LightTheme.spacing).map(([key, value]) => [key, (value / SCALE) * CONSOLE_SCALE])
+                Object.entries(appTheme.spacing).map(([key, value]) => [key, (value / SCALE) * CONSOLE_SCALE])
             ),
         };
         const CONSOLE = paneMetrics(CONSOLE_THEME);
@@ -286,6 +290,71 @@ describe('PaneLayout', () => {
         expect(hostOf(tree, 'a').props.children).toBe('list:false');
         expect(hostOf(tree, 'b').props.children).toBe('detail:false');
     });
+
+    // A phone app keeps its full-bleed screen when the layout shows one pane, and knows it is alone.
+    it('tells a pane it shows alone, and a flush layout drops the window padding and colour only then', () => {
+        const Single = ({ name }) => {
+            const { single, fullBleed } = usePaneContext();
+            return <Text testID={name}>{`${single}/${fullBleed}`}</Text>;
+        };
+        const listDetail = (props) => (
+            <PaneLayout
+                layout={LAYOUT.L2A}
+                activePane={PANE.LIST}
+                list={<Single name="a" />}
+                detail={<Single name="b" />}
+                {...props}
+            />
+        );
+        const windowOf = (tree) => StyleSheet.flatten(hostOf(tree, 'pane-layout').props.style);
+
+        setWindow(700);
+        const flush = render(listDetail({ flush: true }));
+        expect(hostOf(flush, 'a').props.children).toBe('true/true');
+        expect(windowOf(flush).padding).toBe(0);
+        expect(windowOf(flush).backgroundColor).toBeUndefined();
+
+        // Not flush, a single pane keeps the window's margins on its surface container.
+        const framed = render(listDetail({}));
+        expect(hostOf(framed, 'a').props.children).toBe('true/false');
+        expect(windowOf(framed).padding).toBe(paneMetrics(appTheme, SIZE_CLASS.MEDIUM).margin);
+        expect(windowOf(framed).backgroundColor).toBe(appTheme.colors.surfaceContainer);
+
+        // A single-pane layout's pane is the only one too.
+        const single = render(<PaneLayout layout={LAYOUT.L1} primary={<Single name="p" />} flush />);
+        expect(hostOf(single, 'p').props.children).toBe('false/true');
+        expect(windowOf(single).padding).toBe(0);
+
+        setWindow(1400);
+        const wide = render(listDetail({ flush: true }));
+        expect(hostOf(wide, 'a').props.children).toBe('false/false');
+        expect(windowOf(wide).padding).toBe(paneMetrics(appTheme, SIZE_CLASS.LARGE).margin);
+        // MD3: the panes stand on the surface container.
+        expect(windowOf(wide).backgroundColor).toBe(appTheme.colors.surfaceContainer);
+    });
+
+    // Back from a detail, a phone finds the list where it left it, as under a pushed screen.
+    it('keeps the hidden list or detail mounted, not drawn, when asked', () => {
+        setWindow(700);
+        const Seen = ({ name }) => <Text testID={name}>{String(usePaneContext().visible)}</Text>;
+        const tree = render(
+            <PaneLayout
+                layout={LAYOUT.L2A}
+                activePane={PANE.DETAIL}
+                list={<Seen name="list" />}
+                detail={<Seen name="detail" />}
+                keepMounted
+            />
+        );
+        expect(inlinePanes(tree)).toEqual(['detail']);
+        expect(hostOf(tree, 'detail').props.children).toBe('true');
+        expect(hostOf(tree, 'list').props.children).toBe('false');
+        expect(StyleSheet.flatten(hostOf(tree, 'pane-layout-list-hidden').props.style).display).toBe('none');
+
+        setWindow(1400);
+        expect(hostOf(tree, 'pane-layout-list-hidden')).toBeUndefined();
+        expect(hostOf(tree, 'list').props.children).toBe('true');
+    });
 });
 
 describe('Pane and PaneHeader outside a layout', () => {
@@ -295,7 +364,7 @@ describe('Pane and PaneHeader outside a layout', () => {
         expect(pane.props.role).toBe('region');
         expect(pane.props['aria-label']).toBe('Queue');
         const style = StyleSheet.flatten(pane.props.style);
-        expect(style.backgroundColor).toBe(MD3LightTheme.colors.surface);
+        expect(style.backgroundColor).toBe(appTheme.colors.surface);
         expect(style.borderRadius).toBe(METRICS.paneRadius);
     });
 

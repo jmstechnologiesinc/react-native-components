@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
-import { IconButton, List, SegmentedButtons, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { IconButton, List, SegmentedButtons, Text } from 'react-native-paper';
 
 import { currentLocale, localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 export const ZOOM = Object.freeze({ min: 0.5, max: 4, step: 0.25, initial: 1 });
 
@@ -87,7 +88,7 @@ const DocumentViewer = ({
     onError,
     testID,
 }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const [currentZoom, setZoom] = useControllable(zoom, onZoomChange, ZOOM.initial);
     const [currentRotation, setRotation] = useControllable(rotation, onRotate, 0);
     const [currentPage, setPage] = useControllable(page, onPageChange, 1);

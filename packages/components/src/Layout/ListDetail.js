@@ -1,9 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { IconButton, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { IconButton, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 import { isExpandedOrWider, paneMetrics } from './metrics';
 import { useWindowSizeClass } from './useWindowSizeClass';
 
@@ -44,7 +45,7 @@ const ListDetail = ({
     backLabel,
     testID = 'list-detail',
 }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const { sizeClass } = useWindowSizeClass();
     // The list column is the compact fixed pane (360) on every window: a block inside a pane, not a window pane.
     const metrics = paneMetrics(theme);

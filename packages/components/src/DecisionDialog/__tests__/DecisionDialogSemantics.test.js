@@ -6,9 +6,10 @@ import React from 'react';
 import { Dimensions, Platform, StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import DecisionDialog from '../DecisionDialog';
 
 // The dialog contract on the web (WAI-ARIA dialog: role, aria-modal,
@@ -25,7 +26,7 @@ const mounted = [];
 const render = (element, options) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>, options);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>, options);
     });
     mounted.push(tree);
     return tree;
@@ -139,7 +140,7 @@ describe('DecisionDialog on the web', () => {
         const tree = renderWeb(<DecisionDialog {...base} />);
 
         const [bounded] = hostsWith(tree, (props) => maxHeightOf(props) !== undefined);
-        expect(maxHeightOf(bounded.props)).toBe(Dimensions.get('window').height - 2 * MD3LightTheme.spacing.x12);
+        expect(maxHeightOf(bounded.props)).toBe(Dimensions.get('window').height - 2 * appTheme.spacing.x12);
     });
 
     it('closes on Esc', () => {
@@ -164,7 +165,7 @@ describe('DecisionDialog on the web', () => {
 
         act(() => {
             tree.update(
-                <Provider theme={MD3LightTheme}>
+                <Provider theme={appTheme}>
                     <DecisionDialog {...base} visible={false} />
                 </Provider>
             );

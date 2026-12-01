@@ -1,9 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { HelperText, TextInput, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { HelperText, TextInput } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 // C-25 — how a form marks a field the server reports as changed
 // (`highlightFields`) or wrong (`errors`). The names are the ones the form
@@ -22,7 +23,7 @@ export const errorsOf = (errors, field) =>
  *  is what remains on a disabled input, where Paper ignores a custom outline.
  *  It is never greyed out. */
 export const ChangedHelperText = ({ visible }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     return visible ? (
         <HelperText type="info" padding="none" style={{ color: theme.colors.primary }}>
             {localized('global.changed')}
@@ -96,7 +97,7 @@ const FormField = ({
     input: Input = TextInput,
     ...props
 }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const hasServerError = errorsOf(errors, field).length > 0;
     return (
         <>

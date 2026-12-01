@@ -5,7 +5,7 @@ import { imageKitAvatar } from '../utils';
 
 import { interpunct, findAccountingItem, ACCOUNTING_ITEMS } from '@jmstechnologiesinc/commons';
 import { formatOrderID } from '@jmstechnologiesinc/order';
-import { Avatar } from '@jmstechnologiesinc/react-native-paper';
+import { Avatar } from 'react-native-paper';
 
 import { statusLabel } from './viewModel';
 

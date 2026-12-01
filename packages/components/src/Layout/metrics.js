@@ -1,14 +1,11 @@
 import { useWindowDimensions } from 'react-native';
 
-import { useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { useAppTheme } from '../Theme/appTheme';
 
 // MD3 pane geometry (canvas «MD3 layouts v1»), expressed in the Paper theme's tokens.
 //
-// Every size is a token of the theme in use, never a raw pixel: on a phone Paper scales its tokens
-// (`moderateScale`), and a pane 360 wide next to a Paper component scaled past its MD3 size would look
-// shrunken; derived from the tokens, the panes scale with the components they hold. On the web the
-// fork's size-matters is the identity (`scaling-utils.web.js`), so the values are MD3's exactly (80,
-// 24, 360…), as with any identity scale.
+// Every size is a token of the theme in use, never a raw pixel: derived from the tokens, the panes scale with the
+// components they hold. With `appTheme`'s plain dp tokens the values are MD3's exactly (80, 24, 360…).
 //
 // The window's margins and the spacer between panes are the exception: they are the space around and between the
 // panes, not a component's size, so they stay MD3's exact dp on every device (16 compact, 24 from medium up, spacer
@@ -24,7 +21,7 @@ const MD3_SPACER = MD3_SPACING_UNIT * 6;
 
 /**
  * How much the theme scales MD3's dp (`theme.spacing.x1 / 4`): 1 when the host renders dp 1:1.
- * Paper's `moderateScale` is linear, so every token carries the same factor.
+ * It assumes a theme scales every token by the same factor.
  *
  * @param {object} theme a Paper theme
  * @returns {number}
@@ -33,6 +30,31 @@ export const tokenScale = (theme) => theme.spacing.x1 / MD3_SPACING_UNIT;
 
 /** MD3's fixed pane on large and extra-large windows (m3.material.io breakpoints, large & extra-large), in dp. */
 const MD3_LARGE_FIXED_PANE = 412;
+
+/**
+ * The MD3 Expressive navigation rail, in dp: androidx compose material3 tokens at e49881f8 (VERSION 41.1.19) —
+ * NavigationRailCollapsedTokens (width 96, top space 44, item vertical space 4), NavigationRailExpandedTokens (width
+ * 220 to 360), NavigationRailVerticalItemTokens (indicator 56 × 32, icon-label space 4),
+ * NavigationRailHorizontalItemTokens (indicator height 56, icon-label space 8) and NavigationRailBaselineItemTokens
+ * (icon 24, indicator leading and trailing space 16, item height 64, space under the header 40); the items' horizontal
+ * padding, 20, is WideNavigationRail.kt's own (WNRItemHorizontalPadding), not a token.
+ */
+const MD3_EXPRESSIVE_RAIL = Object.freeze({
+    collapsedWidth: 96,
+    expandedWidth: 220,
+    topSpace: 44,
+    headerSpace: 40,
+    itemHeight: 64,
+    itemHorizontalPadding: 20,
+    itemVerticalSpace: 4,
+    collapsedIndicatorWidth: 56,
+    collapsedIndicatorHeight: 32,
+    collapsedIconLabelSpace: 4,
+    expandedIndicatorHeight: 56,
+    expandedIconLabelSpace: 8,
+    indicatorHorizontalSpace: 16,
+    iconSize: 24,
+});
 
 /**
  * The pane geometry of a theme, for a window `sizeClass` (compact by default):
@@ -44,8 +66,10 @@ const MD3_LARGE_FIXED_PANE = 412;
  *   MD3's feed sets no column minimum; this is the library's convention, the compact fixed pane's width;
  * - `paneRadius` 16 (MD3 shape «large», `roundness × 4`);
  * - `sideSheetWidth` 360 on every window (MD3: a side sheet is at most 400 wide) and `sideSheetRadius` 16;
+ * - `drawerWidth` 360: MD3's navigation drawer (standard and modal);
  * - `bottomSheetMaxWidth` 640 (`x20 × 8`), `bottomSheetRadius` 28 (MD3 «extra large», `roundness × 7`);
  * - `dragHandle` 32 × 4 (`x8` × `x1`);
+ * - `expressiveRail`: the MD3 Expressive navigation rail's sizes (MD3_EXPRESSIVE_RAIL), scaled as the theme's tokens;
  * - `documentStage` 560 (`x20 × 7`): the fixed height of a document viewer inside a scrolling pane, a
  *   letter page at the fixed pane's width (360 × 11/8.5 ≈ 466) plus the viewer's own bar.
  *
@@ -55,8 +79,7 @@ const MD3_LARGE_FIXED_PANE = 412;
 export const paneMetrics = (theme, sizeClass = SIZE_CLASS.COMPACT) => {
     const { spacing, roundness } = theme;
     const pane = spacing.x20 * 4.5;
-    const largeWindow = sizeClass === SIZE_CLASS.LARGE || sizeClass === SIZE_CLASS.EXTRA_LARGE;
-    const fixedPane = largeWindow ? MD3_LARGE_FIXED_PANE * tokenScale(theme) : pane;
+    const fixedPane = isLargeOrWider(sizeClass) ? MD3_LARGE_FIXED_PANE * tokenScale(theme) : pane;
     const paneRadius = roundness * 4;
     return Object.freeze({
         rail: spacing.x20,
@@ -66,18 +89,26 @@ export const paneMetrics = (theme, sizeClass = SIZE_CLASS.COMPACT) => {
         feedColumnMinWidth: pane,
         paneRadius,
         sideSheetWidth: pane,
+        drawerWidth: pane,
         sideSheetRadius: paneRadius,
         bottomSheetMaxWidth: spacing.x20 * 8,
         bottomSheetRadius: roundness * 7,
         dragHandle: Object.freeze({ width: spacing.x8, height: spacing.x1 }),
         documentStage: spacing.x20 * 7,
+        // The Expressive rail scales with the components it holds; its expanded width is the tokens' minimum, which
+        // holds a menu's labels and leaves the panes their room.
+        expressiveRail: Object.freeze(
+            Object.fromEntries(
+                Object.entries(MD3_EXPRESSIVE_RAIL).map(([name, dp]) => [name, dp * tokenScale(theme)])
+            )
+        ),
     });
 };
 
 /** `paneMetrics` of the theme in use, for the current window's size class (live, as `useWindowSizeClass`). */
 export const usePaneMetrics = () => {
     const { width } = useWindowDimensions();
-    return paneMetrics(useTheme(), sizeClassOf(width));
+    return paneMetrics(useAppTheme(), sizeClassOf(width));
 };
 
 /**
@@ -141,6 +172,17 @@ const EXPANDED_OR_WIDER = new Set([SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_C
  * @returns {boolean}
  */
 export const isExpandedOrWider = (sizeClass) => EXPANDED_OR_WIDER.has(sizeClass);
+
+const LARGE_OR_WIDER = new Set([SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE]);
+
+/**
+ * Whether a window class is large or wider (MD3: 1200 dp and up), where a fixed pane takes MD3's large-window
+ * width and a standard navigation drawer still leaves two panes their room.
+ *
+ * @param {string} sizeClass a SIZE_CLASS
+ * @returns {boolean}
+ */
+export const isLargeOrWider = (sizeClass) => LARGE_OR_WIDER.has(sizeClass);
 
 /** The layouts a screen may declare. */
 export const LAYOUT = Object.freeze({

@@ -1,16 +1,16 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Avatar, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
+import { Avatar, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
 import { formatDateTime } from '../Localization/format';
+import { useAppTheme } from '../Theme/appTheme';
 import { toneColors } from '../tones';
 
-const MARKER_SIZE = moderateScale(24);
-const DOT_SIZE = moderateScale(10);
-const RAIL_WIDTH = moderateScale(2);
+const MARKER_SIZE = 24;
+const DOT_SIZE = 10;
+const RAIL_WIDTH = 2;
 
 export const TIMELINE_VARIANTS = Object.freeze({ history: 'history', steps: 'steps' });
 
@@ -71,7 +71,7 @@ const StepMarker = ({ index, state, theme }) => {
  *   current, the rest are upcoming.
  */
 const Timeline = ({ items = [], variant = TIMELINE_VARIANTS.history, activeIndex = 0, testID }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const isSteps = variant === TIMELINE_VARIANTS.steps;
 
     return (

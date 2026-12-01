@@ -4,8 +4,10 @@ import { View } from 'react-native';
 
 import { isNumeric } from '@jmstechnologiesinc/commons';
 
-import { IconButton, MD3LightTheme, Text } from '@jmstechnologiesinc/react-native-paper';
+import { IconButton, Text } from 'react-native-paper';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
+
+import { appTheme } from '../Theme/appTheme';
 
 const QuantityButton = ({ value, minQuantity, maxQuantity, isDisabled, onPress }) => {
     let count = isNumeric(value) ? value : 0;
@@ -40,7 +42,7 @@ const QuantityButton = ({ value, minQuantity, maxQuantity, isDisabled, onPress }
                 onPress={onDecrease}
             />
             <Text
-                style={{ ...(isDisabled ? { color: MD3LightTheme.colors.surfaceDisabled } : null) }}
+                style={{ ...(isDisabled ? { color: appTheme.colors.surfaceDisabled } : null) }}
                 variant="headlineSmall"
             >
                 {count}

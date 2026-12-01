@@ -1,7 +1,7 @@
 import React, { Children, createContext, isValidElement, useContext, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@jmstechnologiesinc/react-native-paper';
+import { Text } from 'react-native-paper';
 
 import Pane from '../Layout/Pane';
 import Panes, { usePaneSplit } from '../Layout/Panes';

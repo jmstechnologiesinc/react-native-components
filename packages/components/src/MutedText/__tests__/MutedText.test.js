@@ -5,9 +5,10 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import MutedText from '../MutedText';
 
 jest.useFakeTimers();
@@ -17,7 +18,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -46,7 +47,7 @@ describe('MutedText', () => {
             </MutedText>
         );
         const text = hostOf(tree, 'muted');
-        expect(JSON.stringify(text.props.style)).toContain(MD3LightTheme.colors.onSurfaceVariant);
+        expect(JSON.stringify(text.props.style)).toContain(appTheme.colors.onSurfaceVariant);
         expect(textOf(tree)).toContain('No open tasks');
     });
 

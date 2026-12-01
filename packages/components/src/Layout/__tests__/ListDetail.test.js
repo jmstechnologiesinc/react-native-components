@@ -6,9 +6,10 @@ import React from 'react';
 import { Dimensions, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import ListDetail, { fitsListDetail } from '../ListDetail';
 import { paneMetrics } from '../metrics';
 
@@ -17,8 +18,8 @@ import { paneMetrics } from '../metrics';
 jest.useFakeTimers();
 
 const INITIAL_WINDOW = Dimensions.get('window');
-const METRICS = paneMetrics(MD3LightTheme);
-// The theme's tokens are scaled under jest (size-matters on the default window): widths are taken from the metrics.
+const METRICS = paneMetrics(appTheme);
+// Widths are taken from the metrics.
 const FITS = METRICS.fixedPane * 2 + METRICS.spacer;
 
 const setWindow = (width) =>
@@ -31,7 +32,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -95,7 +96,7 @@ describe('ListDetail', () => {
         expect(hostOf(tree, 'list-detail-list')).toBeTruthy();
         expect(hostOf(tree, 'list-detail-detail')).toBeUndefined();
 
-        act(() => tree.update(<Provider theme={MD3LightTheme}>{block({ onBack, showDetail: true })}</Provider>));
+        act(() => tree.update(<Provider theme={appTheme}>{block({ onBack, showDetail: true })}</Provider>));
         expect(hostOf(tree, 'list-detail-list')).toBeUndefined();
         expect(hostOf(tree, 'list-detail-detail')).toBeTruthy();
         const back = tree.root.findAll((node) => node.props.testID === 'list-detail-back' && node.props.onPress)[0];

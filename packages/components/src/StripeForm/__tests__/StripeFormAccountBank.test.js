@@ -9,9 +9,10 @@ jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider, TextInput } from '@jmstechnologiesinc/react-native-paper';
+import { Provider, TextInput } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import AccountBank from '../StripeFormAccountBank';
 
 jest.useFakeTimers();
@@ -21,7 +22,7 @@ const render = (props) => {
     let tree;
     act(() => {
         tree = renderer.create(
-            <Provider theme={MD3LightTheme}>
+            <Provider theme={appTheme}>
                 <AccountBank inputActionHandler={() => {}} {...props} />
             </Provider>
         );

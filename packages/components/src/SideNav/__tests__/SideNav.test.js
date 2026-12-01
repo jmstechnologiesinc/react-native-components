@@ -2,8 +2,9 @@ import React from 'react';
 import { Platform, Text, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Divider, Drawer, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, Drawer, List, Provider, TouchableRipple } from 'react-native-paper';
 
+import { appTheme } from '../../Theme/appTheme';
 import SideNav from '../SideNav';
 
 jest.useFakeTimers();
@@ -18,7 +19,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -71,7 +72,7 @@ describe('SideNav', () => {
     it('keeps the drawer gap under the first collapsed item by default', () => {
         const tree = render(<SideNav menuItems={MENU} onPress={() => {}} />);
         const wrappers = tree.root.findAll((node) => node.type === Drawer.CollapsedItem).map((node) => node.parent);
-        expect(wrappers[0].props.style).toEqual({ marginBottom: MD3LightTheme.spacing.x14 });
+        expect(wrappers[0].props.style).toEqual({ marginBottom: appTheme.spacing.x14 });
         expect(wrappers[1].props.style).toBeNull();
     });
 
@@ -195,7 +196,7 @@ describe('SideNav', () => {
                 <SideNav variant="rail" testID="rail" menuItems={MENU} selectedKey={selectedKey} onPress={() => {}} />
             );
             const rerender = (tree, selectedKey) =>
-                act(() => tree.update(<Provider theme={MD3LightTheme}>{sideNav(selectedKey)}</Provider>));
+                act(() => tree.update(<Provider theme={appTheme}>{sideNav(selectedKey)}</Provider>));
             const current = () => buttons.map((button) => button.attributes['aria-current']);
 
             const tree = render(sideNav('rules'));
@@ -211,6 +212,60 @@ describe('SideNav', () => {
 
             rerender(tree, null);
             expect(current()).toEqual([undefined, undefined]);
+        });
+    });
+
+    // The MD3 Expressive navigation rail (androidx WideNavigationRail): its menu button expands and collapses it;
+    // collapsed it shows the destinations, expanded every item, labelled groups under their section label.
+    describe('the Expressive rail', () => {
+        const ITEMS = [
+            { key: 'home', title: 'Home', icon: 'home', testID: 'item-home' },
+            { key: 'settings', title: 'Settings', icon: 'cog', testID: 'item-settings' },
+            { key: 'role', title: 'Delivery', icon: 'food', section: 'Explore', testID: 'item-role' },
+            { key: 'logOut', title: 'Log out', icon: 'power', action: true, testID: 'item-log-out' },
+        ];
+        const rail = (props) => (
+            <SideNav
+                variant="expressiveRail"
+                menuItems={ITEMS}
+                selectedKey="settings"
+                onPress={() => {}}
+                onToggle={() => {}}
+                {...props}
+            />
+        );
+        const itemIdsOf = (tree) =>
+            tree.root
+                .findAll((node) => node.type === TouchableRipple && String(node.props.testID).startsWith('item-'))
+                .map((node) => node.props.testID);
+        const toggleOf = (tree) => tree.root.find((node) => node.props.testID === 'side-nav-rail-toggle');
+
+        it('shows every destination when collapsed, no action, and its menu button expands it', () => {
+            const onToggle = jest.fn();
+            const tree = render(rail({ isExpanded: false, onToggle }));
+            expect(itemIdsOf(tree)).toEqual(['item-home', 'item-settings', 'item-role']);
+            expect(toggleOf(tree).props.icon).toBe('menu');
+            act(() => toggleOf(tree).props.onPress());
+            expect(onToggle).toHaveBeenCalledTimes(1);
+        });
+
+        it('shows every item when expanded, a labelled group under its section label, and no divider', () => {
+            const tree = render(rail({ isExpanded: true }));
+            expect(itemIdsOf(tree)).toEqual(['item-home', 'item-settings', 'item-role', 'item-log-out']);
+            expect(toggleOf(tree).props.icon).toBe('menu-open');
+            expect(tree.root.findAllByType(List.Subheader).map((node) => node.props.children)).toEqual(['Explore']);
+            expect(tree.root.findAllByType(Divider)).toHaveLength(0);
+        });
+
+        it('marks the active destination, and reports a press', () => {
+            const onPress = jest.fn();
+            const tree = render(rail({ isExpanded: true, onPress }));
+            const item = (testID) =>
+                tree.root.find((node) => node.type === TouchableRipple && node.props.testID === testID);
+            expect(item('item-settings').props.accessibilityState).toEqual({ selected: true });
+            expect(item('item-home').props.accessibilityState).toEqual({ selected: false });
+            act(() => item('item-role').props.onPress());
+            expect(onPress).toHaveBeenCalledWith(ITEMS[2]);
         });
     });
 });

@@ -6,11 +6,12 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { List, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { List, Provider } from 'react-native-paper';
 
 import Body from '../../Layout/Body';
 import { setI18nConfig } from '../../Localization/Localization';
 import MutedText from '../../MutedText/MutedText';
+import { appTheme } from '../../Theme/appTheme';
 import { containerPaddings } from '../ScreenWrapperContainer';
 import ScreenWrapperSection from '../ScreenWrapperSection';
 
@@ -24,7 +25,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -45,7 +46,7 @@ describe('ScreenWrapperSection', () => {
         expect(tree.root.findByType(List.Subheader).props.children).toBe('Payouts');
         const description = tree.root.findByType(MutedText);
         expect(description.props.children).toBe('Where your earnings go');
-        expect(description.props.style).toEqual({ paddingBottom: MD3LightTheme.spacing.x3 });
+        expect(description.props.style).toEqual({ paddingBottom: appTheme.spacing.x3 });
     });
 
     it('keeps its 16 side padding on a screen, and adds none inside a Layout Body (the body owns the margin)', () => {

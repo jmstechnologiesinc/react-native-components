@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
-import { Card, Text } from '@jmstechnologiesinc/react-native-paper';
+import { Card, Text } from 'react-native-paper';
 
 import { Feed } from '../Layout';
+import CardCoverImage from '../CardCoverImage/CardCoverImage';
 import { CARD_MEDIA_ASPECT_RATIO, useLandingLayout } from './landingLayout';
 
 /**
@@ -24,7 +25,7 @@ const ImageCards = ({ items, compact, testID }) => {
                 // Each card fills its cell, so a row's cards end together (as SectionCard and VendorListItem size
                 // theirs).
                 <Card key={item.key} mode="contained" style={[styles.fill, { backgroundColor: layout.cardColor }]}>
-                    {item.cover ? <Card.Cover source={item.cover} style={styles.cover} /> : null}
+                    {item.cover ? <CardCoverImage source={item.cover} style={styles.cover} /> : null}
                     <Card.Title title={item.title} titleVariant="headlineSmall" titleNumberOfLines={0} />
                     <Card.Content>
                         <Text variant="bodyLarge">{item.text}</Text>

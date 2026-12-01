@@ -5,7 +5,7 @@ import { FlatList, Animated, View } from 'react-native';
 const { dinero, toDecimal } = require('dinero.js');
 import I18n from 'i18n-js';
 
-import { List, MD3Colors, Divider } from '@jmstechnologiesinc/react-native-paper';
+import { List, MD3Colors, Divider } from 'react-native-paper';
 import {
     dynamicFormInitializeGroup,
     dynamicFormToggleCheckRadioValue,

@@ -1,14 +1,15 @@
 import React from 'react';
 
-import { Divider, MD3LightTheme, Text } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, Text } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import ChipList from '../ChipList/ChipList';
+import { appTheme } from '../Theme/appTheme';
 
 const TipsFilter = ({ options, description, selectedTipsPercentIndex, onTipsPercentPress }) => {
     return options?.length ? (
         <>
-            <Divider style={{ marginTop: MD3LightTheme.spacing.x2 }} />
+            <Divider style={{ marginTop: appTheme.spacing.x2 }} />
             <ScreenWrapper.Section title={localized('tips')} withPaddingHorizontal>
                 {description ? <Text>{description}</Text> : null}
             </ScreenWrapper.Section>

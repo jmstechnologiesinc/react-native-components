@@ -1,8 +1,9 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
-import { Chip, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Chip } from 'react-native-paper';
 import { ITEM_TYPE_ICON_MAPPING, ITEM_TYPE } from '@jmstechnologiesinc/commons';
+import { appTheme } from '../Theme/appTheme';
 import { makeLinkingCall } from '../utils';
 
 const ListItemChip = (chip) => {
@@ -38,7 +39,7 @@ const ListItemChip = (chip) => {
 
 const styles = StyleSheet.create({
     chip: {
-        marginRight: MD3LightTheme.spacing.x2,
+        marginRight: appTheme.spacing.x2,
     },
 });
 

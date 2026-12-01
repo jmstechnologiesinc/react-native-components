@@ -1,7 +1,5 @@
 import { Dimensions, Linking, PixelRatio, Platform } from 'react-native';
 
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
-
 import { Config } from './Config';
 
 export const makeLinkingCall = (phoneNumber) => {
@@ -60,29 +58,38 @@ const imagekitUrl = (photos) => {
     }
 };
 
+/**
+ * The dp sizes the product's photos are drawn at, and fetched at from ImageKit (`dpr` multiplies them by the
+ * device's pixel ratio): one source for the transform and the component that shows it.
+ */
+const IMAGE_SIZE = Object.freeze({
+    /** A list row's leading photo (ListPhoto, PhotoGalleryItem). */
+    listPhoto: 76,
+    /** A profile avatar (ImagePickerAvatar). */
+    avatar: 150,
+    /** A gallery's main photo band (PhotoGalleryMainImage). */
+    galleryMain: 195,
+});
+
 function imageKitListImage(photo) {
     return imagekitUrl(
-        `tr:h-${moderateScale(76)},w-${moderateScale(
-            76
-        )},q-100,pr-true,fo-auto,lo-true,${format},dpr-${PixelRatio.get()}/${photo}`
+        `tr:h-${IMAGE_SIZE.listPhoto},w-${IMAGE_SIZE.listPhoto},q-100,pr-true,fo-auto,lo-true,${format},dpr-${PixelRatio.get()}/${photo}`
     );
 }
 
 function imageKitListImagelqip(photo) {
-    return imagekitUrl(`tr:h-${moderateScale(76)},w-${moderateScale(76)},q-1,bl-10,f-webp/${photo}`);
+    return imagekitUrl(`tr:h-${IMAGE_SIZE.listPhoto},w-${IMAGE_SIZE.listPhoto},q-1,bl-10,f-webp/${photo}`);
 }
 
 function imageKitAvatar(photo) {
     return imagekitUrl(
-        `tr:h-${moderateScale(150)},w-${moderateScale(150)},r-${moderateScale(
-            150
-        )},q-100,pr-true,fo-face,lo-true,${format},dpr-${PixelRatio.get()}/${photo}`
+        `tr:h-${IMAGE_SIZE.avatar},w-${IMAGE_SIZE.avatar},r-${IMAGE_SIZE.avatar},q-100,pr-true,fo-face,lo-true,${format},dpr-${PixelRatio.get()}/${photo}`
     );
 }
 
 function imageKitPhotoGalleryMainImage(photo, cropMode = 'cm-pad_resize') {
     return imagekitUrl(
-        `tr:h-${moderateScale(195)},w-${
+        `tr:h-${IMAGE_SIZE.galleryMain},w-${
             Dimensions.get('window').width
         },q-100,pr-true,${cropMode},fo-auto,lo-true,${format},dpr-${PixelRatio.get()}/${photo}`
     );
@@ -90,7 +97,7 @@ function imageKitPhotoGalleryMainImage(photo, cropMode = 'cm-pad_resize') {
 
 function imageKitPhotoGalleryMainImageLqip(photo, cropMode = 'cm-pad_resize') {
     return imagekitUrl(
-        `tr:h-${moderateScale(195)},w-${Dimensions.get('window').width},q-1,${cropMode},bl-10,f-webp/${photo}`
+        `tr:h-${IMAGE_SIZE.galleryMain},w-${Dimensions.get('window').width},q-1,${cropMode},bl-10,f-webp/${photo}`
     );
 }
 
@@ -131,4 +138,5 @@ export {
     imageKitCardLqip,
     imageKitListImagelqip,
     isPublicUrl,
+    IMAGE_SIZE,
 };

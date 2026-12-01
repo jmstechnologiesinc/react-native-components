@@ -2,10 +2,11 @@ import React, { createRef } from 'react';
 import { Platform } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import ButtonWrapper from '../../ButtonWrapper/ButtonWrapper';
 import { localized } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import ImagePickerAvatar from '../ImagePickerAvatar';
 
 // The sheet is native; a stand-in records being opened and closed through the same ref the picker uses.
@@ -50,7 +51,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;

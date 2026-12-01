@@ -2,8 +2,9 @@ import React from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
+import { appTheme } from '../../Theme/appTheme';
 import Body from '../Body';
 import { useAvailableWidth } from '../LayoutContext';
 import { paneMetrics, SIZE_CLASS, tokenScale } from '../metrics';
@@ -16,7 +17,7 @@ import Panes, { usePaneSplit } from '../Panes';
 // a few cases run on the scaled theme too.
 
 const IDENTITY = {
-    ...MD3LightTheme,
+    ...appTheme,
     roundness: 4,
     spacing: Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`x${index + 1}`, 4 * (index + 1)])),
 };
@@ -345,12 +346,12 @@ describe('Panes (identity theme)', () => {
 
 describe('Pane', () => {
     it('without the new props: the same styles as before (flex 1, clipped surface, large shape)', () => {
-        const tree = render(<Pane testID="pane" />, MD3LightTheme);
+        const tree = render(<Pane testID="pane" />, appTheme);
         expect(styleOf(tree, 'pane')).toEqual({
             flex: 1,
             overflow: 'hidden',
-            backgroundColor: MD3LightTheme.colors.surface,
-            borderRadius: paneMetrics(MD3LightTheme).paneRadius,
+            backgroundColor: appTheme.colors.surface,
+            borderRadius: paneMetrics(appTheme).paneRadius,
         });
     });
 
@@ -377,7 +378,7 @@ describe('Pane', () => {
 });
 
 describe('on the scaled theme (Paper scales its tokens under jest)', () => {
-    const scale = tokenScale(MD3LightTheme);
+    const scale = tokenScale(appTheme);
 
     it('caps a contained body at 1440 dp in tokens, its margin a token', () => {
         setWindow(4000);
@@ -385,15 +386,15 @@ describe('on the scaled theme (Paper scales its tokens under jest)', () => {
             <Body testID="body" width="contained">
                 <Probe testID="probe" />
             </Body>,
-            MD3LightTheme
+            appTheme
         );
-        const { margin } = paneMetrics(MD3LightTheme, SIZE_CLASS.EXTRA_LARGE);
+        const { margin } = paneMetrics(appTheme, SIZE_CLASS.EXTRA_LARGE);
         expect(styleOf(tree, 'body').maxWidth).toBeCloseTo(1440 * scale);
         expect(widthOf(tree, 'probe')).toBeCloseTo(1440 * scale - 2 * margin);
     });
 
     it('decides the hero by the scaled fixed pane: 40 % of the room after the spacer', () => {
-        const metrics = paneMetrics(MD3LightTheme, SIZE_CLASS.EXPANDED);
+        const metrics = paneMetrics(appTheme, SIZE_CLASS.EXPANDED);
         const threshold = metrics.fixedPane / 0.4 + metrics.spacer;
         expect(fitsWeights(threshold - 1, HERO, metrics)).toBe(false);
         expect(fitsWeights(threshold + 1, HERO, metrics)).toBe(true);

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { useAppTheme } from '../Theme/appTheme';
 
 /**
  * A landing section's pieces one under the other, in the order they are written (its heading, then its blocks), MD3's
@@ -13,7 +13,7 @@ import { useTheme } from '@jmstechnologiesinc/react-native-paper';
  * @param {{testID?: string, children?: React.ReactNode}} props
  */
 const SectionStack = ({ testID, children }) => {
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     return (
         <View style={{ gap: spacing.x6 }} testID={testID}>
             {children}

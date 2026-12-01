@@ -9,10 +9,11 @@ import React from 'react';
 import { Linking } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { List, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { List, Provider } from 'react-native-paper';
 import { EN, ES } from '@jmstechnologiesinc/partner';
 
 import { registerFlatCatalog, setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import RuleClauseList from '../RuleClauseList';
 import { ruleClauseRows } from '../viewModel';
 
@@ -23,7 +24,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;

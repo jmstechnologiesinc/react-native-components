@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { View, Dimensions, ScrollView } from 'react-native';
 
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { appTheme } from '../Theme/appTheme';
 
 import * as Tabs from './Tabs';
 
@@ -95,7 +95,7 @@ export default class TabsScrollable extends React.PureComponent {
                     {
                         width: this.state.windowWidth,
                         flexDirection: 'row',
-                        backgroundColor: MD3LightTheme.colors.surface,
+                        backgroundColor: appTheme.colors.surface,
                     },
                     this.props.style,
                 ]}

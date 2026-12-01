@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
 
-import { Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Text } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import { LabelChip } from '../Partner/StatusChip';
 import ListRow from '../ListRow/ListRow';
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 import { stateFlowLayout } from './stateFlowLayout';
 
@@ -48,7 +49,7 @@ const StateFlow = ({
     transitionsLabel,
     testID = 'state-flow',
 }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const { colors, fonts, spacing } = theme;
     const [measured, setMeasured] = useState(null);
     // Until the drawing is measured, the window's width stands in, so the states are drawn (and announced) from the

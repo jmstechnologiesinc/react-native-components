@@ -2,15 +2,16 @@ import React from 'react';
 import { Image, Linking, StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { IconButton, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { IconButton, Provider } from 'react-native-paper';
 
+import { appTheme } from '../../Theme/appTheme';
 import SiteFooter from '../SiteFooter';
 
 // What a site's footer tells a browser and assistive technology (jest renders the native tree): its landmark, its
 // named navigation, each section's title as a heading over a list of links, every link Material's 48 dp target with its
 // name, the languages in the bottom row, and a link with only an address opened with Linking on a phone.
 
-const { spacing, fonts } = MD3LightTheme;
+const { spacing, fonts } = appTheme;
 const TARGET = spacing.x12;
 
 const SECTIONS = [
@@ -49,7 +50,7 @@ const render = (props) => {
     let tree;
     act(() => {
         tree = renderer.create(
-            <Provider theme={MD3LightTheme}>
+            <Provider theme={appTheme}>
                 <SiteFooter sections={SECTIONS} navigationLabel="Footer" testID="footer" {...props} />
             </Provider>
         );
@@ -201,7 +202,7 @@ describe('SiteFooter', () => {
         expect(textOf(languages)).toBe('Español');
         const copyright = hosts(tree, (props) => props.children === '© 2026 Daxir.')[0];
         expect(style(copyright).fontSize).toBe(fonts.bodySmall.fontSize);
-        expect(style(copyright).color).toBe(MD3LightTheme.colors.onSurfaceVariant);
+        expect(style(copyright).color).toBe(appTheme.colors.onSurfaceVariant);
     });
 
     it('spreads the bottom row on a wider window: the copyright at the start, the languages at the end', () => {

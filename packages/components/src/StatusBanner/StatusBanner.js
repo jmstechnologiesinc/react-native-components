@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 
-import { Banner, ThemeProvider, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Banner, ThemeProvider } from 'react-native-paper';
 
+import { useAppTheme } from '../Theme/appTheme';
 import { STATUS_TONES, TONE_ICONS, toneColors } from '../tones';
 
 /**
@@ -21,7 +22,7 @@ import { STATUS_TONES, TONE_ICONS, toneColors } from '../tones';
  *     `tone` defaults to `info`; `icon={null}` draws none
  */
 const StatusBanner = ({ message, tone = STATUS_TONES.info, icon, actions = [], visible = true, style, testID }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const colors = toneColors(theme, tone);
     // The Banner paints its text with `onSurface`, its actions with `primary` and its icon from the theme
     // in context: the tone's foreground replaces all three.

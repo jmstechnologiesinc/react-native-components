@@ -3,10 +3,10 @@ import { StyleSheet } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaFrame } from 'react-native-safe-area-context';
 import { MIDDLE_SNAP_POINT } from '../GorhomBottomSheetWrapper/AnimatedBottomSheet';
-import { IconButton } from '@jmstechnologiesinc/react-native-paper';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
+import { IconButton } from 'react-native-paper';
+import { appTheme } from '../Theme/appTheme';
 
-const SPACE = moderateScale(8);
+const SPACE = appTheme.spacing.x2;
 
 const AnimatedCrosshairsGpsIcon = ({ animatedIndex, animatedPosition, onPress }) => {
     const [height, setHeight] = useState(0);

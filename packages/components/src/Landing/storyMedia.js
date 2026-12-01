@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { LOGISTICS_PLATFORMS, MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
-import { Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 import { HeaderHeightContext } from '@react-navigation/elements';
 
 import EmailOrPhoneSwitcher from '../Form/FormEmailOrPhoneSwitcher';
@@ -17,7 +17,7 @@ import LandingPage from './LandingPage';
 
 export const noop = () => {};
 
-// Card.Cover takes `{uri, lqipUri}` (the fork's ImageBlurLoading); a bundled photo is its own placeholder.
+// CardCoverImage takes `{uri, lqipUri}`; a bundled photo is its own placeholder.
 const cover = (asset) => ({ uri: asset, lqipUri: asset });
 // A photograph beside content (Landing's Photo frames it at 16:9, cropped around its centre).
 const photo = (asset) => ({ source: asset });

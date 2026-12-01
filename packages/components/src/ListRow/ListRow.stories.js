@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
-import { Chip } from '@jmstechnologiesinc/react-native-paper';
+import { Chip } from 'react-native-paper';
 
 import ListRow from './ListRow';
 

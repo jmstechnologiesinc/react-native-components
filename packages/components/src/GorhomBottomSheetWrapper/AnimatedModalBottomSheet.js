@@ -7,8 +7,9 @@ import BottomSheet, {
     BottomSheetView,
 } from '@jmstechnologiesinc/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Button } from 'react-native-paper';
 import { Dimensions, Platform, StyleSheet } from 'react-native';
+import { appTheme } from '../Theme/appTheme';
 import { HeaderHandle } from './HeaderHandle';
 
 const screenHeight = Dimensions.get('window').height;
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
     },
     sheetContainer: {
         marginHorizontal: 8,
-        backgroundColor: MD3LightTheme.colors.background,
+        backgroundColor: appTheme.colors.background,
         borderTopStartRadius: 24,
         borderTopEndRadius: 24,
         elevation: 24,

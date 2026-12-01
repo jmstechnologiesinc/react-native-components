@@ -6,9 +6,10 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Chip, DataTable, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Chip, DataTable, Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import DataTableView, { SORT_DIRECTION, nextSort, sortRows } from '../DataTableView';
 
 jest.useFakeTimers();
@@ -18,7 +19,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -136,7 +137,7 @@ describe('DataTableView', () => {
         const tree = render(table({ selectedKey: 'c', onRowPress }));
         const row = tree.root.findAllByType(DataTable.Row).find((node) => node.props.testID === 'data-table-row-c');
         expect(row.props['aria-selected']).toBe(true);
-        expect(StyleSheet.flatten(row.props.style).backgroundColor).toBe(MD3LightTheme.colors.secondaryContainer);
+        expect(StyleSheet.flatten(row.props.style).backgroundColor).toBe(appTheme.colors.secondaryContainer);
         const cells = row.findAllByType(DataTable.Cell).map((cell) => cell.props.children);
         expect(cells).toEqual(['Bravo', '—', '—']);
         act(() => row.props.onPress());
@@ -166,16 +167,20 @@ describe('DataTableView', () => {
 });
 
 describe('cells that hold an element', () => {
-    it('keeps a gutter after a numeric column, in its title and its cells, but not at the table\'s end', () => {
+    it("keeps a gutter after a numeric column, in its title and its cells, but not at the table's end", () => {
         const tree = render(table());
         const paddingEnd = (node) => StyleSheet.flatten(node.props.style)?.paddingEnd;
-        const titles = tree.root.findAllByType(DataTable.Title);
-        expect(titles.map(paddingEnd)).toEqual([undefined, MD3LightTheme.spacing.x4, undefined]);
+        // A title's column box is the header box around Paper's title (it carries the column's header semantics).
+        const titleBoxes = tree.root.findAllByType(DataTable.Title).map((title) => title.parent);
+        expect(titleBoxes.map(paddingEnd)).toEqual([undefined, appTheme.spacing.x4, undefined]);
         const cells = tree.root.findAllByType(DataTable.Cell).filter((cell) => cell.props.numeric);
         expect(cells.length).toBeGreaterThan(0);
-        cells.forEach((cell) => expect(paddingEnd(cell)).toBe(MD3LightTheme.spacing.x4));
+        cells.forEach((cell) => expect(paddingEnd(cell)).toBe(appTheme.spacing.x4));
         const last = render(<DataTableView columns={COLUMNS.slice(0, 2)} rows={ROWS} rowKey="id" />);
-        expect(last.root.findAllByType(DataTable.Title).map(paddingEnd)).toEqual([undefined, undefined]);
+        expect(last.root.findAllByType(DataTable.Title).map((title) => paddingEnd(title.parent))).toEqual([
+            undefined,
+            undefined,
+        ]);
     });
 
     it('lays an element in a view cell, never inside the text of Paper’s cell', () => {

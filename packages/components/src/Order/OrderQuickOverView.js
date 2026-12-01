@@ -1,7 +1,8 @@
 import React from 'react';
 
-import { Card, List, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Card, List } from 'react-native-paper';
 import { localized } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
 
 import { interpunct, MATERIAL_ICONS, plurulize } from '@jmstechnologiesinc/commons';
 import { formatOrderID } from '@jmstechnologiesinc/order';
@@ -31,9 +32,7 @@ const OrderQuickOverView = ({
             subtitleNumberOfLines={0}
             right={
                 isRightChevronVisible
-                    ? () => (
-                          <List.Icon style={{ marginRight: MD3LightTheme.spacing.x2 }} icon={MATERIAL_ICONS.chevron} />
-                      )
+                    ? () => <List.Icon style={{ marginRight: appTheme.spacing.x2 }} icon={MATERIAL_ICONS.chevron} />
                     : null
             }
         />

@@ -3,7 +3,8 @@ import React from 'react';
 import ScreenWrapper from '../ScreenWrapper';
 import IndustryList from '../IndustryList/IndustryList';
 import SegmentedButtonGroup from '../SegmentedButtonGroup/SegmentedButtonGroup';
-import { Divider, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { appTheme } from '../Theme/appTheme';
+import { Divider } from 'react-native-paper';
 
 const ProductListFilter = ({
     industryTitle,
@@ -17,7 +18,7 @@ const ProductListFilter = ({
 }) => {
     return (
         <>
-            <Divider style={{ marginTop: MD3LightTheme.spacing.x2 }} />
+            <Divider style={{ marginTop: appTheme.spacing.x2 }} />
             {industryList && (
                 <ScreenWrapper.Section title={industryTitle} withPaddingHorizontal>
                     <IndustryList data={industryList} onPress={onPressIndustryFilter} value={industryFilter} />

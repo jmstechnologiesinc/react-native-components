@@ -2,11 +2,12 @@ import React from 'react';
 
 import { SectionList } from 'react-native';
 
-import { Divider, List, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, List } from 'react-native-paper';
 import { LAYOUT_MODE } from '../consts';
 import ScreenWrapper from '../ScreenWrapper';
 import TNEmptyStateView from '../truly-native/TNEmptyStateView';
 import { localized } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
 
 import { USER_ROLES } from '@jmstechnologiesinc/user';
 
@@ -74,7 +75,7 @@ const OrderSectionList = ({
                 <List.Subheader
                     style={[
                         {
-                            backgroundColor: MD3LightTheme.colors.background,
+                            backgroundColor: appTheme.colors.background,
                         },
                         listSubheaderStyle,
                     ]}

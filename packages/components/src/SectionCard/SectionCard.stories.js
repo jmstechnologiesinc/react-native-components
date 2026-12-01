@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Chip, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Chip, Provider } from 'react-native-paper';
 
 import SectionCard from './SectionCard';
 import KeyValueList from '../KeyValueList/KeyValueList';

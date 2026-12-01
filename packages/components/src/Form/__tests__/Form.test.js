@@ -4,13 +4,14 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Chip, MD3LightTheme, Provider, TextInput } from '@jmstechnologiesinc/react-native-paper';
+import { Chip, Provider, TextInput } from 'react-native-paper';
 
 import AutoCompleteInput from '../../AutoCompleteInput';
 import ButtonWrapper from '../../ButtonWrapper/ButtonWrapper';
 import ChipList from '../../ChipList/ChipList';
 import { localized, setI18nConfig } from '../../Localization/Localization';
 import OptionSheet from '../../OptionPicker/OptionSheet';
+import { appTheme } from '../../Theme/appTheme';
 // Each form by its own module: `Form.js` also carries `PhoneNumber`, whose
 // phone-input library imports this package's whole barrel back. (BusinessInfo
 // reaches it too since 0.5.5, through the address suggestions' library.)
@@ -30,7 +31,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -53,14 +54,14 @@ const inputWithValue = (tree, value) =>
 
 // Whether the Paper input holding a value was given the `primary` outline.
 const outlinedInPrimary = (tree, value) =>
-    tree.root.findAll((node) => node.props.value === value && node.props.outlineColor === MD3LightTheme.colors.primary)
+    tree.root.findAll((node) => node.props.value === value && node.props.outlineColor === appTheme.colors.primary)
         .length > 0;
 
 const changedCount = (tree) => (JSON.stringify(tree.toJSON()).match(/"Changed"/g) || []).length;
 
 // Alta y consola plan 2.1-2.4 (audit F6): under `readOnly` each field is shown, not disabled — it takes no input
 // and keeps the enabled colours, as Paper draws them. One line per value, so a failure names the field.
-const { colors } = MD3LightTheme;
+const { colors } = appTheme;
 const drawnAs = (tree, values) =>
     values.map((value) => {
         const { editable, textColor } = drawnInput(tree, value);

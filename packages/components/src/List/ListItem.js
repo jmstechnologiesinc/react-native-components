@@ -1,7 +1,9 @@
 import React from 'react';
 
-import { List, MD3LightTheme, Text } from '@jmstechnologiesinc/react-native-paper';
+import { List, Text } from 'react-native-paper';
+import { appTheme } from '../Theme/appTheme';
 import * as JMSList from './List';
+import ListPhoto from './ListPhoto';
 import { useListInsets, withLeadingInset } from './listInsets';
 import { StyleSheet, ScrollView } from 'react-native';
 
@@ -79,7 +81,7 @@ const ListItem = ({
         ? (props) => (
               <>
                   {left?.(props)}
-                  <List.Image style={props.style} source={{ uri: photo, lqipUri: photoLqip }} />
+                  <ListPhoto style={props.style} uri={photo} lqipUri={photoLqip} />
               </>
           )
         : left;
@@ -127,7 +129,7 @@ const styles = StyleSheet.create({
         flexDirection: 'column',
     },
     additionalPadding: {
-        marginTop: MD3LightTheme.spacing.x2,
+        marginTop: appTheme.spacing.x2,
     },
     chips: {
         flexDirection: 'row',

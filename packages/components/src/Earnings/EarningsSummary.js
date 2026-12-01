@@ -2,9 +2,10 @@ import React from 'react';
 
 import { StyleSheet, View } from 'react-native';
 
-import { MD3LightTheme, Text } from '@jmstechnologiesinc/react-native-paper';
+import { Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
 
 /**
  * The headline figure of the range. `total` arrives already formatted and localized by the
@@ -30,7 +31,7 @@ const EarningsSummary = ({ total, caption }) => {
 // ScreenWrapper.Section, and a component that also pads itself double-pads inside one.
 const styles = StyleSheet.create({
     caption: {
-        color: MD3LightTheme.colors.onSurfaceVariant,
+        color: appTheme.colors.onSurfaceVariant,
     },
 });
 

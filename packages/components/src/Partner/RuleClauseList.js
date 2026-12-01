@@ -1,7 +1,7 @@
 import React from 'react';
 import { Linking, View } from 'react-native';
 
-import { List } from '@jmstechnologiesinc/react-native-paper';
+import { List } from 'react-native-paper';
 
 import ListRow from '../ListRow/ListRow';
 import { ruleClauseRows } from './viewModel';

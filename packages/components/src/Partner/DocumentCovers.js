@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Card, List, Modal, Portal, TouchableRipple, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Card, List, Modal, Portal, TouchableRipple } from 'react-native-paper';
 
 import { accessibilityProps, isWeb } from '../accessibility';
 import DocumentViewer from '../DocumentViewer/DocumentViewer';
@@ -10,6 +10,11 @@ import { paneMetrics } from '../Layout/metrics';
 import SheetHeader from '../Layout/SheetHeader';
 import { localized } from '../Localization/Localization';
 import { PDF_MIME_TYPE } from '../ImagePicker/utils';
+import { useAppTheme } from '../Theme/appTheme';
+import { CARD_COVER_ASPECT_RATIO } from '../CardCoverImage/CardCoverImage';
+
+// Card.Cover's own frame is a fixed height; a document photo keeps the card media's 16:9 at every width instead.
+const COVER_STYLE = { height: undefined, aspectRatio: CARD_COVER_ASPECT_RATIO };
 
 /**
  * Two covers or more: a Material 3 hero carousel, one large item with the next one peeking, or all of them whole, side
@@ -25,7 +30,7 @@ import { PDF_MIME_TYPE } from '../ImagePicker/utils';
  * on is followed from the scroll position, so a new width (a rotation, a resized window) scrolls back to it.
  */
 const CoverCarousel = ({ covers, renderCover, testID }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const { spacing } = theme;
     const coverMinWidth = paneMetrics(theme).feedColumnMinWidth;
     const [width, setWidth] = useState(0);
@@ -99,7 +104,7 @@ const CoverCarousel = ({ covers, renderCover, testID }) => {
  * @param {{covers: Array<{uri: string, label: string, mimeType?: string, name?: string}>, testID: string}} props
  */
 const DocumentCovers = ({ covers, testID }) => {
-    const { colors } = useTheme();
+    const { colors } = useAppTheme();
     const window = useWindowDimensions();
     const insets = useSafeAreaInsets();
     const [viewing, setViewing] = useState(false);
@@ -131,7 +136,7 @@ const DocumentCovers = ({ covers, testID }) => {
                         left={(iconProps) => <List.Icon {...iconProps} icon="file-pdf-box" />}
                     />
                 ) : (
-                    <Card.Cover source={{ uri }} />
+                    <Card.Cover source={{ uri }} style={COVER_STYLE} />
                 )}
             </TouchableRipple>
         );

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { HelperText } from '@jmstechnologiesinc/react-native-paper';
+import { HelperText } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 

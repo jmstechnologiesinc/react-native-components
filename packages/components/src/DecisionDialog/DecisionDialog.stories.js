@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import DecisionDialog from './DecisionDialog';
 

@@ -2,14 +2,14 @@ import React from 'react';
 
 import { View } from 'react-native';
 
-import { MD3LightTheme, Text, TouchableRipple } from '@jmstechnologiesinc/react-native-paper';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
+import { Text, TouchableRipple } from 'react-native-paper';
 
 import { accessibilityProps, isWeb } from '../accessibility';
+import { appTheme } from '../Theme/appTheme';
 
 export const TABS_ITEM_VARIANTS = Object.freeze({ primary: 'primary' });
 
-const labelColor = (isSelected) => (isSelected ? MD3LightTheme.colors.primary : MD3LightTheme.colors.onSurfaceVariant);
+const labelColor = (isSelected) => (isSelected ? appTheme.colors.primary : appTheme.colors.onSurfaceVariant);
 
 /**
  * A tab (`accessibilityRole="tab"`, selected state; `aria-selected` on the web). On the web only the
@@ -51,11 +51,11 @@ const TabsItem = ({ title, isSelected, onPress, style, variant, disabled, access
             onPress={onPress}
             style={[
                 {
-                    paddingHorizontal: MD3LightTheme.spacing.x4,
-                    paddingVertical: MD3LightTheme.spacing.x4,
+                    paddingHorizontal: appTheme.spacing.x4,
+                    paddingVertical: appTheme.spacing.x4,
                     ...(isSelected && {
-                        borderColor: MD3LightTheme.colors.primary,
-                        borderBottomWidth: moderateScale(2),
+                        borderColor: appTheme.colors.primary,
+                        borderBottomWidth: SECONDARY_INDICATOR_THICKNESS,
                     }),
                 },
                 style,
@@ -69,17 +69,19 @@ const TabsItem = ({ title, isSelected, onPress, style, variant, disabled, access
     );
 };
 
-const INDICATOR_THICKNESS = moderateScale(3);
+// MD3 tab indicators: 3dp on a primary tab, 2dp on a secondary one.
+const INDICATOR_THICKNESS = 3;
+const SECONDARY_INDICATOR_THICKNESS = 2;
 
 const styles = {
     primaryTab: {
-        paddingHorizontal: MD3LightTheme.spacing.x4,
+        paddingHorizontal: appTheme.spacing.x4,
     },
     // The indicator is positioned against this box, which is exactly the label's width and the tab's height.
     primaryContent: {
         alignItems: 'center',
         justifyContent: 'center',
-        minHeight: MD3LightTheme.spacing.x12,
+        minHeight: appTheme.spacing.x12,
     },
     // MD3 primary tab indicator: as wide as the label (at least 24dp), 3dp thick, top corners rounded.
     primaryIndicator: {
@@ -87,11 +89,11 @@ const styles = {
         bottom: 0,
         left: 0,
         right: 0,
-        minWidth: MD3LightTheme.spacing.x6,
+        minWidth: appTheme.spacing.x6,
         height: INDICATOR_THICKNESS,
         borderTopLeftRadius: INDICATOR_THICKNESS,
         borderTopRightRadius: INDICATOR_THICKNESS,
-        backgroundColor: MD3LightTheme.colors.primary,
+        backgroundColor: appTheme.colors.primary,
     },
 };
 

@@ -1,12 +1,13 @@
 import React, { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { ActivityIndicator, Button, DataTable, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { ActivityIndicator, Button, DataTable, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 import { nextSort, SORT_MODE, sortRows } from './DataTableView';
-import { TableHeader, TableRow } from './tableParts';
+import { TableHeader, TableRow, webTableProps } from './tableParts';
 
 /**
  * Paper `DataTable` on a `FlatList`, for a long directory: the rows are virtualized and the next page loads
@@ -22,7 +23,7 @@ import { TableHeader, TableRow } from './tableParts';
  * - Rows are `rowHeight` tall (MD3 data table row: 48dp, `spacing.x12`), which lets the list place them
  *   without measuring (`getItemLayout`): the row's content must fit that height (a chip does).
  * - `onRowPress` makes rows pressable, named by `rowAccessibilityLabel(row)`; `selectedKey` marks one.
- * - On the web it is an ARIA table (the fork's roles) named `accessibilityLabel`; the list takes the pane's
+ * - On the web it is an ARIA table (`webTableProps`' roles) named `accessibilityLabel`; the list takes the pane's
  *   remaining height (`flex: 1`), so the host gives it a bounded box.
  *
  * @param {{columns: import('./DataTableView').DataColumn[], rows: object[], rowKey: string | ((row: object) => string),
@@ -61,7 +62,7 @@ const DataTableList = ({
     style,
     testID = 'data-table',
 }) => {
-    const { colors, spacing } = useTheme();
+    const { colors, spacing } = useAppTheme();
     const height = rowHeight ?? spacing.x12;
     const [ownSort, setOwnSort] = useState(defaultSort);
     const activeSort = sort === undefined ? ownSort : sort;
@@ -119,7 +120,12 @@ const DataTableList = ({
     }
 
     return (
-        <DataTable aria-label={accessibilityLabel} style={[styles.table, style]} testID={testID}>
+        <DataTable
+            aria-label={accessibilityLabel}
+            style={[styles.table, style]}
+            testID={testID}
+            {...webTableProps({ role: 'table' })}
+        >
             <FlatList
                 data={shown}
                 keyExtractor={keyOf}

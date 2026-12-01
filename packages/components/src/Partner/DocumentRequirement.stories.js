@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { Appbar, Button } from 'react-native-paper';
 
 import { EN, ES, formatVehicleValue, vehicleValueParts } from '@jmstechnologiesinc/partner';
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
 
 import { localized, registerFlatCatalog, setI18nConfig } from '../Localization/Localization';
-import DocumentCaptureCard from './DocumentCaptureCard';
+import { appTheme } from '../Theme/appTheme';
+import DocumentUpload from './DocumentUpload';
 import DocumentRequirementCard from './DocumentRequirementCard';
 import DocumentVersionList from './DocumentVersionList';
+import { isCaptureComplete } from './documentCapture';
 import { requirementTitle } from './viewModel';
 
 // The library's own words, then the `partner.*` catalogue, which belongs to `@jmstechnologiesinc/partner` (R2): a
@@ -159,23 +162,37 @@ const DPU_CERTIFICATE = {
 // owner, 2026-11-04). The stories say it the same way.
 const subtitleOf = (item) => (item.vehicle ? formatVehicleValue(vehicleValueParts(item.vehicle), localized) : null);
 
-const pane = { padding: MD3LightTheme.spacing.x4, gap: MD3LightTheme.spacing.x2 };
+const pane = { padding: appTheme.spacing.x4, gap: appTheme.spacing.x2 };
 
-// The app's document screen: the card with its capture, then the versions. The screen owns the pages taken; a story
-// sends nothing, so «Send to review» clears them as the app does once its send succeeds.
+const styles = StyleSheet.create({
+    // The screen fills the story's frame, its submit button pinned under the scroll.
+    screen: { flex: 1 },
+    submit: { margin: appTheme.spacing.x4 },
+});
+
+// The app's document screen: the requirement's title in its app bar, its text and pages to upload, then the versions,
+// and «Send to review» at the bottom as the screen's submit button (the app's form screens). The screen owns the
+// pages taken; a story sends nothing, so the button clears them as the app does once its send succeeds.
 const Screen = ({ item }) => {
     const [pages, setPages] = useState([]);
     return (
-        <ScrollView contentContainerStyle={pane}>
-            <DocumentCaptureCard
-                item={item}
-                subtitle={subtitleOf(item)}
-                pages={pages}
-                onPagesChange={setPages}
-                onSend={() => setPages([])}
-            />
-            <DocumentVersionList versions={item.versions} accessibilityLabel={requirementTitle(item)} />
-        </ScrollView>
+        <View style={styles.screen}>
+            <Appbar.Header elevated={false}>
+                <Appbar.Content title={requirementTitle(item)} />
+            </Appbar.Header>
+            <ScrollView contentContainerStyle={pane}>
+                <DocumentUpload item={item} subtitle={subtitleOf(item)} pages={pages} onPagesChange={setPages} />
+                <DocumentVersionList versions={item.versions} accessibilityLabel={requirementTitle(item)} />
+            </ScrollView>
+            <Button
+                mode="contained"
+                disabled={!isCaptureComplete(item.capture, pages)}
+                onPress={() => setPages([])}
+                style={styles.submit}
+            >
+                {localized('sendToReview')}
+            </Button>
+        </View>
     );
 };
 
@@ -200,21 +217,14 @@ export const ReadOnlyInTheConsole = () => (
     </View>
 );
 
-// What the partner has taken shows on the card before anything is sent (owner, 2026-11-04): the front waiting for the
-// back, «Send to review» still disabled; both sides ready to send, in a carousel, with the note that they are not sent
-// yet; and both sides on their way. The pages are the partner's own photos, which a story does not have: empty ones
-// show where they go.
+// What the partner has taken shows in its page before anything is sent (owner, 2026-11-04 and 2026-12-01): the front
+// waiting for the back; both sides ready to send, with the note that they are not sent yet; and both sides on their
+// way. The pages are the partner's own photos, which a story does not have: empty ones show where they go.
 const PHOTO = { uri: 'data:,' };
 
 const Taken = ({ pages, isSending = false }) => (
     <View style={pane}>
-        <DocumentCaptureCard
-            item={LICENCE_NOTHING_SENT}
-            pages={pages}
-            onPagesChange={() => {}}
-            onSend={() => {}}
-            isSending={isSending}
-        />
+        <DocumentUpload item={LICENCE_NOTHING_SENT} pages={pages} onPagesChange={() => {}} isSending={isSending} />
     </View>
 );
 

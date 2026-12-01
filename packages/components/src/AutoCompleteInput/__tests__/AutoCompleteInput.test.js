@@ -4,11 +4,12 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
 
 import AutoCompleteInput from '../index';
 import { localized, setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import { installSilentNetwork } from '../../../__tests__/__fixtures__/silentNetwork';
 
 jest.useFakeTimers();
@@ -16,7 +17,7 @@ installSilentNetwork();
 
 const mounted = [];
 
-const inProvider = (element) => <Provider theme={MD3LightTheme}>{element}</Provider>;
+const inProvider = (element) => <Provider theme={appTheme}>{element}</Provider>;
 
 const render = (element) => {
     let tree;

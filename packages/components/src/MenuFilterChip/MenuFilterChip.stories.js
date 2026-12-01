@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Button, Provider } from 'react-native-paper';
 
 import ChipRow from '../ChipRow/ChipRow';
+import { appTheme } from '../Theme/appTheme';
 import MenuFilterChip from './MenuFilterChip';
 
 export default {
@@ -34,7 +35,7 @@ export const FilterSet = () => {
     const filtered = Boolean(type || status || jurisdiction);
     return (
         <Provider>
-            <View style={{ padding: MD3LightTheme.spacing.x4, minHeight: 320 }}>
+            <View style={{ padding: appTheme.spacing.x4, minHeight: 320 }}>
                 <ChipRow>
                     <MenuFilterChip
                         label="Type"
@@ -77,7 +78,7 @@ export const FilterSet = () => {
 
 export const Disabled = () => (
     <Provider>
-        <View style={{ padding: MD3LightTheme.spacing.x4 }}>
+        <View style={{ padding: appTheme.spacing.x4 }}>
             <MenuFilterChip label="Status" options={STATUSES} value={null} onChange={() => {}} disabled />
         </View>
     </Provider>

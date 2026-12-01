@@ -1,8 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@jmstechnologiesinc/react-native-paper';
-
+import { useAppTheme } from '../Theme/appTheme';
 import { LayoutContext, useLayoutContext } from './LayoutContext';
 import { BODY_WIDTH, paneMetrics, tokenScale } from './metrics';
 import { useWindowSizeClass } from './useWindowSizeClass';
@@ -37,7 +36,7 @@ export const bodyMaxWidth = (theme, width) =>
  * @param {{width?: 'full' | 'contained' | 'form', style?: any, testID?: string, children?: React.ReactNode}} props
  */
 const Body = ({ width = 'full', style, testID, children }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const parent = useLayoutContext();
     const { sizeClass, width: windowWidth } = useWindowSizeClass();
     const maxWidth = bodyMaxWidth(theme, width);

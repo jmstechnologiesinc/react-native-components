@@ -1,6 +1,6 @@
 import React from 'react';
 import ScreenWrapper from '../ScreenWrapper';
-import { Button } from '@jmstechnologiesinc/react-native-paper';
+import { Button } from 'react-native-paper';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 import { localized } from '../Localization/Localization';
 

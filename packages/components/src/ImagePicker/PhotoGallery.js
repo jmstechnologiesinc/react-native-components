@@ -3,7 +3,7 @@ import ImagePicker from './ImagePickerAvatar';
 import { localized } from '../Localization/Localization';
 import DraggablePhotoGallery from '../PhotoGallery/DraggablePhotoGallery';
 import ScreenWrapper from '../ScreenWrapper';
-import { HelperText } from '@jmstechnologiesinc/react-native-paper';
+import { HelperText } from 'react-native-paper';
 
 const PhotoGallery = ({ photos, onChange, isDisabled }) => (
     <ScreenWrapper.Section title={localized('photos')}>

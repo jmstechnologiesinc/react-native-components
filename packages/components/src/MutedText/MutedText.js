@@ -1,6 +1,8 @@
 import React from 'react';
 
-import { Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Text } from 'react-native-paper';
+
+import { useAppTheme } from '../Theme/appTheme';
 
 /**
  * Secondary body text in `onSurfaceVariant`: an empty section's line («No open tasks»), a hint.
@@ -9,7 +11,7 @@ import { Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
  *     `bodyMedium`); every other prop is Paper Text's (`numberOfLines`, `testID`, `accessibilityRole`, …)
  */
 const MutedText = ({ children, variant = 'bodyMedium', style, ...rest }) => {
-    const { colors } = useTheme();
+    const { colors } = useAppTheme();
     return (
         <Text variant={variant} {...rest} style={[{ color: colors.onSurfaceVariant }, style]}>
             {children}

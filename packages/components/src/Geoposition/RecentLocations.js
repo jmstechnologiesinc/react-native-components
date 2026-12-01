@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Divider, List } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, List } from 'react-native-paper';
 import { plurulize } from '@jmstechnologiesinc/commons';
 import { LOCATION_LIST_ITEM, LocationListItem } from '../LocationListItem/LocationListItem';
 import { localized } from '../Localization/Localization';

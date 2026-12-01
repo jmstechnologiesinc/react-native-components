@@ -3,7 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 import { EN, ES, PARTNERSHIP_STATUS } from '@jmstechnologiesinc/partner';
-import { Appbar, Avatar, Button, List, Provider, Searchbar } from '@jmstechnologiesinc/react-native-paper';
+import { Appbar, Avatar, Button, List, Provider, Searchbar } from 'react-native-paper';
 
 import ChipRow from '../ChipRow/ChipRow';
 import DataTableView from '../DataTableView/DataTableView';

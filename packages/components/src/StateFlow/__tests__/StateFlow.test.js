@@ -5,9 +5,10 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import StateFlow from '../StateFlow';
 import { stateFlowLayout } from '../stateFlowLayout';
 
@@ -17,7 +18,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -68,8 +69,8 @@ const EDGES = [
     },
     { id: 'reject', from: 'placed', to: 'rejected', label: 'Reject' },
 ];
-const SPACING = MD3LightTheme.spacing;
-const FONT = MD3LightTheme.fonts.labelSmall.fontSize;
+const SPACING = appTheme.spacing;
+const FONT = appTheme.fonts.labelSmall.fontSize;
 
 const flow = (props = {}) =>
     render(
@@ -148,11 +149,11 @@ describe('StateFlow', () => {
         const [taken] = allWith(tree, 'flow-arc-accept');
         const [allowed] = allWith(tree, 'flow-arc-resume');
         const [plain] = allWith(tree, 'flow-arc-pause');
-        expect(taken.props.stroke).toBe(MD3LightTheme.colors.primary);
+        expect(taken.props.stroke).toBe(appTheme.colors.primary);
         expect(taken.props.strokeDasharray).toBeUndefined();
-        expect(allowed.props.stroke).toBe(MD3LightTheme.colors.primary);
+        expect(allowed.props.stroke).toBe(appTheme.colors.primary);
         expect(allowed.props.strokeDasharray).toBeDefined();
-        expect(plain.props.stroke).toBe(MD3LightTheme.colors.outline);
+        expect(plain.props.stroke).toBe(appTheme.colors.outline);
     });
 
     it('lists every transition with the states it joins, what it needs and the host’s chip', () => {

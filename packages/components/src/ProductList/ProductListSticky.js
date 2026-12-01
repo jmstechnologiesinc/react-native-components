@@ -1,12 +1,14 @@
 import React from 'react';
 
-import { List, Divider } from '@jmstechnologiesinc/react-native-paper';
+import { List, Divider } from 'react-native-paper';
 
 import StickySectionList from '../StickySectionList/StickySectionList';
 import ProductListItem from './ProductListItem';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
 
 const keyExtractor = (productItem) => productItem.id;
+
+// MD3's list subheader height, so every category header is the same height whatever its text.
+const SUBHEADER_STYLE = { height: 48 };
 
 const ProductListSticky = ({
     sections,
@@ -22,7 +24,7 @@ const ProductListSticky = ({
         {...props}
         sections={sections}
         renderSectionHeader={({ section: { title } }) => (
-            <List.Subheader style={{ height: moderateScale(48) }}>{title}</List.Subheader>
+            <List.Subheader style={SUBHEADER_STYLE}>{title}</List.Subheader>
         )}
         renderSectionFooter={renderSectionFooter}
         ItemSeparatorComponent={() => <Divider horizontalInset />}

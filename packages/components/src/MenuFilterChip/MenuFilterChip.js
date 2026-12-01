@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { Chip, Menu } from '@jmstechnologiesinc/react-native-paper';
+import { Chip, Menu } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
 

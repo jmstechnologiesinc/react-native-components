@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 
 import { StyleSheet, TouchableOpacity } from 'react-native';
-import { IconButton } from '@jmstechnologiesinc/react-native-paper';
+import { IconButton } from 'react-native-paper';
 import DraggableFlatList, { ScaleDecorator, NestableScrollContainer } from 'react-native-draggable-flatlist';
-import { MD3Colors, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { MD3Colors } from 'react-native-paper';
+import { appTheme } from '../Theme/appTheme';
 import {
     imageKitListImage,
     imageKitListImagelqip,
@@ -30,7 +31,7 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled }) => {
                     onPress={() => setSelectedIndex(index)}
                     onLongPress={drag}
                     disabled={isActive}
-                    style={[isActive ? JMSStyles.activeItem : null, { marginVertical: MD3LightTheme.spacing.x2 }]}
+                    style={[isActive ? JMSStyles.activeItem : null, { marginVertical: appTheme.spacing.x2 }]}
                 >
                     <PhotoGalleryItem
                         isActive={isSelected || isActive}
@@ -99,7 +100,7 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled }) => {
 const styles = StyleSheet.create({
     iconPosition: {
         position: 'absolute',
-        right: -MD3LightTheme.spacing.x1,
+        right: -appTheme.spacing.x1,
         bottom: 0,
         margin: 0,
     },

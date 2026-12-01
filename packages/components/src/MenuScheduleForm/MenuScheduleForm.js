@@ -12,12 +12,11 @@ import {
     HelperText,
     Text,
     TouchableRipple,
-    useTheme,
-    MD3LightTheme,
-} from '@jmstechnologiesinc/react-native-paper';
+} from 'react-native-paper';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
 import { localized } from '../Localization/Localization';
+import { appTheme, useAppTheme } from '../Theme/appTheme';
 
 import {
     DAYS_OF_WEEK,
@@ -39,7 +38,7 @@ const VISIBLE_SLOTS = 7;
 // the React tree and can only be themed through XML.
 const TimeField = ({ label, value, error, onChange }) => {
     const [isOpen, setIsOpen] = useState(false);
-    const theme = useTheme();
+    const theme = useAppTheme();
 
     const slots = timeSlotsFor(value);
     const selectedIndex = slots.indexOf(value);
@@ -60,7 +59,7 @@ const TimeField = ({ label, value, error, onChange }) => {
                     style={{
                         height: SLOT_HEIGHT,
                         justifyContent: 'center',
-                        paddingHorizontal: MD3LightTheme.spacing.x3,
+                        paddingHorizontal: appTheme.spacing.x3,
                         backgroundColor: isSelected ? theme.colors.secondaryContainer : 'transparent',
                     }}
                 >
@@ -139,7 +138,7 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
                         onChange={(value) => onChange(withRangeUpdated(schedule, day, index, 'startTime', value))}
                     />
 
-                    <View style={{ width: MD3LightTheme.spacing.x2 }} />
+                    <View style={{ width: appTheme.spacing.x2 }} />
 
                     <TimeField
                         label={localized('endTime')}
@@ -165,11 +164,11 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
                 const ranges = rangesOf(schedule, day);
 
                 return (
-                    <View key={day} style={{ marginBottom: MD3LightTheme.spacing.x2 }}>
+                    <View key={day} style={{ marginBottom: appTheme.spacing.x2 }}>
                         <List.Subheader>{localized(day)}</List.Subheader>
 
                         {ranges.length === 0 ? (
-                            <HelperText style={{ marginTop: -MD3LightTheme.spacing.x2 }}>
+                            <HelperText style={{ marginTop: -appTheme.spacing.x2 }}>
                                 {localized('menuClosed')}
                             </HelperText>
                         ) : (

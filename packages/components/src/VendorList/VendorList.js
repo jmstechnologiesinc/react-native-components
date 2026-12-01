@@ -1,14 +1,13 @@
 import React from 'react';
 import { FlatList, View } from 'react-native';
 
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
-
 import { useFeedColumns } from '../Layout/Feed';
 import { sectionPaddings } from '../ScreenWrapper/ScreenWrapperSection';
+import { appTheme } from '../Theme/appTheme';
 import VendorListItem from './VendorListItem';
 
 const keyExtractor = (item) => `vendor-list-${item.id}`;
-const Separator = () => <View style={{ marginBottom: MD3LightTheme.spacing.x2 }} />;
+const Separator = () => <View style={{ marginBottom: appTheme.spacing.x2 }} />;
 
 /**
  * The vendors as MD3's feed (Layout `Feed`), virtualized: one column of cards on a phone and more where they fit,

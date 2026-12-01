@@ -1,15 +1,14 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@jmstechnologiesinc/react-native-paper';
-
+import { useAppTheme } from '../Theme/appTheme';
 import { LayoutContext, useLayoutContext } from './LayoutContext';
 import { paneMetrics } from './metrics';
 import { usePaneContext } from './PaneContext';
 
 /**
  * One MD3 pane: a `surface` region with 16dp corners (`paneMetrics.paneRadius`), meant for a window
- * painted `elevation.level3` (the host's). Inside a sheet it is flat (the sheet is the surface). Its size
+ * painted `surfaceContainer` (PaneLayout's). Inside a sheet it is flat (the sheet is the surface). Its size
  * comes from the PaneLayout slot, or under `Panes` from its own `fixed` (MD3's fixed pane) or `weight` (its share of
  * the flexible room, 1 by default). A `region` landmark named by `accessibilityLabel`.
  *
@@ -22,7 +21,7 @@ import { usePaneContext } from './PaneContext';
  *     weight?: number, surface?: boolean}} props `fixed` and `weight` are read by `Panes`
  */
 const Pane = ({ children, accessibilityLabel, style, testID, surface = true }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const { inSheet } = usePaneContext();
     const layout = useLayoutContext();
     const painted = surface && !inSheet;

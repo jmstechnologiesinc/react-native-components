@@ -1,8 +1,9 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { Portal, Surface, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Portal, Surface } from 'react-native-paper';
 
+import { useAppTheme } from '../Theme/appTheme';
 import { BOTTOM_SHEET_MAX_HEIGHT, paneMetrics } from './metrics';
 import SheetHeader from './SheetHeader';
 import { useSheetDismiss } from './useSheetDismiss';
@@ -29,7 +30,7 @@ const BottomSheet = ({
     children,
     testID = 'bottom-sheet',
 }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const metrics = paneMetrics(theme);
     const window = useWindowDimensions();
     const containerRef = useSheetDismiss({ visible, onDismiss });

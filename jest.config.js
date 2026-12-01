@@ -35,8 +35,10 @@ module.exports = {
   // `react-native-actions-sheet` 10 imports it; `react-native-worklets`
   // (Reanimated 4) ships ESM and its jest mock is TypeScript;
   // `@react-native-documents/picker` ships ESM (`lib/module`).
+  // React Native Paper is resolved through its `react-native` entry (TypeScript sources and PNG assets), so it is
+  // transformed too, as its testing guide prescribes.
   transformIgnorePatterns: [
-    'node_modules/(?!(?:.pnpm/)?((jest-)?react-native|@react-native(-community|-documents)?|@jmstechnologiesinc|react-native-config|react-native-actions-sheet|react-native-gesture-handler|react-native-image-picker|react-native-draggable-flatlist|react-native-reanimated|react-native-worklets|@react-navigation|dinero\\.js|@dinero\\.js|@rnmapbox|react-native-vector-icons|react-native-permissions|react-native-geolocation-service|react-native-applifecycle)/)',
+    'node_modules/(?!(?:.pnpm/)?((jest-)?react-native|react-native-paper|@react-native(-community|-documents)?|@jmstechnologiesinc|@material/material-color-utilities|react-native-config|react-native-actions-sheet|react-native-gesture-handler|react-native-image-picker|react-native-draggable-flatlist|react-native-reanimated|react-native-worklets|@react-navigation|dinero\\.js|@dinero\\.js|@rnmapbox|react-native-vector-icons|react-native-permissions|react-native-geolocation-service|react-native-applifecycle)/)',
   ],
 
   // Several modules in the library import the library BY ITS PUBLISHED NAME

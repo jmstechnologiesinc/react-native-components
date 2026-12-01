@@ -1,9 +1,8 @@
 import React, { forwardRef, useImperativeHandle, useRef } from 'react';
 import { Dimensions, Platform } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
+import { appTheme } from '../Theme/appTheme';
 
 const getBoundingBox = (coordinates) => {
     let minLng = Infinity;
@@ -60,9 +59,9 @@ const MapboxGLWrapperBoundingBoxCamera = forwardRef(({ coordinates = [], zoomLev
     const mapCameraRef = useRef(null);
     const insets = useSafeAreaInsets();
 
-    const top = insets.top === 0 ? MD3LightTheme.spacing.x8 : insets.top;
-    const right = insets.right === 0 ? MD3LightTheme.spacing.x8 : insets.right;
-    const left = insets.left === 0 ? MD3LightTheme.spacing.x8 : insets.left;
+    const top = insets.top === 0 ? appTheme.spacing.x8 : insets.top;
+    const right = insets.right === 0 ? appTheme.spacing.x8 : insets.right;
+    const left = insets.left === 0 ? appTheme.spacing.x8 : insets.left;
 
     const boundingBox = getBoundingBox(coordinates);
     const calculatedZoomLevel = calculateZoomLevel(boundingBox);
@@ -76,10 +75,10 @@ const MapboxGLWrapperBoundingBoxCamera = forwardRef(({ coordinates = [], zoomLev
             bounds: boundingBox,
             zoomLevel: zoomLevel,
             padding: {
-                paddingTop: top + MD3LightTheme.spacing.x8,
-                paddingRight: right + MD3LightTheme.spacing.x15 + moderateScale(23),
-                paddingLeft: left + MD3LightTheme.spacing.x15 + moderateScale(23),
-                paddingBottom: snapPoint + MD3LightTheme.spacing.x8,
+                paddingTop: top + appTheme.spacing.x8,
+                paddingRight: right + appTheme.spacing.x15 + 23,
+                paddingLeft: left + appTheme.spacing.x15 + 23,
+                paddingBottom: snapPoint + appTheme.spacing.x8,
             },
             animationMode: 'flyTo',
             animationDuration: 250,
@@ -92,10 +91,10 @@ const MapboxGLWrapperBoundingBoxCamera = forwardRef(({ coordinates = [], zoomLev
             zoomLevel={calculatedZoomLevel || zoomLevel}
             bounds={boundingBox}
             padding={{
-                paddingTop: top + MD3LightTheme.spacing.x8,
-                paddingRight: right + MD3LightTheme.spacing.x15,
-                paddingLeft: left + MD3LightTheme.spacing.x15,
-                paddingBottom: snapPoint > 0 ? snapPoint + MD3LightTheme.spacing.x8 : MD3LightTheme.spacing.x15,
+                paddingTop: top + appTheme.spacing.x8,
+                paddingRight: right + appTheme.spacing.x15,
+                paddingLeft: left + appTheme.spacing.x15,
+                paddingBottom: snapPoint > 0 ? snapPoint + appTheme.spacing.x8 : appTheme.spacing.x15,
             }}
             animationMode="flyTo"
             animationDuration={250}

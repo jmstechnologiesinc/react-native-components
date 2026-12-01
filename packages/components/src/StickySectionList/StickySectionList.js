@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Animated } from 'react-native';
 
-import { MD3LightTheme, Divider } from '@jmstechnologiesinc/react-native-paper';
+import { Divider } from 'react-native-paper';
 
 import { itemSeparator } from '../utils';
 import * as Tabs from '../Tabs/Tabs';
+import { appTheme } from '../Theme/appTheme';
 
 // This used to be a SectionList driven by getItemLayout, but rows wrap to a
 // variable number of lines so every height was an estimate: tapping a tab landed
@@ -143,7 +144,7 @@ const StickyList = ({
                         title={item.title}
                         isSelected={currentIndex === index}
                         style={{
-                            backgroundColor: itemSeparator(index, sections.length) ? MD3LightTheme.spacing.x4 : null,
+                            backgroundColor: itemSeparator(index, sections.length) ? appTheme.spacing.x4 : null,
                         }}
                         onPress={() => onPressTab(index)}
                     />

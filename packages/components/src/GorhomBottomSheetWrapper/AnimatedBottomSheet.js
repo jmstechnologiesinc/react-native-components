@@ -1,8 +1,8 @@
 import React, { forwardRef, useCallback, useMemo } from 'react';
 import BottomSheet, { BottomSheetBackdrop } from '@jmstechnologiesinc/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
 import { Dimensions, Platform, StyleSheet } from 'react-native';
+import { appTheme } from '../Theme/appTheme';
 
 const screenHeight = Dimensions.get('window').height;
 export const MIDDLE_SNAP_POINT = screenHeight * 0.75;
@@ -78,7 +78,7 @@ export const AnimatedBottomSheet = forwardRef(
 
 const styles = StyleSheet.create({
     backgroundStyle: {
-        backgroundColor: MD3LightTheme.colors.background,
+        backgroundColor: appTheme.colors.background,
     },
     sheetContainer: {
         borderTopStartRadius: 24,

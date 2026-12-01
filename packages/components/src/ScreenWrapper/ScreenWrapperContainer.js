@@ -1,14 +1,14 @@
 import * as React from 'react';
 import { View } from 'react-native';
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
 
 import { useLayoutContext } from '../Layout/LayoutContext';
+import { appTheme } from '../Theme/appTheme';
 
 const containerPaddings = {
     top: 0,
     bottom: 0,
-    left: MD3LightTheme.spacing.x4,
-    right: MD3LightTheme.spacing.x4,
+    left: appTheme.spacing.x4,
+    right: appTheme.spacing.x4,
 };
 
 // The side padding is the screen's margin. Inside a Layout `Body` the body owns the window's margin (MD3's 16 / 24),

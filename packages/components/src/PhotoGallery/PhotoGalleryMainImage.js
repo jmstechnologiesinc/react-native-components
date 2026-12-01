@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import React from 'react';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
 import ImageBlurLoading from '@jmstechnologiesinc/react-native-image-blur-loading';
+
+import { IMAGE_SIZE } from '../utils';
 
 const PhotoGalleryMainImage = ({ uri, lqipUri }) => (
     <View style={styles.mainImage}>
@@ -16,7 +17,7 @@ const PhotoGalleryMainImage = ({ uri, lqipUri }) => (
 
 const styles = StyleSheet.create({
     mainImage: {
-        height: moderateScale(195),
+        height: IMAGE_SIZE.galleryMain,
     },
 });
 

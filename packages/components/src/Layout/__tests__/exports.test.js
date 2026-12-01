@@ -29,6 +29,7 @@ const LAYOUT_EXPORTS = [
     'fitsListDetail',
     'footerButtons',
     'isExpandedOrWider',
+    'isLargeOrWider',
     'paneArrangement',
     'paneMetrics',
     'sizeClassOf',

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Avatar, List } from '@jmstechnologiesinc/react-native-paper';
+import { Avatar, List } from 'react-native-paper';
 
 // A List.Item's or Card.Title's leading element by Paper's own mechanism (its `left` render prop, the position Paper
 // gives it).

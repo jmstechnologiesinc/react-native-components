@@ -6,21 +6,23 @@ import React from 'react';
 import { Dimensions, FlatList } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Card, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Card, Provider } from 'react-native-paper';
 
+import CardCoverImage from '../../CardCoverImage/CardCoverImage';
 import { paneMetrics } from '../../Layout/metrics';
 import { setI18nConfig } from '../../Localization/Localization';
 import { sectionPaddings } from '../../ScreenWrapper/ScreenWrapperSection';
+import { appTheme } from '../../Theme/appTheme';
 import VendorList from '../VendorList';
 
 // The vendors as MD3's feed: one column of cards on a phone, more where they fit, each card as wide as its column
 // and its photo fetched at that width.
 
 const INITIAL_WINDOW = Dimensions.get('window');
-// The theme's tokens are scaled under jest (size-matters on the default window): widths are taken from the theme.
-const GAP = MD3LightTheme.spacing.x4;
+// Widths are taken from the theme's tokens.
+const GAP = appTheme.spacing.x4;
 const MARGINS = sectionPaddings.left + sectionPaddings.right;
-const TWO_COLUMNS = 2 * paneMetrics(MD3LightTheme).fixedPane + GAP + MARGINS;
+const TWO_COLUMNS = 2 * paneMetrics(appTheme).fixedPane + GAP + MARGINS;
 // A card is whole dp wide (Layout `feedColumns`).
 const PHONE_CARD = Math.floor(390 - MARGINS);
 
@@ -39,7 +41,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -104,7 +106,7 @@ describe('VendorList', () => {
     it("fetches a vendor's photo from ImageKit at its card's width, cropped to the cover's 16:9", () => {
         const tree = render(list());
         measure(tree, 390);
-        const [ownPhoto, publicPhoto] = tree.root.findAllByType(Card.Cover).map((cover) => cover.props.source);
+        const [ownPhoto, publicPhoto] = tree.root.findAllByType(CardCoverImage).map((cover) => cover.props.source);
         expect(ownPhoto.uri).toContain(`tr:w-${PHONE_CARD},ar-16-9,`);
         expect(ownPhoto.uri).toMatch(/\/vendors\/a\.jpg$/);
         expect(ownPhoto.lqipUri).toContain(`tr:w-${PHONE_CARD},ar-16-9,q-1,bl-10,f-webp/`);

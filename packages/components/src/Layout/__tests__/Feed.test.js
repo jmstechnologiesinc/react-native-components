@@ -2,17 +2,18 @@ import React from 'react';
 import { Dimensions, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
+import { appTheme } from '../../Theme/appTheme';
 import Feed, { feedColumns } from '../Feed';
 import { paneMetrics, SIZE_CLASS, sizeClassOf } from '../metrics';
 
 // MD3's feed: as many columns as fit at least a fixed pane wide, each item as wide as its column.
 
 const INITIAL_WINDOW = Dimensions.get('window');
-const METRICS = paneMetrics(MD3LightTheme);
-// The theme's tokens are scaled under jest (size-matters on the default window): widths are taken from the theme.
-const GAP = MD3LightTheme.spacing.x4;
+const METRICS = paneMetrics(appTheme);
+// Widths are taken from the theme's tokens.
+const GAP = appTheme.spacing.x4;
 const TWO_COLUMNS = 2 * METRICS.feedColumnMinWidth + GAP;
 
 const setWindow = (width) =>
@@ -25,7 +26,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -124,7 +125,7 @@ describe('Feed', () => {
         const fourColumns = 4 * METRICS.feedColumnMinWidth + 3 * GAP;
         const sizeClass = sizeClassOf(fourColumns);
         expect([SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE]).toContain(sizeClass);
-        expect(paneMetrics(MD3LightTheme, sizeClass).fixedPane).toBeGreaterThan(METRICS.feedColumnMinWidth);
+        expect(paneMetrics(appTheme, sizeClass).fixedPane).toBeGreaterThan(METRICS.feedColumnMinWidth);
 
         setWindow(fourColumns);
         const tree = render(feed());

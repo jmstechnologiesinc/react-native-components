@@ -2,8 +2,9 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
-import { Avatar, Button, Card, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Avatar, Button, Card, Text } from 'react-native-paper';
 
+import { useAppTheme } from '../Theme/appTheme';
 import DocumentCovers from './DocumentCovers';
 import { requirementTitle, ruleText } from './viewModel';
 
@@ -34,7 +35,7 @@ const DocumentRequirementCard = ({
     actions = [],
     testID = 'document-requirement',
 }) => {
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     const explanation = ruleText(item.explanation);
     const hasCovers = covers.length > 0;
     let explanationSpacing;

@@ -1,7 +1,8 @@
 import React from 'react';
 
-import { Chip, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Chip } from 'react-native-paper';
 import * as Tabs from '../Tabs/Tabs';
+import { useAppTheme } from '../Theme/appTheme';
 
 const ChipList = ({
     options = [],
@@ -16,7 +17,7 @@ const ChipList = ({
     style,
 }) => {
     // MD3 keeps 8dp between the chips of a row, from the theme in use (a host may scale its tokens).
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     // Chips are not tabs: no `tablist` role and no tab keyboard navigation on the row.
     return (
         <Tabs.Scrollable

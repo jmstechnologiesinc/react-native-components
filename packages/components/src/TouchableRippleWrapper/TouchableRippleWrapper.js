@@ -1,21 +1,19 @@
 import React from 'react';
 
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
 import color from 'color';
 
-import { MD3LightTheme, TouchableRipple } from '@jmstechnologiesinc/react-native-paper';
+import { TouchableRipple } from 'react-native-paper';
+
+import { appTheme } from '../Theme/appTheme';
 
 const TouchableRippleWrapper = ({ isSelected, children, ...props }) => {
-    const borderRadius = moderateScale(MD3LightTheme.roundness);
+    const borderRadius = appTheme.roundness;
     let backgroundColor;
     let underlayColor;
 
     if (isSelected) {
-        backgroundColor = MD3LightTheme.colors.secondaryContainer;
-        underlayColor = color(backgroundColor)
-            .mix(color(MD3LightTheme.colors.onSecondaryContainer), 0.16)
-            .rgb()
-            .toString();
+        backgroundColor = appTheme.colors.secondaryContainer;
+        underlayColor = color(backgroundColor).mix(color(appTheme.colors.onSecondaryContainer), 0.16).rgb().toString();
     }
 
     return (

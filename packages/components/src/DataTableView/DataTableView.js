@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, DataTable, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Button, DataTable, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
-import { isBlank, TableHeader, TableRow } from './tableParts';
+import { isBlank, TableHeader, TableRow, webTableProps } from './tableParts';
 
 /**
  * @typedef {object} DataColumn
@@ -69,8 +70,8 @@ export const nextSort = (sort, key) =>
  *   is being read, and reading it; the button is disabled and spinning while loading.
  * - `onRowPress` makes rows pressable; `selectedKey` paints that row `secondaryContainer` and marks it
  *   `aria-selected`. A blank cell shows an em dash. `emptyLabel` shows under the header without rows.
- * - On the web Paper's `DataTable` is an ARIA table (the fork's `table`, `row`, `columnheader` and
- *   `cell` roles), named `accessibilityLabel`. A sortable column's header holds a button named «Sort by
+ * - On the web Paper's `DataTable` is an ARIA table (`table`, `row`, `columnheader` and `cell` roles, given by
+ *   `webTableProps`), named `accessibilityLabel`. A sortable column's header holds a button named «Sort by
  *   <title>»; the header itself says its direction (`aria-sort`).
  *
  * @param {{columns: DataColumn[], rows: object[], rowKey: string | ((row: object) => string),
@@ -101,7 +102,7 @@ const DataTableView = ({
     accessibilityLabel,
     testID = 'data-table',
 }) => {
-    const { colors, spacing } = useTheme();
+    const { colors, spacing } = useAppTheme();
     const [ownSort, setOwnSort] = useState(defaultSort);
     const activeSort = sort === undefined ? ownSort : sort;
     const keyOf = typeof rowKey === 'function' ? rowKey : (row) => row[rowKey];
@@ -116,7 +117,7 @@ const DataTableView = ({
 
     return (
         <View testID={testID}>
-            <DataTable aria-label={accessibilityLabel}>
+            <DataTable aria-label={accessibilityLabel} {...webTableProps({ role: 'table' })}>
                 <TableHeader
                     columns={columns}
                     sort={activeSort}

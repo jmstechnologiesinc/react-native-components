@@ -1,7 +1,7 @@
 import React, { Children, isValidElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { useAppTheme } from '../Theme/appTheme';
 
 import { LayoutContext, useAvailableWidth, useLayoutContext } from './LayoutContext';
 import { isExpandedOrWider, paneMetrics } from './metrics';
@@ -20,7 +20,7 @@ import { useWindowSizeClass } from './useWindowSizeClass';
 export const usePaneSplit = (panes) => {
     const width = useAvailableWidth();
     const { sizeClass } = useWindowSizeClass();
-    const metrics = paneMetrics(useTheme(), sizeClass);
+    const metrics = paneMetrics(useAppTheme(), sizeClass);
     return paneSplit(width, panes, metrics, isExpandedOrWider(sizeClass));
 };
 
@@ -40,7 +40,7 @@ const sizeOf = (child) => ({ fixed: Boolean(child.props.fixed), weight: child.pr
  *     `<testID>` and `<testID>-<n>` (each slot; default `panes`)
  */
 const Panes = ({ align = 'stretch', testID = 'panes', children }) => {
-    const { spacer } = paneMetrics(useTheme());
+    const { spacer } = paneMetrics(useAppTheme());
     const { inBody } = useLayoutContext();
     const panes = Children.toArray(children).filter(isValidElement);
     const { sideBySide, widths } = usePaneSplit(panes.map(sizeOf));

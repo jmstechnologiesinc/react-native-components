@@ -2,7 +2,7 @@ import React from 'react';
 
 import { View } from 'react-native';
 
-import { Divider, List } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, List } from 'react-native-paper';
 import { plurulize } from '@jmstechnologiesinc/commons';
 
 import CartListProductItem from '../CartList/CartListProductItem';

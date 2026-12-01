@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Keyboard } from 'react-native';
 import { AppLifecycle } from 'react-native-applifecycle';
 import { checkAndAskForPermission, gpsLocation } from '.';
-import { Banner, List } from '@jmstechnologiesinc/react-native-paper';
+import { Banner, List } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
 import ScreenWrapper from '../ScreenWrapper';

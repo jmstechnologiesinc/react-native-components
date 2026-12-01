@@ -1,8 +1,9 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { Card, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Card, Text } from 'react-native-paper';
 
+import { useAppTheme } from '../Theme/appTheme';
 import { SURFACE_TONES, surfaceToneColor } from '../tones';
 import { cardIcon } from './listLeading';
 
@@ -17,7 +18,7 @@ import { cardIcon } from './listLeading';
  *     `<testID>` and `<testID>-<key>`
  */
 const IconCards = ({ items, testID }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const { spacing } = theme;
     return (
         <View style={{ gap: spacing.x4 }} testID={testID}>

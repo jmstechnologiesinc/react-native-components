@@ -6,9 +6,10 @@ import React from 'react';
 import { BackHandler, Dimensions, Platform, StyleSheet, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import { BOTTOM_SHEET_MAX_HEIGHT, BottomSheet, paneMetrics } from '..';
 import SideSheet from '../SideSheet';
 
@@ -20,13 +21,13 @@ import SideSheet from '../SideSheet';
 
 jest.useFakeTimers();
 
-const METRICS = paneMetrics(MD3LightTheme);
+const METRICS = paneMetrics(appTheme);
 const mounted = [];
 
 const render = (element, options) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>, options);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>, options);
     });
     mounted.push(tree);
     return tree;
@@ -44,6 +45,13 @@ beforeAll(() => setI18nConfig());
 
 const hostOf = (tree, testID) =>
     tree.root.findAll((node) => typeof node.type === 'string' && node.props.testID === testID)[0];
+
+// Paper's Surface (iOS, Jest's platform) keeps the box's size and position on an outer layer (`<testID>-outer-layer`)
+// and its shape and colour on the inner one: the sheet's style is both.
+const surfaceStyleOf = (tree, testID) => ({
+    ...StyleSheet.flatten(hostOf(tree, `${testID}-outer-layer`)?.props.style),
+    ...StyleSheet.flatten(hostOf(tree, testID).props.style),
+});
 
 const pressableOf = (tree, testID) =>
     tree.root.findAll((node) => node.props.testID === testID && typeof node.props.onPress === 'function')[0];
@@ -122,7 +130,7 @@ describe.each(SHEETS)('%s', (_name, Sheet) => {
 
         act(() => {
             tree.update(
-                <Provider theme={MD3LightTheme}>
+                <Provider theme={appTheme}>
                     <Sheet visible={false} onDismiss={onDismiss} title="Validation" testID="sheet" />
                 </Provider>
             );
@@ -137,7 +145,7 @@ describe('the sheets’ geometry comes from the theme', () => {
 
     it('SideSheet: 360dp (at most the window), large corners on the leading side, as tall as the window', () => {
         const tree = render(<SideSheet visible onDismiss={() => {}} testID="sheet" />);
-        const style = StyleSheet.flatten(hostOf(tree, 'sheet').props.style);
+        const style = surfaceStyleOf(tree, 'sheet');
         expect(style).toEqual(
             expect.objectContaining({
                 width: Math.min(METRICS.sideSheetWidth, window.width),
@@ -145,14 +153,14 @@ describe('the sheets’ geometry comes from the theme', () => {
                 height: window.height,
                 borderTopLeftRadius: METRICS.sideSheetRadius,
                 borderBottomLeftRadius: METRICS.sideSheetRadius,
-                backgroundColor: MD3LightTheme.colors.elevation.level1,
+                backgroundColor: appTheme.colors.elevation.level1,
             })
         );
     });
 
     it('BottomSheet: at most 640dp wide and 85% of the window tall, extra-large top corners and a drag handle', () => {
         const tree = render(<BottomSheet visible onDismiss={() => {}} testID="sheet" />);
-        const style = StyleSheet.flatten(hostOf(tree, 'sheet').props.style);
+        const style = surfaceStyleOf(tree, 'sheet');
         expect(style).toEqual(
             expect.objectContaining({
                 width: Math.min(METRICS.bottomSheetMaxWidth, window.width),
@@ -212,7 +220,7 @@ describe.each(SHEETS)('%s on the web', (_name, Sheet) => {
 
         act(() => {
             tree.update(
-                <Provider theme={MD3LightTheme}>
+                <Provider theme={appTheme}>
                     <Sheet visible={false} onDismiss={onDismiss} title="Validation" />
                 </Provider>
             );

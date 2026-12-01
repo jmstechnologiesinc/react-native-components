@@ -6,11 +6,12 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { List, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { List, Provider } from 'react-native-paper';
 
 import IconList from '../../Landing/IconList';
 import Body from '../../Layout/Body';
 import ListRow from '../../ListRow/ListRow';
+import { appTheme } from '../../Theme/appTheme';
 import ListItem from '../ListItem';
 
 // One rule for the system (owner, 2026-11-30): inside a Layout Body the body owns the side insets, so a list item there
@@ -24,7 +25,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;

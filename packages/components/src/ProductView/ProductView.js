@@ -1,10 +1,11 @@
 import React from 'react';
 
-import { Banner, MD3LightTheme, List } from '@jmstechnologiesinc/react-native-paper';
+import { Banner, List } from 'react-native-paper';
 
 import * as JMSList from '../List/List';
 import PhotoGallery from '../PhotoGallery/PhotoGallery';
 import { localized } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
 
 const ProductView = ({ title, photos, description, formattedPrice, isOutofStock, fulfillmentMethodErrorMessage }) => {
     const message = [];
@@ -25,7 +26,7 @@ const ProductView = ({ title, photos, description, formattedPrice, isOutofStock,
     return (
         <>
             {message.length > 0 ? (
-                <Banner visible={true} actions={[]} elevation={1} style={{ marginBottom: MD3LightTheme.spacing.x2 }}>
+                <Banner visible={true} actions={[]} elevation={1} style={{ marginBottom: appTheme.spacing.x2 }}>
                     {message.join(', ')} {localized('global.tryAgainLater')}
                 </Banner>
             ) : null}

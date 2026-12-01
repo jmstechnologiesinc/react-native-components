@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { appTheme } from '../Theme/appTheme';
 
 import Timeline from './Timeline';
 
@@ -9,7 +9,7 @@ export default {
     title: 'packages/Timeline',
 };
 
-const padded = { padding: MD3LightTheme.spacing.x4 };
+const padded = { padding: appTheme.spacing.x4 };
 
 const HISTORY = [
     { id: '1', title: 'Application submitted', at: '2026-09-20T14:02:00Z' },

@@ -50,8 +50,14 @@ export const toneColors = (theme, tone) => {
                 onContainer: colors.onPrimaryContainer,
                 accent: colors.primary,
             };
+        // MD3 fills a neutral container with the highest surface container (it replaced `surfaceVariant` as a fill);
+        // a theme without the surface container roles keeps `surfaceVariant`.
         default:
-            return { container: colors.surfaceVariant, onContainer: colors.onSurfaceVariant, accent: colors.outline };
+            return {
+                container: colors.surfaceContainerHighest ?? colors.surfaceVariant,
+                onContainer: colors.onSurfaceVariant,
+                accent: colors.outline,
+            };
     }
 };
 

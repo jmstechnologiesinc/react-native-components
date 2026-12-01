@@ -1,8 +1,7 @@
 import React, { Children, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@jmstechnologiesinc/react-native-paper';
-
+import { useAppTheme } from '../Theme/appTheme';
 import { paneMetrics } from './metrics';
 import { useWindowSizeClass } from './useWindowSizeClass';
 
@@ -37,7 +36,7 @@ export const feedColumns = (width, metrics, gap, minWidth = metrics.feedColumnMi
  * @returns {{columns: number, itemWidth: number, gap: number, onLayout: (event: object) => void}}
  */
 export const useFeedColumns = (inset = 0, { gap: ownGap, minWidth, maxColumns } = {}) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const { width: windowWidth } = useWindowSizeClass();
     const [measuredWidth, setMeasuredWidth] = useState(null);
     const onLayout = useCallback((event) => setMeasuredWidth(event.nativeEvent.layout.width), []);

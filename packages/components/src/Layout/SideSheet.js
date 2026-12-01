@@ -1,7 +1,9 @@
 import React from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { Portal, Surface, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Portal, Surface } from 'react-native-paper';
+
+import { useAppTheme } from '../Theme/appTheme';
 
 import { paneMetrics } from './metrics';
 import SheetHeader from './SheetHeader';
@@ -22,7 +24,7 @@ import { useSheetDismiss } from './useSheetDismiss';
  *     sheet), `<testID>-scrim`; default `side-sheet`
  */
 const SideSheet = ({ visible, onDismiss, title, accessibilityLabel, closeLabel, children, testID = 'side-sheet' }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const metrics = paneMetrics(theme);
     const window = useWindowDimensions();
     const containerRef = useSheetDismiss({ visible, onDismiss });

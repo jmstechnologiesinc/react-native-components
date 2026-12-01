@@ -13,6 +13,7 @@ export {
     SIZE_CLASS_BREAKPOINTS,
     SUPPORTING_MODE,
     isExpandedOrWider,
+    isLargeOrWider,
     paneMetrics,
     sizeClassOf,
     tokenScale,

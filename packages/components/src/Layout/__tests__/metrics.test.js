@@ -1,11 +1,11 @@
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
-
+import { appTheme } from '../../Theme/appTheme';
 import {
     LAYOUT,
     PANE,
     SIZE_CLASS,
     SUPPORTING_MODE,
     isExpandedOrWider,
+    isLargeOrWider,
     paneArrangement,
     paneMetrics,
     sizeClassOf,
@@ -42,12 +42,36 @@ describe('isExpandedOrWider (room for two panes)', () => {
     });
 });
 
+describe('isLargeOrWider (room for a standard drawer beside two panes)', () => {
+    it.each([
+        [SIZE_CLASS.COMPACT, false],
+        [SIZE_CLASS.MEDIUM, false],
+        [SIZE_CLASS.EXPANDED, false],
+        [SIZE_CLASS.LARGE, true],
+        [SIZE_CLASS.EXTRA_LARGE, true],
+    ])('%s: %s', (sizeClass, expected) => {
+        expect(isLargeOrWider(sizeClass)).toBe(expected);
+    });
+});
+
 describe('paneMetrics (the theme tokens, never raw pixels)', () => {
     const identity = {
-        ...MD3LightTheme,
+        ...appTheme,
         roundness: 4,
         spacing: Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`x${index + 1}`, 4 * (index + 1)])),
     };
+    // A host theme whose tokens are scaled (the library's own theme is plain dp): the panes follow its factor.
+    const SCALE = 1.25;
+    const scaled = {
+        ...identity,
+        roundness: 4 * SCALE,
+        spacing: Object.fromEntries(Object.entries(identity.spacing).map(([key, value]) => [key, value * SCALE])),
+    };
+
+    it('reads the product theme as plain dp (no screen-size scaling)', () => {
+        expect(tokenScale(appTheme)).toBe(1);
+        expect(paneMetrics(appTheme)).toEqual(paneMetrics(identity));
+    });
 
     it('is MD3 exactly when the theme renders dp 1:1', () => {
         expect(tokenScale(identity)).toBe(1);
@@ -59,11 +83,29 @@ describe('paneMetrics (the theme tokens, never raw pixels)', () => {
             feedColumnMinWidth: 360,
             paneRadius: 16,
             sideSheetWidth: 360,
+            drawerWidth: 360,
             sideSheetRadius: 16,
             bottomSheetMaxWidth: 640,
             bottomSheetRadius: 28,
             dragHandle: { width: 32, height: 4 },
             documentStage: 560,
+            // androidx compose material3 tokens at e49881f8 (VERSION 41.1.19), WideNavigationRail.kt.
+            expressiveRail: {
+                collapsedWidth: 96,
+                expandedWidth: 220,
+                topSpace: 44,
+                headerSpace: 40,
+                itemHeight: 64,
+                itemHorizontalPadding: 20,
+                itemVerticalSpace: 4,
+                collapsedIndicatorWidth: 56,
+                collapsedIndicatorHeight: 32,
+                collapsedIconLabelSpace: 4,
+                expandedIndicatorHeight: 56,
+                expandedIconLabelSpace: 8,
+                indicatorHorizontalSpace: 16,
+                iconSize: 24,
+            },
         });
     });
 
@@ -91,10 +133,11 @@ describe('paneMetrics (the theme tokens, never raw pixels)', () => {
     });
 
     it('scales with the theme, keeping the panes proportionate to Paper components', () => {
-        const theme = MD3LightTheme;
+        const theme = scaled;
         const scale = tokenScale(theme);
+        expect(scale).toBe(SCALE);
         const metrics = paneMetrics(theme);
-        // Paper's spacing is scaled (moderateScale); the panes carry the same factor.
+        // The panes carry the same factor as the theme's spacing.
         expect(theme.spacing.x6).toBeCloseTo(24 * scale);
         expect(metrics.fixedPane).toBeCloseTo(360 * scale);
         expect(metrics.rail).toBe(theme.spacing.x20);
@@ -103,7 +146,7 @@ describe('paneMetrics (the theme tokens, never raw pixels)', () => {
 
     // Audit 2026-11-29 (owner order): the space around and between panes is MD3's exact dp, whatever the token scale.
     it('keeps the window margins and the spacer at MD3 exact dp on a scaled theme', () => {
-        const theme = MD3LightTheme;
+        const theme = scaled;
         expect(tokenScale(theme)).not.toBe(1);
         expect(paneMetrics(theme, SIZE_CLASS.COMPACT).margin).toBe(16);
         [SIZE_CLASS.MEDIUM, SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE].forEach((sizeClass) => {

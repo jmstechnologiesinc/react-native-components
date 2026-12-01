@@ -6,9 +6,10 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Banner, Button, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Banner, Button, Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import { STATUS_TONES, TONE_ICONS, toneColors } from '../../tones';
 import StatusBanner from '../StatusBanner';
 
@@ -19,7 +20,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -40,7 +41,7 @@ describe('StatusBanner', () => {
     it('is a Paper Banner painted with the tone’s container, its icon and the message', () => {
         const tree = render(<StatusBanner tone={STATUS_TONES.danger} message="Insurance expired" testID="banner" />);
         const banner = tree.root.findByType(Banner);
-        const colors = toneColors(MD3LightTheme, STATUS_TONES.danger);
+        const colors = toneColors(appTheme, STATUS_TONES.danger);
         expect(banner.props.visible).toBe(true);
         expect(banner.props.icon).toBe(TONE_ICONS.danger);
         expect(StyleSheet.flatten(banner.props.style).backgroundColor).toBe(colors.container);
@@ -55,7 +56,7 @@ describe('StatusBanner', () => {
         const banner = tree.root.findByType(Banner);
         expect(banner.props.icon).toBeUndefined();
         expect(StyleSheet.flatten(banner.props.style).backgroundColor).toBe(
-            toneColors(MD3LightTheme, STATUS_TONES.info).container
+            toneColors(appTheme, STATUS_TONES.info).container
         );
         const button = tree.root.findAllByType(Button).find((node) => node.props.children === 'Publish');
         act(() => button.props.onPress());
@@ -63,7 +64,7 @@ describe('StatusBanner', () => {
     });
 
     it('uses the host theme’s success role when it declares one', () => {
-        const theme = { ...MD3LightTheme, colors: { ...MD3LightTheme.colors, successContainer: '#B8F397' } };
+        const theme = { ...appTheme, colors: { ...appTheme.colors, successContainer: '#B8F397' } };
         let tree;
         act(() => {
             tree = renderer.create(

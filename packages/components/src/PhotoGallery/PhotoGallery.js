@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 
 import { View, FlatList } from 'react-native';
-import { MD3LightTheme, TouchableRipple } from '@jmstechnologiesinc/react-native-paper';
+import { TouchableRipple } from 'react-native-paper';
 
+import { appTheme } from '../Theme/appTheme';
 import PhotoGalleryMainImage from './PhotoGalleryMainImage';
 import PhotoGalleryItem from './PhotoGalleryItem';
 import {
@@ -16,7 +17,7 @@ import {
 export const renderImageSeparator = () => (
     <View
         style={{
-            marginRight: MD3LightTheme.spacing.x2,
+            marginRight: appTheme.spacing.x2,
             height: '100%',
         }}
     />
@@ -26,7 +27,7 @@ const PhotoGallery = ({ photos, showNav = true, imagekitCropMode, styles }) => {
     const [selectedIndex, setSelectedIndex] = useState(0);
 
     const renderItem = ({ item, index }) => (
-        <TouchableRipple style={{ marginVertical: MD3LightTheme.spacing.x2 }} onPress={() => setSelectedIndex(index)}>
+        <TouchableRipple style={{ marginVertical: appTheme.spacing.x2 }} onPress={() => setSelectedIndex(index)}>
             <PhotoGalleryItem
                 isActive={selectedIndex === index}
                 lqipUri={isPublicUrl(item) ? item : imageKitListImagelqip(item)}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { HelperText, TextInput } from '@jmstechnologiesinc/react-native-paper';
+import { HelperText, TextInput } from 'react-native-paper';
 
 import { isWeb } from '../accessibility';
 

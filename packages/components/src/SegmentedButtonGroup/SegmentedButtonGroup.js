@@ -1,21 +1,36 @@
 import React from 'react';
 
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { SegmentedButtons } from '@jmstechnologiesinc/react-native-paper';
+import { SegmentedButtons } from 'react-native-paper';
 
-const SegmentedButtonGroup = ({ data, title, onPress, value, ...rest }) => (
-    <SegmentedButtons
-        value={value}
-        onValueChange={onPress}
-        buttons={data?.map((item) => ({
-            ...item,
-            style: styles.button,
-        }))}
-        style={styles.group}
-        {...rest}
-    />
-);
+import MutedText from '../MutedText/MutedText';
+import { useAppTheme } from '../Theme/appTheme';
+
+/**
+ * Paper's MD3 segmented buttons over `data` (`{ value, label, subLabel?, … }` each). A segmented button carries one
+ * label (MD3); an option's `subLabel` (its description) is shown once, under the group, for the selected option.
+ */
+const SegmentedButtonGroup = ({ data, title, onPress, value, ...rest }) => {
+    const { spacing } = useAppTheme();
+    const selected = data?.find((item) => item.value === value);
+
+    return (
+        <View style={{ gap: spacing.x2 }}>
+            <SegmentedButtons
+                value={value}
+                onValueChange={onPress}
+                buttons={data?.map(({ subLabel, ...item }) => ({
+                    ...item,
+                    style: styles.button,
+                }))}
+                style={styles.group}
+                {...rest}
+            />
+            {selected?.subLabel ? <MutedText>{selected.subLabel}</MutedText> : null}
+        </View>
+    );
+};
 
 const styles = StyleSheet.create({
     button: {

@@ -2,10 +2,10 @@ import React from 'react';
 import { Platform, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider, TouchableRipple } from '@jmstechnologiesinc/react-native-paper';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
+import { Provider, TouchableRipple } from 'react-native-paper';
 
 import ChipList from '../../ChipList/ChipList';
+import { appTheme } from '../../Theme/appTheme';
 import * as Tabs from '../Tabs';
 
 jest.useFakeTimers();
@@ -15,7 +15,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -84,8 +84,8 @@ describe('Tabs.Item indicator', () => {
     it('keeps the 2dp full-width underline by default', () => {
         const tree = render(<Tabs.Item testID="tab" title="A" isSelected />);
         expect(flatStyle(hostOf(tree, 'tab').props.style)).toMatchObject({
-            borderBottomWidth: moderateScale(2),
-            borderColor: MD3LightTheme.colors.primary,
+            borderBottomWidth: 2,
+            borderColor: appTheme.colors.primary,
         });
     });
 
@@ -95,15 +95,15 @@ describe('Tabs.Item indicator', () => {
         expect(flatStyle(tab.props.style).borderBottomWidth).toBeUndefined();
 
         const indicator = tab.findAll(
-            (node) => node.type === View && flatStyle(node.props.style).backgroundColor === MD3LightTheme.colors.primary
+            (node) => node.type === View && flatStyle(node.props.style).backgroundColor === appTheme.colors.primary
         );
         expect(indicator).toHaveLength(1);
         expect(flatStyle(indicator[0].props.style)).toMatchObject({
             position: 'absolute',
             bottom: 0,
-            height: moderateScale(3),
-            borderTopLeftRadius: moderateScale(3),
-            borderTopRightRadius: moderateScale(3),
+            height: 3,
+            borderTopLeftRadius: 3,
+            borderTopRightRadius: 3,
         });
     });
 
@@ -115,7 +115,7 @@ describe('Tabs.Item indicator', () => {
             )[0];
             return flatStyle(content.props.style).minHeight;
         });
-        expect(heights).toEqual([MD3LightTheme.spacing.x12, MD3LightTheme.spacing.x12]);
+        expect(heights).toEqual([appTheme.spacing.x12, appTheme.spacing.x12]);
     });
 });
 
@@ -233,7 +233,7 @@ describe('Tabs on the web', () => {
         // Under Jest the ref is RN's mocked View, not a DOM node: give it the DOM's query method.
         tree.root.find((node) => node.type === View && node.props.testID === 'tabs').instance.querySelectorAll = () =>
             tabs;
-        act(() => tree.update(<Provider theme={MD3LightTheme}>{tabBar({}, -1)}</Provider>));
+        act(() => tree.update(<Provider theme={appTheme}>{tabBar({}, -1)}</Provider>));
         expect(attributes.map((attrs) => attrs.tabindex)).toEqual(['0', '-1', '-1']);
     });
 });

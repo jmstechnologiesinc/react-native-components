@@ -6,7 +6,7 @@ import DynamicForm from './DynamicForm';
 import mockData from './mockData.json';
 import DynamicFormSwitch from './DynamicFormSwitch';
 import * as JMSList from '../List/List';
-import { Chip } from '@jmstechnologiesinc/react-native-paper';
+import { Chip } from 'react-native-paper';
 
 export default {
     title: 'packages/DynamicForm',

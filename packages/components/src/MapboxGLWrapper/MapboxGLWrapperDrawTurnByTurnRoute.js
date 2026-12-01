@@ -1,6 +1,6 @@
 import React from 'react';
 import MapboxGL from '@rnmapbox/maps';
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { appTheme } from '../Theme/appTheme';
 import MapboxGLWrapper from './index';
 
 const MapboxGLWrapperDrawTurnByTurnRoute = ({ route, destinationCoords, driverHeading, turnByTurnOriginLocation }) => {
@@ -9,7 +9,7 @@ const MapboxGLWrapperDrawTurnByTurnRoute = ({ route, destinationCoords, driverHe
             <MapboxGL.ShapeSource id="routeSource" shape={route}>
                 <MapboxGL.LineLayer
                     id="routeLine"
-                    style={{ lineColor: MD3LightTheme.colors.primary, lineWidth: 4, lineOffset: -2 }}
+                    style={{ lineColor: appTheme.colors.primary, lineWidth: 4, lineOffset: -2 }}
                 />
             </MapboxGL.ShapeSource>
 

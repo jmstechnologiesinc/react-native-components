@@ -1,12 +1,13 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
-import { Avatar as PaperAvatar, MD3LightTheme, TouchableRipple, List } from '@jmstechnologiesinc/react-native-paper';
+import { Avatar as PaperAvatar, TouchableRipple, List } from 'react-native-paper';
 
 import ActionSheet from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ImagePickerAPI from './ImagePickerAPI';
 import { localized } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
+import { IMAGE_SIZE } from '../utils';
 
 import ScreenWrapper from '../ScreenWrapper';
 import ButtonWrapper from '../ButtonWrapper/ButtonWrapper';
@@ -39,7 +40,7 @@ const Avatar = forwardRef(function Avatar(
         title,
         variant = 'avatar',
         icon = 'account',
-        size = moderateScale(150),
+        size = IMAGE_SIZE.avatar,
         options = [],
         isDisabled,
         captureOptions,
@@ -142,10 +143,7 @@ const Avatar = forwardRef(function Avatar(
     if (variant === 'avatar') {
         trigger = (
             <ScreenWrapper.Section style={{ flexDirection: 'row', justifyContent: 'center' }}>
-                <TouchableRipple
-                    rippleColor={MD3LightTheme.colors.background}
-                    onPress={isDisabled ? null : showActionSheet}
-                >
+                <TouchableRipple rippleColor={appTheme.colors.background} onPress={isDisabled ? null : showActionSheet}>
                     {photo ? (
                         <PaperAvatar.Image source={{ uri: photo }} size={size} />
                     ) : (

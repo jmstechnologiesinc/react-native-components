@@ -6,9 +6,10 @@ import React from 'react';
 import { Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import DecisionDialog from '../DecisionDialog';
 
 // Paper animates on timers; fake ones, and unmounting after each test, keep
@@ -20,7 +21,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -113,10 +114,10 @@ describe('DecisionDialog', () => {
 
     it('paints a danger confirmation with the theme error colour, and only a danger one', () => {
         const danger = render(<DecisionDialog {...base} confirmTone="danger" />);
-        expect(JSON.stringify(danger.toJSON())).toContain(MD3LightTheme.colors.error);
+        expect(JSON.stringify(danger.toJSON())).toContain(appTheme.colors.error);
 
         const primary = render(<DecisionDialog {...base} />);
-        expect(JSON.stringify(primary.toJSON())).not.toContain(MD3LightTheme.colors.error);
+        expect(JSON.stringify(primary.toJSON())).not.toContain(appTheme.colors.error);
     });
 
     it('confirms and dismisses', () => {

@@ -6,12 +6,13 @@ import React from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Divider, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, Provider } from 'react-native-paper';
 
 import Body from '../../Layout/Body';
 import Pane from '../../Layout/Pane';
 import Panes from '../../Layout/Panes';
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import ClosingInvitation from '../ClosingInvitation';
 import LandingHero from '../LandingHero';
 import LandingPage from '../LandingPage';
@@ -25,7 +26,7 @@ import SiteFooter from '../SiteFooter';
 jest.useFakeTimers();
 
 const IDENTITY = {
-    ...MD3LightTheme,
+    ...appTheme,
     roundness: 4,
     spacing: Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`x${index + 1}`, 4 * (index + 1)])),
 };

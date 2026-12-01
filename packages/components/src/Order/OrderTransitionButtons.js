@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { MD3Colors } from '@jmstechnologiesinc/react-native-paper';
+import { MD3Colors } from 'react-native-paper';
 import { TONES } from '@jmstechnologiesinc/order-narration';
 import * as ActionGroup from '../ActionGroup/ActionGroup';
 import ScreenWrapper from '../ScreenWrapper';

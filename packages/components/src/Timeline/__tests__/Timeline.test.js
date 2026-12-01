@@ -5,10 +5,11 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
 import { formatDateTime } from '../../Localization/format';
+import { appTheme } from '../../Theme/appTheme';
 import Timeline from '../Timeline';
 
 // Paper animates on timers; fake ones, and unmounting after each test, keep
@@ -20,7 +21,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -96,7 +97,7 @@ describe('Timeline — history', () => {
         const tree = render(
             <Timeline items={[{ id: 'e1', title: 'Rejected', icon: 'close', tone: 'danger' }]} testID="timeline" />
         );
-        expect(JSON.stringify(tree.toJSON())).toContain(MD3LightTheme.colors.errorContainer);
+        expect(JSON.stringify(tree.toJSON())).toContain(appTheme.colors.errorContainer);
     });
 
     it('renders nothing but the list for no items', () => {

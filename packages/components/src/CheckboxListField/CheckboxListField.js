@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Checkbox, HelperText, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Checkbox, HelperText, Text } from 'react-native-paper';
 
 import CheckedRow from '../ListRow/CheckedRow';
+import { useAppTheme } from '../Theme/appTheme';
 
 /**
  * A labelled multiple choice: one Paper `Checkbox.Item` per option (the Android checkbox leading its
@@ -15,7 +16,8 @@ import CheckedRow from '../ListRow/CheckedRow';
  * the same `group` named `label`, the chosen ones with a check and announced «<label>, selected»,
  * nothing pressable and nothing greyed out. With `disabled` as well, the field is disabled (as a form field is).
  *
- * On the web the items' checked state does not reach the DOM (see PROJECT.md, Paper fork web a11y items).
+ * On the web the items' checked state does not reach the DOM: Paper's `Checkbox.Item` states it with
+ * `accessibilityState`, which react-native-web 0.21 does not render, and passes no `aria-checked` through.
  *
  * @param {{label?: string, options: Array<{value: string, label: string, disabled?: boolean}>,
  *     values: string[], onChange: (values: string[]) => void, disabled?: boolean, readOnly?: boolean,
@@ -32,7 +34,7 @@ const CheckboxListField = ({
     error,
     testID = 'checkbox-list',
 }) => {
-    const { colors, spacing } = useTheme();
+    const { colors, spacing } = useAppTheme();
     const selected = new Set(values);
     const toggle = (value) =>
         onChange?.(selected.has(value) ? values.filter((candidate) => candidate !== value) : [...values, value]);

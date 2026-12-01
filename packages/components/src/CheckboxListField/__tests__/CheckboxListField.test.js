@@ -6,9 +6,10 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Checkbox, List, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Checkbox, List, Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import CheckboxListField from '../CheckboxListField';
 
 jest.useFakeTimers();
@@ -18,7 +19,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -133,7 +134,7 @@ describe('CheckboxListField', () => {
                     tree.root.find((node) => node.type === 'Text' && node.props.children === label).props.style
                 ).color;
             expect(['Photo', 'Expiry date', 'Name', 'Other'].map(titleColor)).toEqual(
-                Array(4).fill(MD3LightTheme.colors.onSurface)
+                Array(4).fill(appTheme.colors.onSurface)
             );
         });
 
