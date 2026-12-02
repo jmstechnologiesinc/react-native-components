@@ -30,6 +30,37 @@ export const formatDateTime = (value, options = { dateStyle: 'medium', timeStyle
 export const formatTime = (value) => formatDateTime(value, { timeStyle: 'short' });
 
 /**
+ * Whether `value` is a dinero snapshot: v1's `{ amount, currency, precision }` or v2's
+ * `{ amount, currency: { code }, scale }`, the shapes an order's money is stored in.
+ */
+export const isMoney = (value) =>
+    Boolean(value) &&
+    typeof value === 'object' &&
+    Number.isInteger(value.amount) &&
+    (typeof value.currency === 'string' || (Boolean(value.currency) && typeof value.currency.code === 'string'));
+
+/**
+ * A dinero snapshot in the app's locale: «$16.00» / «16,00 US$», or `null` when `value` is not one. The same rule the
+ * notification platform renders the narration's money with (fleet-management notification-platform/bridge/render.js
+ * `formatMoney`), so a sentence reads alike on the screen and in its notification.
+ */
+export const formatMoney = (value) => {
+    if (!isMoney(value)) return null;
+    const currency = typeof value.currency === 'string' ? value.currency : value.currency.code;
+    const exponent = Number.isInteger(value.precision)
+        ? value.precision
+        : Number.isInteger(value.scale)
+        ? value.scale
+        : 2;
+    const units = value.amount / 10 ** exponent;
+    try {
+        return new Intl.NumberFormat(currentLocale(), { style: 'currency', currency }).format(units);
+    } catch (error) {
+        return `${units.toFixed(exponent)} ${currency}`;
+    }
+};
+
+/**
  * «en 8 min» / «in 8 min», from an absolute instant.
  *
  * The narration ships ETAs as instants and never as minutes, precisely so the

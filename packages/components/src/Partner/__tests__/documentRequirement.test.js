@@ -5,6 +5,7 @@ import renderer, { act } from 'react-test-renderer';
 import { EN, ES } from '@jmstechnologiesinc/partner';
 import { Card, Provider } from 'react-native-paper';
 
+import { LayoutContext, NO_LAYOUT } from '../../Layout/LayoutContext';
 import { paneMetrics } from '../../Layout/metrics';
 import { registerFlatCatalog, setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
@@ -108,11 +109,25 @@ const BOTH_SIDES = [
     { uri: 'file:///front.jpg', label: 'Front' },
     { uri: 'file:///back.jpg', label: 'Back' },
 ];
-// The width the covers are laid out in.
-const layOut = (tree, width) =>
+// Both sides' covers in a card whose content is `width` wide. The renderer lays nothing out, so the width the covers
+// read before the first paint (Layout `useLayoutWidth`) is the one their parents give them.
+const coversIn = (width) => (
+    <Provider theme={appTheme}>
+        <LayoutContext.Provider value={{ ...NO_LAYOUT, width }}>
+            <DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />
+        </LayoutContext.Provider>
+    </Provider>
+);
+const renderCovers = (width) => {
+    let tree;
     act(() => {
-        propsOf(tree, 'document-requirement-covers').onLayout({ nativeEvent: { layout: { width } } });
+        tree = renderer.create(coversIn(width));
     });
+    mounted.push(tree);
+    return tree;
+};
+// A new width for the covers (a resized window, a rotated phone).
+const layOut = (tree, width) => act(() => tree.update(coversIn(width)));
 // A column of MD3's feed: the narrowest a cover is shown whole, side by side (the theme's tokens are scaled under jest).
 const { fixedPane: FEED_COLUMN } = paneMetrics(appTheme);
 
@@ -192,7 +207,8 @@ describe('DocumentRequirementCard', () => {
 
     it('shows both sides as a carousel that snaps item by item, the next one peeking (Material 3 hero)', () => {
         const { spacing } = appTheme;
-        const tree = render(<DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />);
+        // In a card 400 wide: the covers are drawn at that width from the first render, never at 0 first.
+        const tree = renderCovers(400);
         expect(propsOf(tree, 'document-requirement-carousel')).toEqual(
             expect.objectContaining({
                 horizontal: true,
@@ -203,8 +219,8 @@ describe('DocumentRequirementCard', () => {
         );
         expect(propsOf(tree, 'document-requirement-cover-0').accessibilityLabel).toBe('Front');
         expect(propsOf(tree, 'document-requirement-cover-1').accessibilityLabel).toBe('Back');
+        expect(propsOf(tree, 'document-requirement-covers').onLayout).toBeUndefined();
 
-        layOut(tree, 400);
         // The large item is what the width leaves after the small item that peeks (56 dp) and the gap (8 dp).
         const itemWidth = 400 - spacing.x14 - spacing.x2;
         expect(propsOf(tree, 'document-requirement-cover-0').style).toEqual({ width: itemWidth });
@@ -214,8 +230,7 @@ describe('DocumentRequirementCard', () => {
 
     it('scrolls back to the item it rested on when its width changes', () => {
         const { spacing } = appTheme;
-        const tree = render(<DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />);
-        layOut(tree, 400);
+        const tree = renderCovers(400);
         // At its end the carousel rests with the back whole and the front peeking.
         const interval = 400 - spacing.x14;
         act(() =>
@@ -233,9 +248,8 @@ describe('DocumentRequirementCard', () => {
 
     it('shows both sides whole, side by side and sharing the width, where each one fits a feed column', () => {
         const { spacing } = appTheme;
-        const tree = render(<DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />);
         const width = 2 * FEED_COLUMN + spacing.x2 + 100;
-        layOut(tree, width);
+        const tree = renderCovers(width);
         expect(hasTestID(tree, 'document-requirement-carousel')).toBe(false);
         const share = Math.floor((width - spacing.x2) / 2);
         expect(propsOf(tree, 'document-requirement-cover-0').style).toEqual({ width: share });
@@ -244,8 +258,7 @@ describe('DocumentRequirementCard', () => {
 
     it('keeps the carousel where a side by side cover would be narrower than a feed column', () => {
         const { spacing } = appTheme;
-        const tree = render(<DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />);
-        layOut(tree, 2 * FEED_COLUMN + spacing.x2 - 1);
+        const tree = renderCovers(2 * FEED_COLUMN + spacing.x2 - 1);
         expect(hasTestID(tree, 'document-requirement-carousel')).toBe(true);
         layOut(tree, 2 * FEED_COLUMN + spacing.x2);
         expect(hasTestID(tree, 'document-requirement-carousel')).toBe(false);
@@ -253,7 +266,7 @@ describe('DocumentRequirementCard', () => {
 
     it('on the web, shows the scrollbar and makes each photo a button named by its label', () => {
         jest.replaceProperty(Platform, 'OS', 'web');
-        const tree = render(<DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />);
+        const tree = renderCovers(400);
         expect(propsOf(tree, 'document-requirement-carousel').showsHorizontalScrollIndicator).toBe(true);
         expect(propsOf(tree, 'document-requirement-cover-1')).toEqual(
             expect.objectContaining({ role: 'button', 'aria-label': 'Back' })

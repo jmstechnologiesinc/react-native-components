@@ -17,8 +17,9 @@ import LandingPage from './LandingPage';
 
 export const noop = () => {};
 
-// CardCoverImage takes `{uri, lqipUri}`; a bundled photo is its own placeholder.
-const cover = (asset) => ({ uri: asset, lqipUri: asset });
+// CardCoverImage takes `{uri, lqipUri?}`; a bundled photo takes no placeholder (REV 3 §5 `landing.media`): repeating the
+// whole photo as one only fetched it twice.
+const cover = (asset) => ({ uri: asset });
 // A photograph beside content (Landing's Photo frames it at 16:9, cropped around its centre).
 const photo = (asset) => ({ source: asset });
 

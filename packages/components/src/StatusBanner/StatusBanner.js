@@ -1,21 +1,26 @@
-import React, { useMemo } from 'react';
+import React from 'react';
+import { StyleSheet } from 'react-native';
 
-import { Banner, ThemeProvider } from 'react-native-paper';
+import { Button, Card, Icon, Text } from 'react-native-paper';
 
 import { useAppTheme } from '../Theme/appTheme';
 import { STATUS_TONES, TONE_ICONS, toneColors } from '../tones';
 
 /**
- * A prominent message with its actions, toned like a status: Paper `Banner` painted with a tone's
- * container (`tones.js`: success, warning, danger, neutral, info; the host theme's
- * `success`/`warning` roles when it declares them). The message, the tone's icon and the actions are
- * drawn in the tone's `onContainer` colour. The icon defaults to the tone's (`TONE_ICONS`), so the meaning
- * never rests on colour alone. Paper announces the message (`alert`, polite live region) and animates it
- * in and out with `visible`.
+ * A prominent message with its actions, toned like a status. MD3 has no banner (m3.material.io/components lists none;
+ * Material 2's banner is the only spec), so it is MD3's card, the component for «content and actions on a single
+ * topic» (m3 cards guidelines): Paper's filled card (`contained`, no shadow, 12dp corners) on the tone's container
+ * (`tones.js`: success, warning, danger, neutral, info; the host theme's `success`/`warning` roles when it declares
+ * them), the message in body medium after the tone's icon, the actions as text buttons at the end. Paper's own parts
+ * at their own spaces: `Card.Content` alone is 16dp on every side (so the message has as much room under it as above
+ * it), `Card.Actions` keeps 8dp around its buttons. The message, icon and actions are drawn in the tone's
+ * `onContainer` colour, and the icon defaults to the tone's (`TONE_ICONS`), so the meaning never rests on colour
+ * alone. It is announced as an alert (polite live region); `visible={false}` draws nothing.
  *
- * `tone={null}` is the UNTONED banner: the host theme's own Paper `Banner`, exactly as a screen that renders
- * `<Banner>` itself draws it (no container colour, Paper's elevation, only the icon it is given). It lets a
- * mobile screen that always used a plain banner render through a shared view without changing its look.
+ * `tone={null}` is the UNTONED banner: MD3's filled card as is (`surfaceContainerHighest`, text in `onSurface`,
+ * actions in `primary`), only the icon it is given.
+ *
+ * Where it sits is the host's: it fills the width it is given and adds no margin around it.
  *
  * @param {{message: React.ReactNode, tone?: string|null, icon?: string|null, actions?: Array<{label: string,
  *     onPress: () => void, disabled?: boolean}>, visible?: boolean, style?: any, testID?: string}} props
@@ -23,40 +28,60 @@ import { STATUS_TONES, TONE_ICONS, toneColors } from '../tones';
  */
 const StatusBanner = ({ message, tone = STATUS_TONES.info, icon, actions = [], visible = true, style, testID }) => {
     const theme = useAppTheme();
-    const colors = toneColors(theme, tone);
-    // The Banner paints its text with `onSurface`, its actions with `primary` and its icon from the theme
-    // in context: the tone's foreground replaces all three.
-    const toned = useMemo(
-        () => ({
-            ...theme,
-            colors: { ...theme.colors, onSurface: colors.onContainer, primary: colors.onContainer },
-        }),
-        [theme, colors.onContainer]
-    );
-    if (tone === null) {
-        return (
-            <Banner visible={visible} icon={icon ?? undefined} actions={actions} style={style} testID={testID}>
+    if (!visible) {
+        return null;
+    }
+
+    const untoned = tone === null;
+    const colors = toneColors(theme, untoned ? STATUS_TONES.neutral : tone);
+    const container = colors.container;
+    const onContainer = untoned ? theme.colors.onSurface : colors.onContainer;
+    const actionColor = untoned ? theme.colors.primary : colors.onContainer;
+    const iconSource = icon === undefined && !untoned ? TONE_ICONS[tone] ?? TONE_ICONS[STATUS_TONES.neutral] : icon;
+
+    // Only the parts it has: Paper's Card counts every child, an empty one too, and spaces Card.Content by its place
+    // among them (alone: 16 above and below; first of two: 16 above only).
+    const parts = [
+        <Card.Content key="message" style={[styles.message, { gap: theme.spacing.x4 }]}>
+            {iconSource ? <Icon source={iconSource} size={theme.spacing.x6} color={onContainer} /> : null}
+            <Text variant="bodyMedium" style={[styles.text, { color: onContainer }]}>
                 {message}
-            </Banner>
+            </Text>
+        </Card.Content>,
+    ];
+    if (actions.length > 0) {
+        parts.push(
+            <Card.Actions key="actions">
+                {actions.map(({ label, onPress, disabled }) => (
+                    <Button key={label} mode="text" textColor={actionColor} onPress={onPress} disabled={disabled}>
+                        {label}
+                    </Button>
+                ))}
+            </Card.Actions>
         );
     }
 
-    const iconSource = icon === undefined ? TONE_ICONS[tone] ?? TONE_ICONS[STATUS_TONES.neutral] : icon;
-
     return (
-        <ThemeProvider theme={toned}>
-            <Banner
-                visible={visible}
-                icon={iconSource ?? undefined}
-                actions={actions}
-                style={[{ backgroundColor: colors.container }, style]}
-                elevation={0}
-                testID={testID}
-            >
-                {message}
-            </Banner>
-        </ThemeProvider>
+        <Card
+            mode="contained"
+            style={[{ backgroundColor: container }, style]}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            testID={testID}
+        >
+            {parts}
+        </Card>
     );
 };
+
+const styles = StyleSheet.create({
+    message: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    text: {
+        flex: 1,
+    },
+});
 
 export default StatusBanner;

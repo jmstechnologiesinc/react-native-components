@@ -25,7 +25,6 @@ export { default as Fast2ImageKit } from './Fast2ImageKit/Fast2ImageKit';
 export { default as ChipList } from './ChipList/ChipList';
 export { default as Order, formatQuickOrderViewDescription } from './Order';
 export { default as Earnings, EARNINGS_RANGES, EARNINGS_RANGES_MAPPING, rangeLabelKeyOf } from './Earnings';
-export { default as TouchableRippleWrapper } from './TouchableRippleWrapper/TouchableRippleWrapper';
 export {
     orderListStatus,
     groupedOrderListToSectionList,
@@ -62,6 +61,7 @@ export {
     imageKitCardLqip,
     imageKitListImagelqip,
     isPublicUrl,
+    ASPECT_RATIO,
 } from './utils';
 
 export { default as SocialAuthentication } from './SocialAuthentication/SocialAuthentication';
@@ -112,6 +112,7 @@ export {
     SIZE_CLASS,
     SIZE_CLASS_BREAKPOINTS,
     SUPPORTING_MODE,
+    SUPPORTING_PLACEMENT,
     isExpandedOrWider,
     isLargeOrWider,
     paneMetrics,
@@ -119,16 +120,21 @@ export {
     tokenScale,
     usePaneMetrics,
     useWindowSizeClass,
+    useLayoutWidth,
+    AdaptiveNavigationContent,
+    NAVIGATION_PRESENTATION,
+    leadingInset,
+    navigationPresentation,
+    useAdaptiveNavigation,
     paneArrangement,
     usePaneContext,
     PaneLayout,
-    ListDetail,
-    fitsListDetail,
     Feed,
     feedColumns,
     useFeedColumns,
     Breadcrumbs,
     Pane,
+    usePaneSurfaceColor,
     Panes,
     PaneHeader,
     PaneFooter,
@@ -169,6 +175,8 @@ export { default as CardCoverImage, CARD_COVER_ASPECT_RATIO } from './CardCoverI
 export { default as SectionCard } from './SectionCard/SectionCard';
 export { default as KeyValueList } from './KeyValueList/KeyValueList';
 export { default as ListRow } from './ListRow/ListRow';
+// The divider between two rows of a list that needs one (MD3: uncontained or complex lists), inset as its items are.
+export { default as ListDivider } from './ListRow/ListDivider';
 export { default as ChipRow } from './ChipRow/ChipRow';
 export { iconSlot, nodeSlot } from './ListRow/listSlots';
 export { selectedRowProps } from './ListRow/selectedRow';
@@ -216,6 +224,7 @@ export {
 export {
     checkAndAskForPermission,
     gpsLocation,
+    grantedGpsLocation,
     RecentLocations,
     DriverInstructionForm,
     Autocomplete,

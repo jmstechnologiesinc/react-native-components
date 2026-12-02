@@ -20,6 +20,13 @@ const MD3_MARGIN = MD3_SPACING_UNIT * 6;
 const MD3_SPACER = MD3_SPACING_UNIT * 6;
 
 /**
+ * The side inset of a pane's own content (a heading, chips, a feed): 16 dp, exact as the margins. A **Daxir decision**
+ * (owner, 2026-12-02, spacing audit §7): MD3 sets none; 16 is the leading inset of its list items
+ * (m3.material.io/components/lists/specs), so loose content lines up with a pane's rows.
+ */
+const PANE_CONTENT_INSET = MD3_SPACING_UNIT * 4;
+
+/**
  * How much the theme scales MD3's dp (`theme.spacing.x1 / 4`): 1 when the host renders dp 1:1.
  * It assumes a theme scales every token by the same factor.
  *
@@ -32,12 +39,21 @@ export const tokenScale = (theme) => theme.spacing.x1 / MD3_SPACING_UNIT;
 const MD3_LARGE_FIXED_PANE = 412;
 
 /**
+ * The MD3 standard bottom sheet, in dp: androidx compose material3 BottomSheetDefaults (SheetDefaults.kt) — the height
+ * a collapsed sheet keeps on screen (`SheetPeekHeight` 56) — and the drag handle's vertical padding
+ * (`DragHandleVerticalPadding` 22: with its 4 dp, a 48 dp touch target).
+ */
+const MD3_STANDARD_BOTTOM_SHEET = Object.freeze({ peekHeight: 56, dragHandleVerticalPadding: 22 });
+
+/**
  * The MD3 Expressive navigation rail, in dp: androidx compose material3 tokens at e49881f8 (VERSION 41.1.19) —
  * NavigationRailCollapsedTokens (width 96, top space 44, item vertical space 4), NavigationRailExpandedTokens (width
  * 220 to 360), NavigationRailVerticalItemTokens (indicator 56 × 32, icon-label space 4),
  * NavigationRailHorizontalItemTokens (indicator height 56, icon-label space 8) and NavigationRailBaselineItemTokens
  * (icon 24, indicator leading and trailing space 16, item height 64, space under the header 40); the items' horizontal
- * padding, 20, is WideNavigationRail.kt's own (WNRItemHorizontalPadding), not a token.
+ * padding, 20, is WideNavigationRail.kt's own (WNRItemHorizontalPadding), not a token. The space above and below a
+ * collapsed item's content inside its 64 (md.comp.nav-rail.item.container.vertical-space, 6) is m3.material.io's rail
+ * token; a section header's 12 above and 8 below are its Measurements figure's (no token; owner R-3, 2026-12-01).
  */
 const MD3_EXPRESSIVE_RAIL = Object.freeze({
     collapsedWidth: 96,
@@ -45,6 +61,7 @@ const MD3_EXPRESSIVE_RAIL = Object.freeze({
     topSpace: 44,
     headerSpace: 40,
     itemHeight: 64,
+    itemContainerVerticalSpace: 6,
     itemHorizontalPadding: 20,
     itemVerticalSpace: 4,
     collapsedIndicatorWidth: 56,
@@ -54,12 +71,15 @@ const MD3_EXPRESSIVE_RAIL = Object.freeze({
     expandedIconLabelSpace: 8,
     indicatorHorizontalSpace: 16,
     iconSize: 24,
+    sectionHeaderTopSpace: 12,
+    sectionHeaderBottomSpace: 8,
 });
 
 /**
  * The pane geometry of a theme, for a window `sizeClass` (compact by default):
  * - `rail` 80 (`x20`), `spacer` 24 (exact dp, never scaled);
  * - `margin`: the window's margin, MD3's 16 on a compact window and 24 from medium up (exact dp, never scaled);
+ * - `paneInset`: the side inset of a pane's own content, 16 on every window (PANE_CONTENT_INSET, exact dp);
  * - `fixedPane`: MD3's fixed pane, 360 (`x20 × 4.5`), and 412 on large and extra-large windows: a canonical
  *   pane's width (PaneLayout's list and supporting panes);
  * - `feedColumnMinWidth` 360 (`x20 × 4.5`) on every window: the narrowest column of a feed (Feed, DocumentCovers).
@@ -68,7 +88,8 @@ const MD3_EXPRESSIVE_RAIL = Object.freeze({
  * - `sideSheetWidth` 360 on every window (MD3: a side sheet is at most 400 wide) and `sideSheetRadius` 16;
  * - `drawerWidth` 360: MD3's navigation drawer (standard and modal);
  * - `bottomSheetMaxWidth` 640 (`x20 × 8`), `bottomSheetRadius` 28 (MD3 «extra large», `roundness × 7`);
- * - `dragHandle` 32 × 4 (`x8` × `x1`);
+ * - `dragHandle` 32 × 4 (`x8` × `x1`), `dragHandleVerticalPadding` 22 and a standard bottom sheet's
+ *   `bottomSheetPeekHeight` 56 (MD3_STANDARD_BOTTOM_SHEET, scaled as the theme's tokens);
  * - `expressiveRail`: the MD3 Expressive navigation rail's sizes (MD3_EXPRESSIVE_RAIL), scaled as the theme's tokens;
  * - `documentStage` 560 (`x20 × 7`): the fixed height of a document viewer inside a scrolling pane, a
  *   letter page at the fixed pane's width (360 × 11/8.5 ≈ 466) plus the viewer's own bar.
@@ -85,6 +106,7 @@ export const paneMetrics = (theme, sizeClass = SIZE_CLASS.COMPACT) => {
         rail: spacing.x20,
         margin: sizeClass === SIZE_CLASS.COMPACT ? MD3_COMPACT_MARGIN : MD3_MARGIN,
         spacer: MD3_SPACER,
+        paneInset: PANE_CONTENT_INSET,
         fixedPane,
         feedColumnMinWidth: pane,
         paneRadius,
@@ -94,6 +116,8 @@ export const paneMetrics = (theme, sizeClass = SIZE_CLASS.COMPACT) => {
         bottomSheetMaxWidth: spacing.x20 * 8,
         bottomSheetRadius: roundness * 7,
         dragHandle: Object.freeze({ width: spacing.x8, height: spacing.x1 }),
+        dragHandleVerticalPadding: MD3_STANDARD_BOTTOM_SHEET.dragHandleVerticalPadding * tokenScale(theme),
+        bottomSheetPeekHeight: MD3_STANDARD_BOTTOM_SHEET.peekHeight * tokenScale(theme),
         documentStage: spacing.x20 * 7,
         // The Expressive rail scales with the components it holds; its expanded width is the tokens' minimum, which
         // holds a menu's labels and leaves the panes their room.
@@ -204,10 +228,25 @@ export const PANE = Object.freeze({
     SUPPORTING: 'supporting',
 });
 
-/** Where the supporting pane goes when it does not fit. */
+/**
+ * How the supporting pane shows: beside the others (`INLINE`), below the primary pane (`BELOW`, L2B on medium
+ * windows), in a modal side sheet opened from the detail pane (`SIDE_SHEET`, L3), or in a standard bottom sheet over
+ * the primary pane (`BOTTOM_SHEET`, L2B on compact windows: MD3's supporting pane «below the focus pane», in a bottom
+ * sheet that keeps the focus on the primary pane).
+ */
 export const SUPPORTING_MODE = Object.freeze({
     NONE: 'none',
     INLINE: 'inline',
+    BELOW: 'below',
     SIDE_SHEET: 'sideSheet',
     BOTTOM_SHEET: 'bottomSheet',
+});
+
+/**
+ * The side of the primary pane an L2B supporting pane stands on when it is beside it (expanded windows and wider):
+ * MD3's supporting pane layout puts it «on the leading or trailing side of the focus pane».
+ */
+export const SUPPORTING_PLACEMENT = Object.freeze({
+    LEADING: 'leading',
+    TRAILING: 'trailing',
 });

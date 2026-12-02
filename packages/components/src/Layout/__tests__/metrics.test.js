@@ -4,6 +4,7 @@ import {
     PANE,
     SIZE_CLASS,
     SUPPORTING_MODE,
+    SUPPORTING_PLACEMENT,
     isExpandedOrWider,
     isLargeOrWider,
     paneArrangement,
@@ -88,6 +89,9 @@ describe('paneMetrics (the theme tokens, never raw pixels)', () => {
             bottomSheetMaxWidth: 640,
             bottomSheetRadius: 28,
             dragHandle: { width: 32, height: 4 },
+            // androidx compose material3 SheetDefaults.kt: DragHandleVerticalPadding, SheetPeekHeight.
+            dragHandleVerticalPadding: 22,
+            bottomSheetPeekHeight: 56,
             documentStage: 560,
             // androidx compose material3 tokens at e49881f8 (VERSION 41.1.19), WideNavigationRail.kt.
             expressiveRail: {
@@ -96,6 +100,8 @@ describe('paneMetrics (the theme tokens, never raw pixels)', () => {
                 topSpace: 44,
                 headerSpace: 40,
                 itemHeight: 64,
+                // m3.material.io rail tokens and Measurements figure (owner R-3, 2026-12-01).
+                itemContainerVerticalSpace: 6,
                 itemHorizontalPadding: 20,
                 itemVerticalSpace: 4,
                 collapsedIndicatorWidth: 56,
@@ -105,6 +111,8 @@ describe('paneMetrics (the theme tokens, never raw pixels)', () => {
                 expandedIconLabelSpace: 8,
                 indicatorHorizontalSpace: 16,
                 iconSize: 24,
+                sectionHeaderTopSpace: 12,
+                sectionHeaderBottomSpace: 8,
             },
         });
     });
@@ -168,7 +176,8 @@ describe('paneArrangement (the MD3 collapse table)', () => {
         [LAYOUT.L2A, SIZE_CLASS.MEDIUM, ['list'], SUPPORTING_MODE.NONE],
         [LAYOUT.L2B, SIZE_CLASS.LARGE, ['primary', 'supporting'], SUPPORTING_MODE.INLINE],
         [LAYOUT.L2B, SIZE_CLASS.EXPANDED, ['primary', 'supporting'], SUPPORTING_MODE.INLINE],
-        [LAYOUT.L2B, SIZE_CLASS.MEDIUM, ['primary'], SUPPORTING_MODE.BOTTOM_SHEET],
+        // MD3 canonical supporting pane: below the focus pane on medium (stacked), in a bottom sheet on compact.
+        [LAYOUT.L2B, SIZE_CLASS.MEDIUM, ['primary', 'supporting'], SUPPORTING_MODE.BELOW],
         [LAYOUT.L2B, SIZE_CLASS.COMPACT, ['primary'], SUPPORTING_MODE.BOTTOM_SHEET],
         [LAYOUT.L1, SIZE_CLASS.EXTRA_LARGE, ['primary'], SUPPORTING_MODE.NONE],
         [LAYOUT.L1, SIZE_CLASS.COMPACT, ['primary'], SUPPORTING_MODE.NONE],
@@ -181,7 +190,28 @@ describe('paneArrangement (the MD3 collapse table)', () => {
             panes: ['detail'],
             single: true,
             supporting: SUPPORTING_MODE.NONE,
+            stacked: false,
         });
+    });
+
+    it('stacks L2B on medium only', () => {
+        expect(paneArrangement(LAYOUT.L2B, SIZE_CLASS.MEDIUM).stacked).toBe(true);
+        [SIZE_CLASS.COMPACT, SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE].forEach((sizeClass) => {
+            expect(paneArrangement(LAYOUT.L2B, sizeClass).stacked).toBe(false);
+        });
+    });
+
+    it('puts L2B’s supporting pane on the leading or trailing side from expanded up, trailing by default', () => {
+        const leading = { supportingPlacement: SUPPORTING_PLACEMENT.LEADING };
+        [SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE].forEach((sizeClass) => {
+            expect(paneArrangement(LAYOUT.L2B, sizeClass).panes).toEqual(['primary', 'supporting']);
+            expect(paneArrangement(LAYOUT.L2B, sizeClass, undefined, leading).panes).toEqual(['supporting', 'primary']);
+        });
+        // Below and in the sheet the placement has no side: the primary pane stays first.
+        expect(paneArrangement(LAYOUT.L2B, SIZE_CLASS.MEDIUM, undefined, leading).panes).toEqual([
+            'primary',
+            'supporting',
+        ]);
     });
 
     it('refuses an unknown layout', () => {

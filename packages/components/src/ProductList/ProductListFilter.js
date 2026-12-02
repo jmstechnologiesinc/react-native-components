@@ -3,8 +3,6 @@ import React from 'react';
 import ScreenWrapper from '../ScreenWrapper';
 import IndustryList from '../IndustryList/IndustryList';
 import SegmentedButtonGroup from '../SegmentedButtonGroup/SegmentedButtonGroup';
-import { appTheme } from '../Theme/appTheme';
-import { Divider } from 'react-native-paper';
 
 const ProductListFilter = ({
     industryTitle,
@@ -17,8 +15,8 @@ const ProductListFilter = ({
     onPressFulfillmentMethodFilter,
 }) => {
     return (
+        // No line above the filters (owner, 2026-12-02).
         <>
-            <Divider style={{ marginTop: appTheme.spacing.x2 }} />
             {industryList && (
                 <ScreenWrapper.Section title={industryTitle} withPaddingHorizontal>
                     <IndustryList data={industryList} onPress={onPressIndustryFilter} value={industryFilter} />
@@ -31,7 +29,6 @@ const ProductListFilter = ({
                         data={fulfillmentMethodOptions}
                         value={selectedFulfillmentMethod}
                         onPress={onPressFulfillmentMethodFilter}
-                        density="high"
                     />
                 </ScreenWrapper.Section>
             )}

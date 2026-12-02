@@ -62,6 +62,11 @@ describe('ListRow', () => {
         expect(item.props['aria-current']).toBe('true');
         expect(item.props['aria-label']).toBe('Queue, 3 tasks');
         expect(StyleSheet.flatten(item.props.style).backgroundColor).toBe(appTheme.colors.secondaryContainer);
+        // ListTokens ItemSelected*: label, supporting text and slots onSecondaryContainer.
+        expect(item.props.theme.colors).toEqual({
+            onSurface: appTheme.colors.onSecondaryContainer,
+            onSurfaceVariant: appTheme.colors.onSecondaryContainer,
+        });
     });
 
     it('draws details under the description, a trailing node, an icon, and children under the row', () => {

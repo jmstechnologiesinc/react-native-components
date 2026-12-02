@@ -5,9 +5,10 @@ import DraggablePhotoGallery from '../PhotoGallery/DraggablePhotoGallery';
 import ScreenWrapper from '../ScreenWrapper';
 import { HelperText } from 'react-native-paper';
 
-const PhotoGallery = ({ photos, onChange, isDisabled }) => (
+// `aspectRatio`: the frame the customer's gallery shows these photos in (one of utils' ASPECT_RATIO).
+const PhotoGallery = ({ photos, aspectRatio, onChange, isDisabled }) => (
     <ScreenWrapper.Section title={localized('photos')}>
-        <DraggablePhotoGallery photos={photos} onChange={onChange} isDisabled={isDisabled} />
+        <DraggablePhotoGallery photos={photos} aspectRatio={aspectRatio} onChange={onChange} isDisabled={isDisabled} />
         <ImagePicker
             variant="button"
             title={localized('add')}

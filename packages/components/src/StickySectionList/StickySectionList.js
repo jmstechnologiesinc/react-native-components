@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Animated } from 'react-native';
+import { View, Animated, StyleSheet } from 'react-native';
 
 import { Divider } from 'react-native-paper';
 
-import { itemSeparator } from '../utils';
 import * as Tabs from '../Tabs/Tabs';
-import { appTheme } from '../Theme/appTheme';
+import { TABS_ITEM_VARIANTS } from '../Tabs/TabsItem';
+import { usePaneSurfaceColor } from '../Layout/Pane';
 
 // This used to be a SectionList driven by getItemLayout, but rows wrap to a
 // variable number of lines so every height was an estimate: tapping a tab landed
@@ -43,6 +43,7 @@ const StickyList = ({
     contentOffsetY,
     ...props
 }) => {
+    const surfaceColor = usePaneSurfaceColor();
     const scrollY = useRef(new Animated.Value(0)).current;
     const scrollViewRef = useRef();
     const sectionOffsetsRef = useRef([]);
@@ -137,15 +138,20 @@ const StickyList = ({
 
     const renderTab = (
         <>
-            <Tabs.Scrollable title={title} currentIndex={currentIndex}>
+            {/* MD3 tabs are flat (Level0) and one surface with their pane (Compose PrimaryNavigationTabTokens
+                ContainerColor, here the pane's own color, not a lighter band over it), as wide as the pane. */}
+            <Tabs.Scrollable
+                title={title}
+                currentIndex={currentIndex}
+                style={[styles.tabs, { backgroundColor: surfaceColor }]}
+            >
                 {sections.map((item, index) => (
                     <Tabs.Item
                         key={`sticky-section-${item.id}`}
                         title={item.title}
                         isSelected={currentIndex === index}
-                        style={{
-                            backgroundColor: itemSeparator(index, sections.length) ? appTheme.spacing.x4 : null,
-                        }}
+                        // MD3's primary tab (48 dp, 3 dp indicator under the label), no fill of its own.
+                        variant={TABS_ITEM_VARIANTS.primary}
                         onPress={() => onPressTab(index)}
                     />
                 ))}
@@ -244,5 +250,10 @@ const StickyList = ({
         </>
     );
 };
+
+const styles = StyleSheet.create({
+    // The pane's width: the bar spans its container, never the window (beside a detail it once ran over it).
+    tabs: { width: '100%' },
+});
 
 export default StickyList;

@@ -1,26 +1,29 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Image, StyleSheet } from 'react-native';
 
-import ImageBlurLoading from '@jmstechnologiesinc/react-native-image-blur-loading';
-
+import { useAppTheme } from '../Theme/appTheme';
 import { IMAGE_SIZE } from '../utils';
 
 /**
- * A list row's leading photo (a `List.Item` `left`), its low-quality placeholder blurred until the photo loads: Paper's
- * `List.Image` draws a plain `Image` with no placeholder. Drawn at `IMAGE_SIZE.listPhoto`, the size the rows' ImageKit
- * thumbnails are cut to (`imageKitListImage`).
+ * A list row's leading photo (a `List.Item` `left`): Paper's `List.Image` (a plain `Image`) at `IMAGE_SIZE.listPhoto`
+ * (List.Image's 56 dp, MD3's leading image), the size the rows' ImageKit thumbnails are cut to (`imageKitListImage`).
+ * Until it loads its container's surface shows (`surfaceContainerHigh`, REV 3 §8): a thumbnail takes no placeholder.
+ * It is decorative: the row's title says what it shows.
  *
- * @param {{uri: string, lqipUri?: string, style?: any}} props `style` is the row's (`List.Item` passes its margins)
+ * @param {{uri: string, style?: any}} props `style` is the row's (`List.Item` passes its margins)
  */
-const ListPhoto = ({ uri, lqipUri, style }) => (
-    <ImageBlurLoading
-        thumbnailSource={{ uri: lqipUri }}
-        source={{ uri }}
-        fastImage={true}
-        style={[style, styles.photo]}
-        testID="list-image"
-    />
-);
+const ListPhoto = ({ uri, style }) => {
+    const { colors } = useAppTheme();
+
+    return (
+        <Image
+            source={{ uri }}
+            style={[style, styles.photo, { backgroundColor: colors.surfaceContainerHigh }]}
+            accessibilityIgnoresInvertColors
+            testID="list-image"
+        />
+    );
+};
 
 const styles = StyleSheet.create({
     photo: {

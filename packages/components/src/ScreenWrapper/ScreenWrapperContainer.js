@@ -1,40 +1,47 @@
 import * as React from 'react';
 import { View } from 'react-native';
 
-import { useLayoutContext } from '../Layout/LayoutContext';
-import { appTheme } from '../Theme/appTheme';
+import { LayoutContext, useAvailableWidth, useLayoutContext, useSideInset } from '../Layout/LayoutContext';
 
 const containerPaddings = {
     top: 0,
     bottom: 0,
-    left: appTheme.spacing.x4,
-    right: appTheme.spacing.x4,
 };
 
-// The side padding is the screen's margin. Inside a Layout `Body` the body owns the window's margin (MD3's 16 / 24),
-// so a container there adds none of its own and never doubles it; everywhere else it keeps its 16.
+// The side padding is the system's one side inset (`useSideInset`, owner 2026-12-02): the window's MD3 margin (16
+// compact, 24 from medium up) on a screen, a pane's own 16 inside a pane within the window's margins, and none inside
+// a Layout `Body`, which owns it, so it is never doubled. `paddingLeft`/`paddingRight` set it explicitly.
 export const ScreenWrapperContainer = ({
     withPaddingVertical = true,
     withPaddingHorizontal = true,
     paddingTop = containerPaddings.top,
     paddingBottom = containerPaddings.bottom,
-    paddingLeft = containerPaddings.left,
-    paddingRight = containerPaddings.right,
+    paddingLeft,
+    paddingRight,
     style,
     children,
 }) => {
-    const { inBody } = useLayoutContext();
+    const parentLayout = useLayoutContext();
+    const parentWidth = useAvailableWidth();
+    const sideInset = useSideInset();
+    const left = paddingLeft ?? sideInset;
+    const right = paddingRight ?? sideInset;
+    const padsSides = withPaddingHorizontal && !parentLayout.inBody;
+    // Its content lays out in its width less the side padding it adds (`LayoutContext`), so a feed inside knows its
+    // width before the first frame and never runs past the margin.
+    const contentWidth = padsSides ? Math.max(0, parentWidth - left - right) : parentWidth;
+    const layout = React.useMemo(() => ({ ...parentLayout, width: contentWidth }), [parentLayout, contentWidth]);
     return (
         <View
             style={[
                 {
                     ...(withPaddingVertical && { paddingTop, paddingBottom }),
-                    ...(withPaddingHorizontal && !inBody && { paddingLeft, paddingRight }),
+                    ...(padsSides && { paddingLeft: left, paddingRight: right }),
                 },
                 style,
             ]}
         >
-            {children}
+            <LayoutContext.Provider value={layout}>{children}</LayoutContext.Provider>
         </View>
     );
 };

@@ -2,7 +2,7 @@ import React from 'react';
 
 import { SectionList } from 'react-native';
 
-import { Divider, List } from 'react-native-paper';
+import { List } from 'react-native-paper';
 import { LAYOUT_MODE } from '../consts';
 import ScreenWrapper from '../ScreenWrapper';
 import TNEmptyStateView from '../truly-native/TNEmptyStateView';
@@ -50,12 +50,12 @@ const emptyStateConfig = (role, statusFilter) => {
     return { title: localized(keys.title), description: localized(keys.description) };
 };
 
+// An order is a simple row and each group has its subheader: no dividers between them (MD3 limits dividers to
+// uncontained or complex lists, m3.material.io/components/lists/guidelines).
 const OrderSectionList = ({
     data,
     renderItem,
     listHeaderComponent,
-    sectionSeparatorComponent = true,
-    itemSeparatorComponent = true,
     listSubheaderStyle,
     layoutMode,
     statusFilter,
@@ -67,8 +67,6 @@ const OrderSectionList = ({
         contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
-        SectionSeparatorComponent={sectionSeparatorComponent ? Divider : null}
-        ItemSeparatorComponent={itemSeparatorComponent ? () => <Divider horizontalInset /> : itemSeparatorComponent}
         ListHeaderComponent={listHeaderComponent}
         renderSectionHeader={({ section: { title } }) =>
             title !== null ? (

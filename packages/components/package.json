@@ -31,6 +31,8 @@
         "rimraf": "^3.0.2"
     },
     "peerDependencies": {
+        "@imagekit/javascript": "5.5.1",
+        "@imagekit/react": "5.0.3",
         "@jmstechnologiesinc/bottom-sheet": "^5.2.16",
         "@jmstechnologiesinc/cart": "^0.1.2",
         "@jmstechnologiesinc/commons": "^0.1.5",
@@ -72,6 +74,7 @@
         "react-native-reanimated": "4.4.1",
         "react-native-safe-area-context": "^5.8.0",
         "react-native-svg": "^15.15.5",
+        "react-native-url-polyfill": "3.0.0",
         "react-native-vector-icons": "^10.3.0"
     },
     "gitHead": "c0657171ebb0b0f23097c3e16ca35bfa0bda83ec"

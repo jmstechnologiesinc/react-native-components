@@ -7,6 +7,7 @@ import { Card, List, Modal, Portal, TouchableRipple } from 'react-native-paper';
 import { accessibilityProps, isWeb } from '../accessibility';
 import DocumentViewer from '../DocumentViewer/DocumentViewer';
 import { paneMetrics } from '../Layout/metrics';
+import { useLayoutWidth } from '../Layout/useLayoutWidth';
 import SheetHeader from '../Layout/SheetHeader';
 import { localized } from '../Localization/Localization';
 import { PDF_MIME_TYPE } from '../ImagePicker/utils';
@@ -33,12 +34,13 @@ const CoverCarousel = ({ covers, renderCover, testID }) => {
     const theme = useAppTheme();
     const { spacing } = theme;
     const coverMinWidth = paneMetrics(theme).feedColumnMinWidth;
-    const [width, setWidth] = useState(0);
+    // Its width inside the card's own padding, read before the first paint (`useLayoutWidth`): the covers are drawn at
+    // their size from the first frame.
+    const [frameRef, width] = useLayoutWidth();
     const carouselRef = useRef(null);
     const restingItem = useRef(0);
 
     const gap = spacing.x2;
-    // Until the carousel is measured its items are 0 wide, and so 0 tall: it takes its height on its first layout.
     const itemWidth = Math.max(0, width - spacing.x14 - gap);
     const interval = itemWidth + gap;
     // An item rests where it starts, but the scroll view stops at its end, where the last item shows whole and the
@@ -64,7 +66,7 @@ const CoverCarousel = ({ covers, renderCover, testID }) => {
         covers.map((cover, index) => renderCover(cover, index, { style: { width: coverWidth } }));
 
     return (
-        <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} testID={`${testID}-covers`}>
+        <View ref={frameRef} testID={`${testID}-covers`}>
             {fitWhole ? (
                 <View style={{ flexDirection: 'row', gap }}>{coversAt(Math.floor(share))}</View>
             ) : (

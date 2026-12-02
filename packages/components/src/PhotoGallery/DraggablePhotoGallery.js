@@ -5,25 +5,21 @@ import { IconButton } from 'react-native-paper';
 import DraggableFlatList, { ScaleDecorator, NestableScrollContainer } from 'react-native-draggable-flatlist';
 import { MD3Colors } from 'react-native-paper';
 import { appTheme } from '../Theme/appTheme';
-import {
-    imageKitListImage,
-    imageKitListImagelqip,
-    imageKitPhotoGalleryMainImage,
-    imageKitPhotoGalleryMainImageLqip,
-    isPublicUrl,
-} from '../utils';
-import PhotoGalleryMainImage from './PhotoGalleryMainImage';
+import { localized } from '../Localization/Localization';
+import { IMAGE_SIZE, imageKitListImage } from '../utils';
+import PhotoGalleryFrame from './PhotoGalleryFrame';
 import PhotoGalleryItem from './PhotoGalleryItem';
 import { renderImageSeparator } from './PhotoGallery';
 import JMSStyles from '../styles';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
-const DraggablePhotoGallery = ({ photos, onChange, isDisabled }) => {
+const DraggablePhotoGallery = ({ photos, aspectRatio, onChange, isDisabled }) => {
     const [selectedIndex, setSelectedIndex] = useState(0);
 
     const renderItem = ({ item, drag, isActive, getIndex }) => {
         const index = getIndex();
         const isSelected = index === selectedIndex;
+        const position = { index: index + 1, count: photos.length };
         return (
             <ScaleDecorator>
                 <TouchableOpacity
@@ -32,11 +28,16 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled }) => {
                     onLongPress={drag}
                     disabled={isActive}
                     style={[isActive ? JMSStyles.activeItem : null, { marginVertical: appTheme.spacing.x2 }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={localized('global.photoOf', position)}
+                    accessibilityState={{ selected: isSelected }}
                 >
+                    {/* Room for the remove button's touch target on the photo (IMAGE_SIZE.editableThumbnail). A photo
+                        just picked (`{ uri }`) is shown as it is. */}
                     <PhotoGalleryItem
                         isActive={isSelected || isActive}
-                        lqipUri={isPublicUrl(item) ? item : item?.uri ? item.uri : imageKitListImagelqip(item)}
-                        uri={isPublicUrl(item) ? item : item?.uri ? item.uri : imageKitListImage(item)}
+                        size={IMAGE_SIZE.editableThumbnail}
+                        uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.editableThumbnail)}
                     />
                     <IconButton
                         icon={MATERIAL_ICONS.remove}
@@ -45,6 +46,7 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled }) => {
                         iconColor={MD3Colors.error50}
                         onPress={() => onRemove(index)}
                         style={styles.iconPosition}
+                        accessibilityLabel={localized('global.removePhotoOf', position)}
                     />
                 </TouchableOpacity>
             </ScaleDecorator>
@@ -64,24 +66,11 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled }) => {
         onChange(newData);
     };
 
+    // The selected photo in the frame the customer's gallery shows it in (`aspectRatio`, one of utils' ASPECT_RATIO),
+    // aligned with the form it sits in.
     return photos?.length > 0 ? (
         <>
-            <PhotoGalleryMainImage
-                lqipUri={
-                    isPublicUrl(photos[selectedIndex])
-                        ? photos[selectedIndex]
-                        : photos[selectedIndex]?.uri
-                        ? photos[selectedIndex].uri
-                        : imageKitPhotoGalleryMainImageLqip(photos[selectedIndex])
-                }
-                uri={
-                    isPublicUrl(photos[selectedIndex])
-                        ? photos[selectedIndex]
-                        : photos[selectedIndex]?.uri
-                        ? photos[selectedIndex].uri
-                        : imageKitPhotoGalleryMainImage(photos[selectedIndex])
-                }
-            />
+            <PhotoGalleryFrame photo={photos[selectedIndex]} aspectRatio={aspectRatio} />
             <NestableScrollContainer>
                 <DraggableFlatList
                     horizontal

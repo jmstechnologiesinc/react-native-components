@@ -1,7 +1,7 @@
 import React from 'react';
 
 import * as JMSList from '../List/List';
-import { imageKitAvatar } from '../utils';
+import { IMAGE_SIZE, imageKitAvatar } from '../utils';
 
 import { Avatar } from 'react-native-paper';
 
@@ -34,6 +34,8 @@ const OrderDriverAvatar = ({
     }
 
     const renderedChips = (chips.length > 0 ? chips : items || []).map(JMSList.Chip);
+    // MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar): the driver's face (a person's avatar, REV 3 §5).
+    const avatarUri = imageKitAvatar(photo, IMAGE_SIZE.listAvatar);
 
     return (
         <JMSList.Item
@@ -43,9 +45,11 @@ const OrderDriverAvatar = ({
             descriptionNumberOfLines={0}
             chips={renderedChips}
             left={
-                photo
-                    ? (props) => <Avatar.Image source={{ uri: imageKitAvatar(photo) }} style={props.style} />
-                    : (props) => <Avatar.Icon icon="car" style={props.style} />
+                avatarUri
+                    ? (props) => (
+                          <Avatar.Image source={{ uri: avatarUri }} size={IMAGE_SIZE.listAvatar} style={props.style} />
+                      )
+                    : (props) => <Avatar.Icon icon="car" size={IMAGE_SIZE.listAvatar} style={props.style} />
             }
         />
     );

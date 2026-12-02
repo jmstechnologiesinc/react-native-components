@@ -2,16 +2,17 @@ import React, { useRef } from 'react';
 
 import { View } from 'react-native';
 
-import { Text, Button, List, Divider, Avatar, MD3Colors } from 'react-native-paper';
+import { Text, Button, List, Avatar, MD3Colors } from 'react-native-paper';
 import { CART_ITEM_TYPE } from '@jmstechnologiesinc/cart';
 
 import CartListProductItem from './CartListProductItem';
 import ScreenWrapper from '../ScreenWrapper';
-import { imageKitAvatar, isPublicUrl, itemSeparator } from '../utils';
+import { IMAGE_SIZE, imageKitListImage, itemSeparator } from '../utils';
 import SwipeToDelete from '../SwipeToDelete/SwipeToDelete';
 import { Item as JMSItem } from '../List/List';
+import ListDivider from '../ListRow/ListDivider';
 import ButtonWrapper from '../ButtonWrapper/ButtonWrapper';
-import { getMainPhoto } from '@jmstechnologiesinc/commons';
+import { getMainPhoto, MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 import { localized } from '../Localization/Localization';
 import { appTheme } from '../Theme/appTheme';
 
@@ -58,7 +59,9 @@ const CartListItem = ({
         return null;
     }
 
-    const mainPhoto = getMainPhoto(vendor.photos);
+    // The store as an entity, MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar): its photo whole (a store's avatar,
+    // REV 3 §5), or the store icon when it has none.
+    const avatarUri = imageKitListImage(getMainPhoto(vendor.photos), IMAGE_SIZE.listAvatar);
 
     return (
         <>
@@ -69,14 +72,13 @@ const CartListItem = ({
                     descriptionStyle={isValid === false ? { color: MD3Colors.error50 } : null}
                     titleNumberOfLines={0}
                     descriptionNumberOfLines={0}
-                    left={(props) => (
-                        <Avatar.Image
-                            style={props.style}
-                            source={{
-                                uri: isPublicUrl(mainPhoto) ? mainPhoto : imageKitAvatar(mainPhoto),
-                            }}
-                        />
-                    )}
+                    left={(props) =>
+                        avatarUri ? (
+                            <Avatar.Image style={props.style} size={IMAGE_SIZE.listAvatar} source={{ uri: avatarUri }} />
+                        ) : (
+                            <Avatar.Icon style={props.style} size={IMAGE_SIZE.listAvatar} icon={MATERIAL_ICONS.store} />
+                        )
+                    }
                 />
             </List.Section>
             <List.Section>
@@ -95,7 +97,7 @@ const CartListItem = ({
                             interpunctAttributeGroup={false}
                         />
                         {itemSeparator(index, productList.length) ? (
-                            <Divider horizontalInset key={`cart-list-item-divider-${index}`} />
+                            <ListDivider key={`cart-list-item-divider-${index}`} />
                         ) : null}
                     </SwipeToDelete>
                 ))}

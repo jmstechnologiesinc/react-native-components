@@ -1,8 +1,9 @@
 import React from 'react';
-import { Platform, Text, View } from 'react-native';
+import { I18nManager, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Divider, Drawer, List, Provider, TouchableRipple } from 'react-native-paper';
+import { Badge, Divider, Drawer, List, Provider } from 'react-native-paper';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { appTheme } from '../../Theme/appTheme';
 import SideNav from '../SideNav';
@@ -224,21 +225,34 @@ describe('SideNav', () => {
             { key: 'role', title: 'Delivery', icon: 'food', section: 'Explore', testID: 'item-role' },
             { key: 'logOut', title: 'Log out', icon: 'power', action: true, testID: 'item-log-out' },
         ];
-        const rail = (props) => (
-            <SideNav
-                variant="expressiveRail"
-                menuItems={ITEMS}
-                selectedKey="settings"
-                onPress={() => {}}
-                onToggle={() => {}}
-                {...props}
-            />
+        const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
+        const rail = ({ insets = NO_INSETS, ...props }) => (
+            <SafeAreaInsetsContext.Provider value={insets}>
+                <SideNav
+                    variant="expressiveRail"
+                    menuItems={ITEMS}
+                    selectedKey="settings"
+                    onPress={() => {}}
+                    onToggle={() => {}}
+                    {...props}
+                />
+            </SafeAreaInsetsContext.Provider>
         );
-        const itemIdsOf = (tree) =>
-            tree.root
-                .findAll((node) => node.type === TouchableRipple && String(node.props.testID).startsWith('item-'))
-                .map((node) => node.props.testID);
+        // An item is the outermost element its testID names that takes a press and a hover (React Native's Pressable).
+        const isItem = (node) =>
+            String(node.props.testID).startsWith('item-') &&
+            typeof node.props.onPress === 'function' &&
+            typeof node.props.onHoverIn === 'function';
+        const items = (tree) => tree.root.findAll(isItem, { deep: false });
+        const itemIdsOf = (tree) => items(tree).map((node) => node.props.testID);
         const toggleOf = (tree) => tree.root.find((node) => node.props.testID === 'side-nav-rail-toggle');
+        const itemOf = (tree, testID) => items(tree).find((node) => node.props.testID === testID);
+        const stateLayerOf = (tree, testID) => {
+            const layers = tree.root.findAll(
+                (node) => typeof node.type !== 'string' && node.props.testID === `${testID}-state-layer`
+            );
+            return layers.length ? StyleSheet.flatten(layers[0].props.style) : null;
+        };
 
         it('shows every destination when collapsed, no action, and its menu button expands it', () => {
             const onToggle = jest.fn();
@@ -260,12 +274,116 @@ describe('SideNav', () => {
         it('marks the active destination, and reports a press', () => {
             const onPress = jest.fn();
             const tree = render(rail({ isExpanded: true, onPress }));
-            const item = (testID) =>
-                tree.root.find((node) => node.type === TouchableRipple && node.props.testID === testID);
+            const item = (testID) => itemOf(tree, testID);
             expect(item('item-settings').props.accessibilityState).toEqual({ selected: true });
             expect(item('item-home').props.accessibilityState).toEqual({ selected: false });
             act(() => item('item-role').props.onPress());
             expect(onPress).toHaveBeenCalledWith(ITEMS[2]);
+        });
+
+        // R-1 (owner, 2026-12-01): onSecondaryContainer at 0.08 hovered, 0.10 focused and pressed, on the indicator.
+        it.each([false, true])(
+            'draws the hover, focus and pressed state layers on the indicator shape (expanded: %s)',
+            (isExpanded) => {
+                const tree = render(rail({ isExpanded }));
+                const item = () => itemOf(tree, 'item-home');
+                const layer = () => stateLayerOf(tree, 'item-home');
+                const radius = isExpanded ? 28 : 16;
+                expect(layer()).toBeNull();
+
+                act(() => item().props.onHoverIn());
+                expect(layer()).toMatchObject({
+                    backgroundColor: appTheme.colors.onSecondaryContainer,
+                    opacity: 0.08,
+                    borderRadius: radius,
+                    position: 'absolute',
+                });
+                act(() => item().props.onPressIn());
+                expect(layer().opacity).toBe(0.1);
+                act(() => item().props.onPressOut());
+                act(() => item().props.onHoverOut());
+                expect(layer()).toBeNull();
+
+                // On native a focus is the keyboard's.
+                act(() => item().props.onFocus({ nativeEvent: {} }));
+                expect(layer().opacity).toBe(0.1);
+                act(() => item().props.onBlur());
+                expect(layer()).toBeNull();
+            }
+        );
+
+        // On the web a click focuses the button before its press starts (mousedown focuses; react-native-web starts
+        // the press 50 ms later or on release): only a focus the browser marks :focus-visible (the keyboard's) shows.
+        it("shows the web's keyboard focus, not the focus a click brings", () => {
+            jest.replaceProperty(Platform, 'OS', 'web');
+            const focusEvent = (focusVisible) => ({
+                nativeEvent: { target: { matches: (selector) => selector === ':focus-visible' && focusVisible } },
+            });
+            const tree = render(rail({ isExpanded: false }));
+            const item = () => itemOf(tree, 'item-home');
+            const layer = () => stateLayerOf(tree, 'item-home');
+
+            act(() => item().props.onFocus(focusEvent(false)));
+            act(() => item().props.onPressIn());
+            act(() => item().props.onPressOut());
+            expect(layer()).toBeNull();
+            act(() => item().props.onBlur());
+
+            act(() => item().props.onFocus(focusEvent(true)));
+            expect(layer().opacity).toBe(0.1);
+            act(() => item().props.onBlur());
+            expect(layer()).toBeNull();
+        });
+
+        // R-3 (owner, 2026-12-01): 6 above and below a collapsed item's content in its 64; a section header 12 / 8.
+        it('spaces a collapsed item and a section header as the rail measurements', () => {
+            const collapsed = render(rail({ isExpanded: false }));
+            expect(StyleSheet.flatten(itemOf(collapsed, 'item-home').props.style)).toMatchObject({
+                minHeight: 64,
+                paddingVertical: 6,
+                paddingHorizontal: 20,
+            });
+            const expanded = render(rail({ isExpanded: true }));
+            expect(StyleSheet.flatten(expanded.root.findByType(List.Subheader).props.style)).toMatchObject({
+                paddingHorizontal: 36,
+                paddingTop: 12,
+                paddingBottom: 8,
+            });
+        });
+
+        it('pads itself clear of the system bars at the top, the bottom and its own leading edge only', () => {
+            const insets = { top: 24, right: 21, bottom: 34, left: 47 };
+            const paddingOf = (tree) => tree.root.findByType(ScrollView).props.contentContainerStyle;
+            expect(paddingOf(render(rail({ insets })))).toEqual({
+                paddingTop: 68,
+                paddingBottom: 34,
+                paddingStart: 47,
+            });
+            jest.spyOn(I18nManager, 'getConstants').mockReturnValue({ isRTL: true });
+            expect(paddingOf(render(rail({ insets })))).toEqual({
+                paddingTop: 68,
+                paddingBottom: 34,
+                paddingStart: 21,
+            });
+        });
+
+        it("badges an item's icon as Paper's collapsed drawer item does: a dot, or a count", () => {
+            const badged = [
+                { key: 'orders', title: 'Orders', icon: 'receipt', badge: 3 },
+                { key: 'inbox', title: 'Inbox', icon: 'inbox', badge: true },
+                { key: 'home', title: 'Home', icon: 'home', badge: null },
+            ];
+            const tree = render(rail({ isExpanded: false, menuItems: badged }));
+            const badges = tree.root.findAllByType(Badge);
+            expect(badges.map((node) => [node.props.size, node.props.children])).toEqual([
+                [16, 3],
+                [8, undefined],
+            ]);
+            expect(StyleSheet.flatten(badges[0].parent.props.style)).toMatchObject({
+                position: 'absolute',
+                left: 20,
+                bottom: 20,
+            });
         });
     });
 });

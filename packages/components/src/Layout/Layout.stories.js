@@ -110,7 +110,8 @@ export const L2A = () => {
     );
 };
 
-// Below expanded the supporting pane opens in a bottom sheet from the primary pane's header.
+// MD3's supporting pane: beside the primary pane from expanded (trailing by default; `supportingPlacement` puts it
+// leading), below it on medium, and in a standard bottom sheet over it on compact.
 export const L2B = () => (
     <Provider>
         <Window>

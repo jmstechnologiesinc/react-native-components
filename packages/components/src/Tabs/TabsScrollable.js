@@ -1,36 +1,29 @@
 import * as React from 'react';
 
-import { View, Dimensions, ScrollView } from 'react-native';
+import { View, ScrollView } from 'react-native';
 
+import { PaneSurfaceContext } from '../Layout/Pane';
 import { appTheme } from '../Theme/appTheme';
 
 import * as Tabs from './Tabs';
 
-// The width used to be read ONCE, at module load: a resized browser window (or
-// a rotated tablet) kept the tabs at the old width, and a tab bar inside a
-// narrower pane was as wide as the whole window. The window width now follows
-// `Dimensions`, and the scroll maths use the width the bar was actually laid
-// out at. `style` lets a host size the bar to its container instead.
+// The bar spans its container (a horizontal ScrollView stretches across its parent), never the window: inside a pane
+// it is the pane's width, and a resized window or a rotated tablet resizes it in the same layout pass. Only the scroll
+// maths read a measurement, the width the bar was laid out at, to centre the current tab. `style` lets a host size
+// the bar otherwise.
 // `accessibilityRole` (default `tablist`, `null` for none), `accessibilityLabel` and `testID` go to the
 // `Tabs.List` inside, which carries the tab semantics and the web keyboard navigation.
 export default class TabsScrollable extends React.PureComponent {
+    // MD3 tabs and chip rows are flat (Level0), one surface with their pane (Compose PrimaryNavigationTabTokens
+    // ContainerColor): the row takes the pane's color (`usePaneSurfaceColor`'s), not a band of `surface` over it.
+    static contextType = PaneSurfaceContext;
+
     constructor(props) {
         super(props);
         this.scrollViewRef = React.createRef();
         this._tabContainerMeasurements;
         this._tabsMeasurements = {};
-        this._scrollViewWidth = null;
-        this.state = { windowWidth: Dimensions.get('window').width };
-    }
-
-    componentDidMount() {
-        this._dimensionsSubscription = Dimensions.addEventListener('change', ({ window }) =>
-            this.setState({ windowWidth: window.width })
-        );
-    }
-
-    componentWillUnmount() {
-        this._dimensionsSubscription?.remove();
+        this._scrollViewWidth = 0;
     }
 
     componentDidUpdate(prevProps) {
@@ -53,7 +46,7 @@ export default class TabsScrollable extends React.PureComponent {
             return pageOffset;
         }
 
-        const containerWidth = this._scrollViewWidth ?? this.state.windowWidth;
+        const containerWidth = this._scrollViewWidth;
         const tabWidth = this._tabsMeasurements[position].width;
         const nextTabMeasurements = this._tabsMeasurements[position + 1];
         const nextTabWidth = (nextTabMeasurements && nextTabMeasurements.width) || 0;
@@ -93,9 +86,8 @@ export default class TabsScrollable extends React.PureComponent {
             <ScrollView
                 style={[
                     {
-                        width: this.state.windowWidth,
                         flexDirection: 'row',
-                        backgroundColor: appTheme.colors.surface,
+                        backgroundColor: this.context ?? appTheme.colors.surface,
                     },
                     this.props.style,
                 ]}

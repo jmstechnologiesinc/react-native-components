@@ -1,0 +1,68 @@
+jest.mock('react-native-localize', () => ({
+    findBestLanguageTag: jest.fn(() => ({ languageTag: 'en', isRTL: false })),
+}));
+
+import React from 'react';
+import renderer, { act } from 'react-test-renderer';
+
+import { Provider } from 'react-native-paper';
+
+import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
+import PhotoGallery from '../../PhotoGallery/PhotoGallery';
+import ProductView from '../ProductView';
+
+// The Figma product preview panel (owner, 2026-12-02): its gallery card square (Android's 1:1), its close only
+// where the host closes the preview, and nothing drawn for photos a product does not have.
+
+jest.useFakeTimers();
+
+const mounted = [];
+
+const render = (element) => {
+    let tree;
+    act(() => {
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
+    });
+    mounted.push(tree);
+    return tree;
+};
+
+afterEach(() => {
+    act(() => {
+        mounted.splice(0).forEach((tree) => tree.unmount());
+        jest.runOnlyPendingTimers();
+    });
+});
+
+beforeAll(() => setI18nConfig());
+
+const closeOf = (tree) => tree.root.findAll((node) => node.props.testID === 'product-view-close');
+
+describe('ProductView', () => {
+    it('frames its photos in the panel’s gallery card, the close over it when the host closes the preview', () => {
+        const onClose = jest.fn();
+        const tree = render(
+            <ProductView title="Salmon" formattedPrice="$18.90" photos={['products/a.jpg']} onClose={onClose} />
+        );
+
+        const [gallery] = tree.root.findAllByType(PhotoGallery);
+        expect(gallery.props.aspectRatio).toEqual({ width: 1, height: 1 });
+        expect(gallery.props.frameStyle).toMatchObject({
+            borderRadius: appTheme.roundness * 4,
+            borderWidth: 1,
+            borderColor: appTheme.colors.outlineVariant,
+            backgroundColor: appTheme.colors.surfaceContainerHigh,
+        });
+
+        act(() => closeOf(tree)[0].props.onPress());
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws no gallery without photos, and no close unless the host passes one', () => {
+        const tree = render(<ProductView title="Soup" formattedPrice="$7.00" photos={[]} />);
+
+        expect(tree.root.findAllByType(PhotoGallery)).toHaveLength(0);
+        expect(closeOf(tree)).toHaveLength(0);
+    });
+});

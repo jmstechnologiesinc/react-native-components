@@ -11,8 +11,8 @@ import { cardIcon } from './listLeading';
  * Points one under the other, each a flat card at elevation 2 (owner, 2026-11-30): Paper's card without a shadow
  * (`contained`) on MD3's surface container, the colour of elevation level 2 (tones.js). Its parts are Paper's own
  * composition at their default spaces: Card.Title with the point's icon in an Avatar.Icon in its leading slot, beside
- * the title in MD3's title large (every line shown), then Card.Content with the text in body large. 16 dp between the
- * cards.
+ * the title in MD3's title large (every line shown), then Card.Content with the text in body large. 8 dp between the
+ * cards, MD3's most (m3.material.io/components/cards/specs «Padding between cards: 8dp max»; owner 2026-12-02).
  *
  * @param {{items: {key: string, title: string, text: string, icon: string}[], testID?: string}} props testIDs
  *     `<testID>` and `<testID>-<key>`
@@ -21,7 +21,7 @@ const IconCards = ({ items, testID }) => {
     const theme = useAppTheme();
     const { spacing } = theme;
     return (
-        <View style={{ gap: spacing.x4 }} testID={testID}>
+        <View style={{ gap: spacing.x2 }} testID={testID}>
             {items.map((item) => (
                 <Card
                     key={item.key}

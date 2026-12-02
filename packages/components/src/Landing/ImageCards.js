@@ -14,13 +14,14 @@ import { CARD_MEDIA_ASPECT_RATIO, useLandingLayout } from './landingLayout';
  * spaces (owner, 2026-11-30: Paper's defaults, as the platform cards): Card.Title with the title in MD3's headline small
  * (every line shown), Card.Content with the text in body large.
  *
- * @param {{items: {key: string, title: string, text: string, cover?: {uri: string, lqipUri: string}}[],
+ * @param {{items: {key: string, title: string, text: string, cover?: {uri: string, lqipUri?: string}}[],
  *     compact?: boolean, testID?: string}} props
  */
 const ImageCards = ({ items, compact, testID }) => {
     const layout = useLandingLayout();
     return (
-        <Feed gap={layout.gutter} minWidth={compact ? (layout.fixedPane * 2) / 3 : undefined} testID={testID}>
+        // The feed's own gap between cards (MD3: 8 dp at most, Feed).
+        <Feed minWidth={compact ? (layout.fixedPane * 2) / 3 : undefined} testID={testID}>
             {items.map((item) => (
                 // Each card fills its cell, so a row's cards end together (as SectionCard and VendorListItem size
                 // theirs).

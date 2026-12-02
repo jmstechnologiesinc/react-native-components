@@ -3,10 +3,11 @@ import React, { useState, useEffect } from 'react';
 import { Keyboard } from 'react-native';
 import { AppLifecycle } from 'react-native-applifecycle';
 import { checkAndAskForPermission, gpsLocation } from '.';
-import { Banner, List } from 'react-native-paper';
+import { List } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
 import ScreenWrapper from '../ScreenWrapper';
+import StatusBanner from '../StatusBanner/StatusBanner';
 import AutoCompleteInput from '../AutoCompleteInput';
 
 import { LocationListItem } from '../LocationListItem/LocationListItem';
@@ -104,22 +105,16 @@ const Autocomplete = ({
     return (
         <>
             <ScreenWrapper withScrollView={withScrollView} keyboardShouldPersistTaps={'handled'}>
+                {/* The message is MD3's card (StatusBanner), the first content of the screen inside its margins. */}
                 {isLocationPermissionDenied === true ? (
-                    <>
-                        <Banner
-                            visible={true}
+                    <ScreenWrapper.Section withPaddingHorizontal>
+                        <StatusBanner
+                            tone={null}
                             icon={MATERIAL_ICONS.location}
-                            actions={[
-                                {
-                                    label: localized('goToSettings'),
-                                    onPress: onAskForPermission,
-                                },
-                            ]}
-                        >
-                            {localized('appRequiresGeolocation')}
-                        </Banner>
-                        <ScreenWrapper.Section />
-                    </>
+                            message={localized('appRequiresGeolocation')}
+                            actions={[{ label: localized('goToSettings'), onPress: onAskForPermission }]}
+                        />
+                    </ScreenWrapper.Section>
                 ) : null}
                 <ScreenWrapper.Container>
                     <AutoCompleteInput

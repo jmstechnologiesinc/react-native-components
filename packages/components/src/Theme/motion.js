@@ -8,6 +8,15 @@ export const EXPRESSIVE_SPRINGS = Object.freeze({
 });
 
 /**
+ * MD3 Baseline motion: the standard motion scheme's springs, from androidx compose material3 StandardMotionTokens
+ * (MotionScheme.standard()). `defaultSpatial` moves a standard bottom sheet between its heights (BottomSheetScaffold:
+ * `motionScheme.defaultSpatialSpec`).
+ */
+export const STANDARD_SPRINGS = Object.freeze({
+    defaultSpatial: Object.freeze({ dampingRatio: 0.9, stiffness: 700 }),
+});
+
+/**
  * A spring as React Native's `Animated.spring` takes it: the same stiffness, with the damping coefficient the ratio
  * gives for a unit mass (critical damping is `2 × √(stiffness × mass)`).
  *

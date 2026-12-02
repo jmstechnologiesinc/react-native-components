@@ -1,23 +1,33 @@
 import React from 'react';
 
-import { StyleSheet } from 'react-native';
-import ImageBlurLoading from '@jmstechnologiesinc/react-native-image-blur-loading';
+import { Image, StyleSheet } from 'react-native';
 
+import { useAppTheme } from '../Theme/appTheme';
 import { IMAGE_SIZE } from '../utils';
 
-const PhotoGalleryItem = ({ uri, lqipUri, isActive }) => (
-    <ImageBlurLoading
-        thumbnailSource={{ uri: lqipUri }}
-        source={{ uri: uri }}
-        fastImage={true}
-        style={[styles.photo, { opacity: isActive ? 1 : 0.5 }]}
-    />
-);
+// A gallery's thumbnail (IMAGE_SIZE.galleryThumbnail); `size` sets another side, in dp, such as an editable gallery's
+// (IMAGE_SIZE.editableThumbnail): the size its photo is fetched at. Until it loads its container's surface shows
+// (`surfaceContainerHigh`, REV 3 §8): a thumbnail takes no placeholder. Its label is the control's that holds it.
+const PhotoGalleryItem = ({ uri, isActive, size }) => {
+    const { colors } = useAppTheme();
+
+    return (
+        <Image
+            source={{ uri }}
+            style={[
+                styles.photo,
+                size && { width: size, height: size },
+                { backgroundColor: colors.surfaceContainerHigh, opacity: isActive ? 1 : 0.5 },
+            ]}
+            accessibilityIgnoresInvertColors
+        />
+    );
+};
 
 const styles = StyleSheet.create({
     photo: {
-        height: IMAGE_SIZE.listPhoto,
-        width: IMAGE_SIZE.listPhoto,
+        height: IMAGE_SIZE.galleryThumbnail,
+        width: IMAGE_SIZE.galleryThumbnail,
     },
 });
 

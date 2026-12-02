@@ -5,7 +5,12 @@ import { appTheme } from '../Theme/appTheme';
 import * as JMSList from './List';
 import ListPhoto from './ListPhoto';
 import { useListInsets, withLeadingInset } from './listInsets';
+import { listItemSizeStyle } from './listItemSize';
 import { StyleSheet, ScrollView } from 'react-native';
+
+// Supporting text under the headline: a description (one, or lines of it) or chips.
+const hasSupportingText = (description, chips) =>
+    (Array.isArray(description) ? description.length > 0 : Boolean(description)) || chips?.length > 0;
 
 const ListItem = ({
     photo,
@@ -111,7 +116,8 @@ const ListItem = ({
             titleNumberOfLines={titleNumberOfLines}
             descriptionNumberOfLines={descriptionNumberOfLines}
             onPress={onPress}
-            style={[insets.item, style]}
+            // MD3's container (56 or 72 at least, 8 above and below), then the insets where it is drawn.
+            style={[listItemSizeStyle(hasSupportingText(description, chips)), insets.item, style]}
             titleStyle={titleStyle}
             {...rests}
         />

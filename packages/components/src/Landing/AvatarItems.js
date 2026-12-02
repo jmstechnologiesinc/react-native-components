@@ -23,7 +23,7 @@ const AvatarItems = ({ items, columns = 1, testID }) => {
     const fitting = useFeedColumns(0, { gap: layout.columnGap });
     const perRow = Math.min(columns, fitting.columns);
     return (
-        <View onLayout={fitting.onLayout} style={{ gap: layout.columnGap }} testID={testID}>
+        <View style={{ gap: layout.columnGap }} testID={testID}>
             {rowsOf(items, perRow).map((row) => (
                 <View key={row[0].key} style={[styles.row, { gap: layout.columnGap }]}>
                     {Array.from({ length: perRow }, (_, cell) => {

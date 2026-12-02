@@ -24,6 +24,13 @@ export const AnimatedBottomSheet = forwardRef(
             isBackDropEnable = false,
             footerComponent,
             onChange,
+            // The sheet's look, as @gorhom/bottom-sheet takes it; each defaults to this wrapper's own (PaneLayout passes
+            // MD3's standard bottom sheet).
+            style,
+            backgroundStyle = styles.backgroundStyle,
+            backgroundComponent,
+            handleComponent,
+            animationConfigs,
             children,
         },
         ref
@@ -66,8 +73,11 @@ export const AnimatedBottomSheet = forwardRef(
                 animatedIndex={animatedIndex}
                 footerComponent={footerComponent}
                 backdropComponent={renderBackdrop}
-                backgroundStyle={styles.backgroundStyle}
-                style={sheetStyle}
+                backgroundStyle={backgroundStyle}
+                backgroundComponent={backgroundComponent}
+                handleComponent={handleComponent}
+                animationConfigs={animationConfigs}
+                style={style ?? sheetStyle}
                 onChange={onChange}
             >
                 {children}

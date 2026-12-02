@@ -6,14 +6,15 @@ import { Provider } from 'react-native-paper';
 
 import { appTheme } from '../../Theme/appTheme';
 import Feed, { feedColumns } from '../Feed';
+import { LayoutContext, NO_LAYOUT } from '../LayoutContext';
 import { paneMetrics, SIZE_CLASS, sizeClassOf } from '../metrics';
 
 // MD3's feed: as many columns as fit at least a fixed pane wide, each item as wide as its column.
 
 const INITIAL_WINDOW = Dimensions.get('window');
 const METRICS = paneMetrics(appTheme);
-// Widths are taken from the theme's tokens.
-const GAP = appTheme.spacing.x4;
+// Widths are taken from the theme's tokens; the default gap is MD3's most between cards, 8 dp.
+const GAP = appTheme.spacing.x2;
 const TWO_COLUMNS = 2 * METRICS.feedColumnMinWidth + GAP;
 
 const setWindow = (width) =>
@@ -46,7 +47,10 @@ const hostOf = (tree, testID) =>
 
 const flatStyle = (node) => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
 
-const measure = (tree, width) => act(() => hostOf(tree, 'feed').props.onLayout({ nativeEvent: { layout: { width } } }));
+/** The feed in the width its parents give it (a pane's, a body's, the room beside a rail). */
+const givenWidth = (width, element) => (
+    <LayoutContext.Provider value={{ ...NO_LAYOUT, width }}>{element}</LayoutContext.Provider>
+);
 
 const feed = () => (
     <Feed>
@@ -92,11 +96,12 @@ describe('feedColumns', () => {
 
 describe('Feed', () => {
     it('lays its items out in a wrapping row, each as wide as its column, the gap between them both ways', () => {
-        const tree = render(feed());
-        measure(tree, TWO_COLUMNS + 100);
+        const tree = render(givenWidth(TWO_COLUMNS + 100, feed()));
+        expect(hostOf(tree, 'feed').props.onLayout).toBeUndefined();
         expect(flatStyle(hostOf(tree, 'feed'))).toEqual(
             expect.objectContaining({ flexDirection: 'row', flexWrap: 'wrap', gap: GAP })
         );
+        expect(GAP).toBe(8);
         const itemWidth = Math.floor((TWO_COLUMNS + 100 - GAP) / 2);
         // An empty child is not an item.
         expect(['feed-item-0', 'feed-item-1', 'feed-item-2'].map((id) => flatStyle(hostOf(tree, id)).width)).toEqual([
@@ -108,12 +113,17 @@ describe('Feed', () => {
     });
 
     it('is a single column as wide as itself on a phone', () => {
-        const tree = render(feed());
-        measure(tree, 358);
+        const tree = render(givenWidth(358, feed()));
         expect(flatStyle(hostOf(tree, 'feed-item-0')).width).toBe(358);
     });
 
-    it("until it is measured, takes its columns from the window's width, and follows a resized window", () => {
+    it('takes its columns from the width its pane gives it, not the window, from its first render', () => {
+        setWindow(4 * TWO_COLUMNS);
+        const tree = render(givenWidth(TWO_COLUMNS - 1, feed()));
+        expect(flatStyle(hostOf(tree, 'feed-item-0')).width).toBe(TWO_COLUMNS - 1);
+    });
+
+    it("outside any layout, takes its columns from the window's width, and follows a resized window", () => {
         setWindow(TWO_COLUMNS);
         const tree = render(feed());
         expect(flatStyle(hostOf(tree, 'feed-item-0')).width).toBe(Math.floor((TWO_COLUMNS - GAP) / 2));
@@ -129,9 +139,6 @@ describe('Feed', () => {
 
         setWindow(fourColumns);
         const tree = render(feed());
-        expect(flatStyle(hostOf(tree, 'feed-item-0')).width).toBe(Math.floor((fourColumns - 3 * GAP) / 4));
-
-        measure(tree, fourColumns);
         expect(flatStyle(hostOf(tree, 'feed-item-0')).width).toBe(Math.floor((fourColumns - 3 * GAP) / 4));
     });
 });

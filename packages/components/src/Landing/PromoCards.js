@@ -18,14 +18,15 @@ import { cardIcon } from './listLeading';
  * m3.material.io's cards' 2:1 frame (`CARD_MEDIA_ASPECT_RATIO`).
  *
  * @param {{items: {key: string, title: string, subtitle: string, text: string, icon: string,
- *     cover: {uri: string, lqipUri: string},
+ *     cover: {uri: string, lqipUri?: string},
  *     action: {label: string, onPress: () => void, testID?: string}}[], testID?: string}} props
  */
 const PromoCards = ({ items, testID }) => {
     const { spacing } = useAppTheme();
     const layout = useLandingLayout();
     return (
-        <Feed gap={layout.gutter} maxColumns={items.length} testID={testID}>
+        // The feed's own gap between cards (MD3: 8 dp at most, Feed).
+        <Feed maxColumns={items.length} testID={testID}>
             {items.map((item) => (
                 <Card key={item.key} mode="contained" style={[styles.fill, { backgroundColor: layout.cardColor }]}>
                     <CardCoverImage source={item.cover} style={styles.cover} />

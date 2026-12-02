@@ -7,6 +7,7 @@ import renderer, { act } from 'react-test-renderer';
 
 import { Provider } from 'react-native-paper';
 
+import { LayoutContext, NO_LAYOUT } from '../../Layout/LayoutContext';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import StateFlow from '../StateFlow';
@@ -15,14 +16,6 @@ import { stateFlowLayout } from '../stateFlowLayout';
 jest.useFakeTimers();
 
 const mounted = [];
-const render = (element) => {
-    let tree;
-    act(() => {
-        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
-    });
-    mounted.push(tree);
-    return tree;
-};
 
 afterEach(() => {
     act(() => {
@@ -72,23 +65,33 @@ const EDGES = [
 const SPACING = appTheme.spacing;
 const FONT = appTheme.fonts.labelSmall.fontSize;
 
-const flow = (props = {}) =>
-    render(
-        <StateFlow
-            nodes={NODES}
-            edges={EDGES}
-            current="paused"
-            reached={['placed', 'accepted']}
-            accessibilityLabel="Order states"
-            transitionsLabel="Transitions"
-            testID="flow"
-            {...props}
-        />
-    );
-const measure = (tree, width) =>
+// The flow in a card whose content is `width` wide. The renderer lays nothing out, so the width the drawing reads before
+// the first paint (Layout `useLayoutWidth`) is the one its parents give it.
+const flowIn = (width) => (
+    <Provider theme={appTheme}>
+        <LayoutContext.Provider value={{ ...NO_LAYOUT, width }}>
+            <StateFlow
+                nodes={NODES}
+                edges={EDGES}
+                current="paused"
+                reached={['placed', 'accepted']}
+                accessibilityLabel="Order states"
+                transitionsLabel="Transitions"
+                testID="flow"
+            />
+        </LayoutContext.Provider>
+    </Provider>
+);
+const flow = (width = 1200) => {
+    let tree;
     act(() => {
-        hostOf(tree, 'flow-drawing').props.onLayout({ nativeEvent: { layout: { width, height: 400 } } });
+        tree = renderer.create(flowIn(width));
     });
+    mounted.push(tree);
+    return tree;
+};
+// A new width for the flow (a resized window, a rotated phone).
+const measure = (tree, width) => act(() => tree.update(flowIn(width)));
 
 describe('stateFlowLayout: every edge drawn, none on a node', () => {
     const layout = (width = 1200, nodes = NODES) =>
@@ -186,14 +189,15 @@ describe('StateFlow', () => {
         );
     });
 
-    it('draws from the window’s width until it is measured, and keeps its height, so nothing below moves', () => {
+    it('draws at its width from the first render, and keeps its height when the width changes', () => {
         const tree = flow();
+        expect(hostOf(tree, 'flow-drawing').props.onLayout).toBeUndefined();
         const before = hostOf(tree, 'flow-drawing').props.style.height;
         expect(before).toBeGreaterThan(0);
         expect(hostOf(tree, 'flow-node-placed')).toBeTruthy();
         expect(allWith(tree, 'flow-arc-accept').length).toBeGreaterThan(0);
 
-        measure(tree, 1200);
+        measure(tree, 900);
         expect(hostOf(tree, 'flow-drawing').props.style.height).toBe(before);
     });
 });
