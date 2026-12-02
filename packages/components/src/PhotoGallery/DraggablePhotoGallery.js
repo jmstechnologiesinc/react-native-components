@@ -1,20 +1,45 @@
 import React, { useState } from 'react';
 
 import { StyleSheet, TouchableOpacity } from 'react-native';
-import { IconButton } from 'react-native-paper';
+import { IconButton, MD3Colors, Switch } from 'react-native-paper';
 import DraggableFlatList, { ScaleDecorator, NestableScrollContainer } from 'react-native-draggable-flatlist';
-import { MD3Colors } from 'react-native-paper';
 import { appTheme } from '../Theme/appTheme';
 import { localized } from '../Localization/Localization';
 import { IMAGE_SIZE, imageKitListImage } from '../utils';
+import { Item as JMSItem } from '../List/List';
+import SegmentedButtonGroup from '../SegmentedButtonGroup/SegmentedButtonGroup';
 import PhotoGalleryFrame from './PhotoGalleryFrame';
 import PhotoGalleryItem from './PhotoGalleryItem';
 import { renderImageSeparator } from './PhotoGallery';
 import JMSStyles from '../styles';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
-const DraggablePhotoGallery = ({ photos, aspectRatio, onChange, isDisabled }) => {
+const PHOTO_KINDS = Object.freeze(['item', 'food']);
+
+/**
+ * A product photo's options, as the plan stores them (`{ kind, removeBackground }`, owner decisions O3 and O11): a
+ * stored path (a photo saved before the options existed) gets the defaults it is shown with today.
+ */
+const withPhotoOptions = (photo, options) =>
+    typeof photo === 'string'
+        ? { path: photo, kind: 'item', removeBackground: false, ...options }
+        : { kind: 'item', removeBackground: false, ...photo, ...options };
+
+const photoKey = (item) => (typeof item === 'string' ? item : item?.fileName ?? item?.path ?? item?.uri);
+
+/**
+ * An editable gallery: the selected photo in the frame the customer's gallery shows it in (PhotoGalleryFrame, its
+ * `kind`'s shape), the photos as thumbnails to reorder (long press and drag) or remove. A product gallery also edits the
+ * selected photo's options below it: what it shows (food fills its frame, any other product is shown whole) and whether
+ * its background is removed.
+ *
+ * @param {{photos: Array<string|object>, onChange: Function, isDisabled?: boolean,
+ *     kind?: 'product'|'store'|'vehicle'}} props
+ */
+const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' }) => {
     const [selectedIndex, setSelectedIndex] = useState(0);
+    const selectedPhoto = photos?.[selectedIndex] ?? photos?.[0];
+    const selectedOptions = kind === 'product' && selectedPhoto ? withPhotoOptions(selectedPhoto) : null;
 
     const renderItem = ({ item, drag, isActive, getIndex }) => {
         const index = getIndex();
@@ -37,7 +62,7 @@ const DraggablePhotoGallery = ({ photos, aspectRatio, onChange, isDisabled }) =>
                     <PhotoGalleryItem
                         isActive={isSelected || isActive}
                         size={IMAGE_SIZE.editableThumbnail}
-                        uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.editableThumbnail)}
+                        uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.editableThumbnail, kind)}
                     />
                     <IconButton
                         icon={MATERIAL_ICONS.remove}
@@ -66,22 +91,57 @@ const DraggablePhotoGallery = ({ photos, aspectRatio, onChange, isDisabled }) =>
         onChange(newData);
     };
 
-    // The selected photo in the frame the customer's gallery shows it in (`aspectRatio`, one of utils' ASPECT_RATIO),
-    // aligned with the form it sits in.
+    const onOptionsChange = (options) => {
+        const newPhotos = photos.slice();
+        newPhotos[photos.indexOf(selectedPhoto)] = withPhotoOptions(selectedPhoto, options);
+        onChange(newPhotos);
+    };
+
     return photos?.length > 0 ? (
         <>
-            <PhotoGalleryFrame photo={photos[selectedIndex]} aspectRatio={aspectRatio} />
+            <PhotoGalleryFrame
+                photo={selectedOptions && !selectedPhoto?.uri ? selectedOptions : selectedPhoto}
+                kind={kind}
+            />
             <NestableScrollContainer>
                 <DraggableFlatList
                     horizontal
                     data={photos}
                     onDragEnd={onDragEnd}
-                    keyExtractor={(item) => (item.fileName ? item.fileName : item)}
+                    keyExtractor={photoKey}
                     renderItem={renderItem}
                     ItemSeparatorComponent={renderImageSeparator}
                     showsHorizontalScrollIndicator={false}
                 />
             </NestableScrollContainer>
+            {selectedOptions ? (
+                <>
+                    <SegmentedButtonGroup
+                        value={selectedOptions.kind}
+                        onPress={(value) => onOptionsChange({ kind: value })}
+                        data={PHOTO_KINDS.map((value) => ({
+                            value,
+                            label: localized(value === 'food' ? 'photoKindFood' : 'photoKindItem'),
+                            disabled: isDisabled,
+                        }))}
+                        style={styles.options}
+                    />
+                    <JMSItem
+                        title={localized('removeBackground')}
+                        description={localized('removeBackgroundDescription')}
+                        disabled={isDisabled}
+                        onPress={() => onOptionsChange({ removeBackground: !selectedOptions.removeBackground })}
+                        right={() => (
+                            <Switch
+                                value={selectedOptions.removeBackground}
+                                disabled={isDisabled}
+                                onValueChange={(value) => onOptionsChange({ removeBackground: value })}
+                                accessibilityLabel={localized('removeBackground')}
+                            />
+                        )}
+                    />
+                </>
+            ) : null}
         </>
     ) : null;
 };
@@ -92,6 +152,9 @@ const styles = StyleSheet.create({
         right: -appTheme.spacing.x1,
         bottom: 0,
         margin: 0,
+    },
+    options: {
+        marginTop: appTheme.spacing.x2,
     },
 });
 

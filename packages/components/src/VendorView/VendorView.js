@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { Card, TouchableRipple } from 'react-native-paper';
-import { MATERIAL_ICONS, getMainPhoto } from '@jmstechnologiesinc/commons';
+import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
 import { listAvatar } from '../Landing/listLeading';
 import * as JMSList from '../List/List';
@@ -10,7 +10,6 @@ import PhotoGallery from '../PhotoGallery/PhotoGallery';
 import ScreenWrapper from '../ScreenWrapper';
 import StatusBanner from '../StatusBanner/StatusBanner';
 import { appTheme, useAppTheme } from '../Theme/appTheme';
-import { ASPECT_RATIO } from '../utils';
 
 
 const VendorView = ({
@@ -37,12 +36,12 @@ const VendorView = ({
             ) : null}
 
             {/* The store's photo is its pane's main media (m3 supporting pane example): the pane's whole width, no
-                corners of its own, the content following under it (owner, 2026-12-02). Its main photo alone, as on
-                its card (VendorListItem). */}
+                corners of its own, the content following under it (owner, 2026-12-02). `photos` is the store's array
+                of photos: its first one heads the store, in a store's 16:9 frame. */}
             <PhotoGallery
-                photos={[getMainPhoto(photos)]}
+                photos={photos}
                 showNav={false}
-                aspectRatio={ASPECT_RATIO.store}
+                kind="store"
                 accessibilityLabel={title}
                 frameStyle={styles.fullBleedFrame}
                 styles={styles.fullBleed}

@@ -47,7 +47,7 @@ describe('ProductView', () => {
         );
 
         const [gallery] = tree.root.findAllByType(PhotoGallery);
-        expect(gallery.props.aspectRatio).toEqual({ width: 1, height: 1 });
+        expect(gallery.props.kind).toBe('product');
         expect(gallery.props.frameStyle).toMatchObject({
             borderRadius: appTheme.roundness * 4,
             borderWidth: 1,

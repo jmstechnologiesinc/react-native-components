@@ -37,6 +37,15 @@ const OrderDriverAvatar = ({
     // MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar): the driver's face (a person's avatar, REV 3 §5).
     const avatarUri = imageKitAvatar(photo, IMAGE_SIZE.listAvatar);
 
+    // A driver with no photo is recognised by their initials (Paper's Avatar.Text), the icon only when the name is
+    // not known either.
+    const initials = formattedDriverName
+        ?.trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((word) => word.charAt(0).toUpperCase())
+        .join('');
+
     return (
         <JMSList.Item
             title={formattedDriverName}
@@ -49,6 +58,8 @@ const OrderDriverAvatar = ({
                     ? (props) => (
                           <Avatar.Image source={{ uri: avatarUri }} size={IMAGE_SIZE.listAvatar} style={props.style} />
                       )
+                    : initials
+                    ? (props) => <Avatar.Text label={initials} size={IMAGE_SIZE.listAvatar} style={props.style} />
                     : (props) => <Avatar.Icon icon="car" size={IMAGE_SIZE.listAvatar} style={props.style} />
             }
         />

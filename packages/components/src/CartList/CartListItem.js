@@ -7,7 +7,7 @@ import { CART_ITEM_TYPE } from '@jmstechnologiesinc/cart';
 
 import CartListProductItem from './CartListProductItem';
 import ScreenWrapper from '../ScreenWrapper';
-import { IMAGE_SIZE, imageKitListImage, itemSeparator } from '../utils';
+import { IMAGE_SIZE, imageKitLogo, imageKitStoreAvatar, itemSeparator } from '../utils';
 import SwipeToDelete from '../SwipeToDelete/SwipeToDelete';
 import { Item as JMSItem } from '../List/List';
 import ListDivider from '../ListRow/ListDivider';
@@ -59,9 +59,11 @@ const CartListItem = ({
         return null;
     }
 
-    // The store as an entity, MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar): its photo whole (a store's avatar,
-    // REV 3 §5), or the store icon when it has none.
-    const avatarUri = imageKitListImage(getMainPhoto(vendor.photos), IMAGE_SIZE.listAvatar);
+    // The store's logo when it has one, whole; otherwise its first photo, cut around its subject (a store's photo is a
+    // scene, not a face). Drawn as MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar), the store icon when it has none.
+    const storeAvatarUri = vendor.logo
+        ? imageKitLogo(vendor.logo, IMAGE_SIZE.listAvatar)
+        : imageKitStoreAvatar(getMainPhoto(vendor.photos), IMAGE_SIZE.listAvatar);
 
     return (
         <>
@@ -73,8 +75,12 @@ const CartListItem = ({
                     titleNumberOfLines={0}
                     descriptionNumberOfLines={0}
                     left={(props) =>
-                        avatarUri ? (
-                            <Avatar.Image style={props.style} size={IMAGE_SIZE.listAvatar} source={{ uri: avatarUri }} />
+                        storeAvatarUri ? (
+                            <Avatar.Image
+                                style={props.style}
+                                size={IMAGE_SIZE.listAvatar}
+                                source={{ uri: storeAvatarUri }}
+                            />
                         ) : (
                             <Avatar.Icon style={props.style} size={IMAGE_SIZE.listAvatar} icon={MATERIAL_ICONS.store} />
                         )

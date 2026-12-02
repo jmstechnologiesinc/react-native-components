@@ -6,14 +6,13 @@ import { Banner, IconButton, Text } from 'react-native-paper';
 import PhotoGallery from '../PhotoGallery/PhotoGallery';
 import { localized } from '../Localization/Localization';
 import { appTheme, useAppTheme } from '../Theme/appTheme';
-import { ASPECT_RATIO } from '../utils';
 import { usePaneMetrics } from '../Layout/metrics';
 
 /**
  * A product's preview (owner, 2026-12-02): the Figma Shopping / Product Preview Panel (file AjgHQJpi1dmb8MQUorCa4m,
  * nodes 279:19344–279:19364), in the app's theme. Its content keeps MD3's margin from the sides (the pane metrics':
  * 16 compact, 24 from medium up; owner, 2026-12-02: MD3 spacing); its gallery is a card of the
- * product's square shape (ASPECT_RATIO.product: owner, 2026-12-02, Android's recommended 1:1 over Figma's 392 × 360),
+ * product's square shape (GALLERY_ASPECT_RATIO.product: owner, 2026-12-02, Android's recommended 1:1 over Figma's 392 × 360),
  * MD3's large corner (16), a 1 dp `outlineVariant` border on
  * `surfaceContainerHigh`, the photo cropped to it, and over it its actions 16 in from its edges, the close at the
  * trailing end (no fullscreen action: owner). The title and the price read in `headlineSmall` (owner: the store's
@@ -72,7 +71,7 @@ const ProductView = ({
                 {hasPhotos ? (
                     <PhotoGallery
                         photos={photos}
-                        aspectRatio={ASPECT_RATIO.product}
+                        kind="product"
                         accessibilityLabel={title}
                         frameStyle={{
                             borderRadius: roundness * 4,

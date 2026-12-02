@@ -20,8 +20,9 @@ export const renderImageSeparator = () => (
 );
 
 /**
- * A gallery: its selected photo in its frame (PhotoGalleryFrame, at `aspectRatio`, one of utils' ASPECT_RATIO) and,
- * with more than one photo, their thumbnails to pick from. It is an MD3 hero carousel item
+ * A gallery: its selected photo in its frame (PhotoGalleryFrame, in its `kind`'s shape: a product's, the default, a
+ * store's or a vehicle's; utils GALLERY_ASPECT_RATIO) and, with more than one photo, their thumbnails to pick from, cut
+ * the way that kind cuts thumbnails. It is an MD3 hero carousel item
  * (m3.material.io/components/carousel/specs): 8 dp above and below, and the screen's side margin as every container
  * has it (ScreenWrapperContainer: 16 dp, none inside a Layout `Body`, which owns the margin), so it lines up with the
  * page's other content. `frameStyle` and `actions` are the frame's own (PhotoGalleryFrame's `style` and `children`).
@@ -29,7 +30,7 @@ export const renderImageSeparator = () => (
  *
  * A missing photo (a store without one: `[undefined]`) is not drawn, so a gallery without photos draws nothing.
  */
-const PhotoGallery = ({ photos, showNav = true, aspectRatio, frameStyle, actions, styles, accessibilityLabel }) => {
+const PhotoGallery = ({ photos, showNav = true, kind = 'product', frameStyle, actions, styles, accessibilityLabel }) => {
     const [selectedIndex, setSelectedIndex] = useState(0);
     const shown = photos?.filter(Boolean) ?? [];
     const selected = selectedIndex < shown.length ? selectedIndex : 0;
@@ -44,7 +45,7 @@ const PhotoGallery = ({ photos, showNav = true, aspectRatio, frameStyle, actions
         >
             <PhotoGalleryItem
                 isActive={selected === index}
-                uri={imageKitListImage(item, IMAGE_SIZE.galleryThumbnail)}
+                uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.galleryThumbnail, kind)}
             />
         </TouchableRipple>
     );
@@ -53,7 +54,7 @@ const PhotoGallery = ({ photos, showNav = true, aspectRatio, frameStyle, actions
         <ScreenWrapperContainer paddingTop={appTheme.spacing.x2} paddingBottom={appTheme.spacing.x2} style={styles}>
             <PhotoGalleryFrame
                 photo={shown[selected]}
-                aspectRatio={aspectRatio}
+                kind={kind}
                 style={frameStyle}
                 accessibilityLabel={accessibilityLabel}
             >

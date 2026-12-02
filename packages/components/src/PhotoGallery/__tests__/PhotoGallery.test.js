@@ -13,13 +13,10 @@ import PhotoGallery from '../PhotoGallery';
 import PhotoGalleryFrame from '../PhotoGalleryFrame';
 import PhotoGalleryItem from '../PhotoGalleryItem';
 import PhotoGalleryMainImage from '../PhotoGalleryMainImage';
-import { ASPECT_RATIO, IMAGE_SIZE } from '../../utils';
+import { IMAGE_SIZE } from '../../utils';
 
-// The main photo is fetched at the width its frame is shown at (in a pane that is narrower than the window), cropped to
-// the frame's shape, in the device's pixels rounded up to ImageKit's next width (Jest's PixelRatio is 2).
-
-const PRODUCT = ASPECT_RATIO.product;
-const STORE = ASPECT_RATIO.store;
+// The main photo is fetched at the width its frame is shown at (in a pane that is narrower than the window), cut to
+// its kind's shape (utils GALLERY_ASPECT_RATIO), by ImageKit's SDK at 2×, rounded up to its next breakpoint.
 
 jest.useFakeTimers();
 
@@ -51,7 +48,7 @@ const measure = (tree, width) =>
 
 describe('PhotoGallery', () => {
     it('fetches nothing until its frame is measured, then the photo at the frame width', () => {
-        const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} aspectRatio={STORE} />);
+        const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} kind="store" />);
         expect(tree.root.findAllByType(PhotoGalleryMainImage)).toHaveLength(0);
 
         measure(tree, 412);
@@ -63,7 +60,7 @@ describe('PhotoGallery', () => {
     });
 
     it('fetches again only when the frame grows past an ImageKit width', () => {
-        const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} aspectRatio={STORE} />);
+        const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} kind="store" />);
         measure(tree, 412);
         measure(tree, 413.6);
         expect(tree.root.findAllByType(PhotoGalleryMainImage)[0].props.uri).toContain(':w-828,');
@@ -73,7 +70,7 @@ describe('PhotoGallery', () => {
     });
 
     it('keeps its photo while hidden, its frame measured at 0', () => {
-        const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} aspectRatio={STORE} />);
+        const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} kind="store" />);
         measure(tree, 412);
         measure(tree, 0);
 
@@ -81,16 +78,15 @@ describe('PhotoGallery', () => {
         expect(image.props.uri).toContain(':w-828,');
     });
 
-    // A product's photo whole in the frame's shape, padded transparent over the frame's surface (contain: the owner's
-    // default, 2026-12-02), at 85.
+    // A product's photo whole in the frame's shape, padded white (contain: owner decision O1), at 85.
     it("frames a product's photo whole at its aspect ratio, as tall as its shape", () => {
         const tree = render(
-            <PhotoGallery photos={['products/a.jpg']} showNav={false} aspectRatio={PRODUCT} accessibilityLabel="Soup" />
+            <PhotoGallery photos={['products/a.jpg']} showNav={false} kind="product" accessibilityLabel="Soup" />
         );
         measure(tree, 360);
 
         const [image] = tree.root.findAllByType(PhotoGalleryMainImage);
-        expect(image.props.uri).toMatch(/\?tr=ar-1-1,cm-pad_resize,bg-FFFFFF00,q-85,f-\w+:w-750,c-at_max$/);
+        expect(image.props.uri).toMatch(/\?tr=ar-1-1,cm-pad_resize,bg-FFFFFF,q-85,f-\w+:w-750,c-at_max$/);
         expect(image.props.uri).not.toMatch(/q-100|lo-true|dpr-/);
         expect(image.props.lqipUri).toContain(':q-10,bl-90:w-750,c-at_max');
         expect(image.props.style).toEqual({ height: 360 });
@@ -100,13 +96,13 @@ describe('PhotoGallery', () => {
 
     // A store's photo a gallery received as `[undefined]` (a store without one) is not drawn.
     it('draws nothing for a missing photo', () => {
-        const tree = render(<PhotoGallery photos={[undefined]} showNav={false} aspectRatio={STORE} />);
+        const tree = render(<PhotoGallery photos={[undefined]} showNav={false} kind="store" />);
         expect(bandOf(tree)).toBeUndefined();
     });
 
     // The store's own gallery (DraggablePhotoGallery) frames a photo it just picked, not yet in ImageKit, as it is.
     it('frames a photo just picked as it is, in the same shape', () => {
-        const tree = render(<PhotoGalleryFrame photo={{ uri: 'file:///picked.jpg' }} aspectRatio={PRODUCT} />);
+        const tree = render(<PhotoGalleryFrame photo={{ uri: 'file:///picked.jpg' }} kind="product" />);
         measure(tree, 380);
 
         const [image] = tree.root.findAllByType(PhotoGalleryMainImage);
@@ -117,11 +113,11 @@ describe('PhotoGallery', () => {
     // A thumbnail: square, the whole photo, at the size it is drawn (56 × 2 = 112 px, ImageKit's 128), no placeholder,
     // named by its place among the photos.
     it('fetches its thumbnails square and whole at the size they are drawn', () => {
-        const tree = render(<PhotoGallery photos={['products/a.jpg', 'products/b.jpg']} aspectRatio={PRODUCT} />);
+        const tree = render(<PhotoGallery photos={['products/a.jpg', 'products/b.jpg']} kind="product" />);
 
         const thumbnails = tree.root.findAllByType(PhotoGalleryItem);
         expect(thumbnails).toHaveLength(2);
-        expect(thumbnails[1].props.uri).toMatch(/\?tr=ar-1-1,cm-pad_resize,bg-FFFFFF00,q-85,f-\w+:w-128,c-at_max$/);
+        expect(thumbnails[1].props.uri).toMatch(/\?tr=ar-1-1,cm-pad_resize,bg-FFFFFF,q-85,f-\w+:w-128,c-at_max$/);
         expect(thumbnails[1].props.lqipUri).toBeUndefined();
         const labels = tree.root
             .findAll((node) => typeof node.type === 'string' && node.props.accessibilityRole === 'button')
@@ -132,7 +128,7 @@ describe('PhotoGallery', () => {
     });
 
     it('draws nothing without photos', () => {
-        const tree = render(<PhotoGallery photos={[]} aspectRatio={STORE} />);
+        const tree = render(<PhotoGallery photos={[]} kind="store" />);
         expect(bandOf(tree)).toBeUndefined();
     });
 });

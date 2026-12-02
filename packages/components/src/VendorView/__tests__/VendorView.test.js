@@ -37,7 +37,11 @@ afterEach(() => act(() => mounted.splice(0).forEach((tree) => tree.unmount())));
 describe('VendorView', () => {
     it("shows the store's main photo of its photos, from ImageKit", () => {
         const tree = render(<VendorView title="Store" photos={['vendors/a.jpg', 'vendors/b.jpg']} />);
-        expect(tree.root.findByType(PhotoGallery).props.photos).toEqual(['vendors/a.jpg']);
+        // The store's photos, its first one heading it in a store's frame.
+        expect(tree.root.findByType(PhotoGallery).props).toMatchObject({
+            photos: ['vendors/a.jpg', 'vendors/b.jpg'],
+            kind: 'store',
+        });
         measureFrame(tree, 400);
         expect(tree.root.findByType(PhotoGalleryMainImage).props.uri).toMatch(/\/vendors\/a\.jpg\?tr=ar-16-9,/);
     });

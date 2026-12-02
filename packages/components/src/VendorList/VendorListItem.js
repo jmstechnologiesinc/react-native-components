@@ -5,14 +5,11 @@ import { Card, Text } from 'react-native-paper';
 
 import { VENDOR_INDUSTRIES_MAPPING } from '@jmstechnologiesinc/vendor';
 import { interpunct, getMainPhoto } from '@jmstechnologiesinc/commons';
-import { imageKitFramedSource } from '../utils';
+import { imageKitCard, imageKitCardLqip } from '../utils';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
 import CardCoverImage from '../CardCoverImage/CardCoverImage';
 import { CARD_MEDIA_ASPECT_RATIO } from '../Landing/landingLayout';
-
-// The cover's frame, as the landing's image cards (ImageCards): its photo is fetched cropped to it.
-const COVER_FRAME = Object.freeze({ width: CARD_MEDIA_ASPECT_RATIO, height: 1 });
 
 /**
  * One vendor's card in the feed (VendorList), as wide as its cell: `photoWidth` is the width its photo is fetched at
@@ -25,7 +22,8 @@ const COVER_FRAME = Object.freeze({ width: CARD_MEDIA_ASPECT_RATIO, height: 1 })
  */
 const VendorListItem = ({ item, photoWidth, style, onPress }) => {
     const theme = useAppTheme();
-    // Its main photo alone (the store's first): the cover of a store with no photo is the card's own surface.
+    // The card shows the store's first photo; passing the whole array built one broken URL from two or more photos.
+    // The cover of a store with no photo is the card's own surface.
     const mainPhoto = getMainPhoto(item.photos);
     // No margin of its own: the feed spaces its cards (VendorList, the feed's gap).
     const cardTheme = { backgroundColor: theme.colors.elevation.level1 };
@@ -33,7 +31,14 @@ const VendorListItem = ({ item, photoWidth, style, onPress }) => {
     return (
         <Card mode="contained" style={[cardTheme, style]} onPress={() => onPress(item)}>
             <CardCoverImage
-                source={photoWidth ? imageKitFramedSource(mainPhoto, photoWidth, COVER_FRAME) : undefined}
+                source={
+                    photoWidth
+                        ? {
+                              lqipUri: imageKitCardLqip(mainPhoto, photoWidth),
+                              uri: imageKitCard(mainPhoto, photoWidth),
+                          }
+                        : undefined
+                }
                 style={styles.cover}
             />
             <Card.Title title={item.title} titleVariant="headlineSmall" titleNumberOfLines={0} />

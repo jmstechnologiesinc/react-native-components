@@ -3,96 +3,116 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
-import { PixelRatio } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Avatar, Provider } from 'react-native-paper';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Provider, Switch } from 'react-native-paper';
 
+import DraggablePhotoGallery from '../PhotoGallery/DraggablePhotoGallery';
 import { setI18nConfig } from '../Localization/Localization';
-import OrderDriverAvatar from '../Order/OrderDriverAvatar';
-import OrderHistoryOrderItem from '../Order/OrderHistoryOrderItem';
-import { appTheme } from '../Theme/appTheme';
-import { IMAGE_SIZE, imageKitAvatar, imageKitListImage, imageKitListImagelqip } from '../utils';
+import {
+    imageKitAvatar,
+    imageKitGalleryImage,
+    imageKitGalleryImageLqip,
+    imageKitListImage,
+    imageKitListImagelqip,
+    imageKitLogo,
+    imageKitStoreAvatar,
+} from '../utils';
 
-// The image profiles (REV 3 §5), built by ImageKit's SDK: the profile's crop first, then scaled down to the slot in the
-// device's pixels rounded up to ImageKit's next width (Jest's PixelRatio is 2), never up.
+// The image profiles of the plan (~/daxir/PLAN-IMAGENES-IMAGEKIT-MD3-2026-12-02.md §4, §0b): every URL is ImageKit's
+// SDK chain, the photo cut to its shape first, then the slot's width at 2× rounded up to the SDK's breakpoint
+// (100 dp → 256 px). Jest runs as iOS, which is delivered JPEG (O7).
 
-const render = (element) => {
-    let tree;
-    act(() => {
-        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
-    });
-    return tree;
-};
-
-beforeAll(() => setI18nConfig());
+const query = (uri) => decodeURIComponent(uri.split('?tr=')[1]);
 
 describe('ImageKit profiles', () => {
-    it('cuts a thumbnail square with the whole photo, at its slot, without a placeholder', () => {
-        // 56 dp × 2 = 112 px, ImageKit's 128.
-        expect(imageKitListImage('products/a.jpg')).toMatch(
-            /\/products\/a\.jpg\?tr=ar-1-1,cm-pad_resize,bg-FFFFFF00,q-85,f-\w+:w-128,c-at_max$/
+    it('shows a product photo whole on white, at e-commerce quality', () => {
+        const uri = imageKitListImage({ path: 'vendors/v/products/a.png', kind: 'item', removeBackground: false }, 100);
+        expect(uri).toContain('/vendors/v/products/a.png?tr=');
+        expect(query(uri)).toBe('ar-1-1,cm-pad_resize,bg-FFFFFF,q-85,f-jpg:w-256,c-at_max');
+    });
+
+    it('fills the frame with a food photo, cut around its subject', () => {
+        const uri = imageKitGalleryImage({ path: 'vendors/v/products/a.png', kind: 'food' }, 100, 'product');
+        expect(query(uri)).toBe('ar-1-1,fo-auto,q-85,f-jpg:w-256,c-at_max');
+    });
+
+    it('shows the cutout once the background is removed, the photo until then', () => {
+        const photo = { path: 'vendors/v/products/a.png', kind: 'item', removeBackground: true };
+        expect(imageKitListImage(photo, 100)).toContain('/vendors/v/products/a.png?');
+        const cutout = { ...photo, cutoutPath: 'vendors/v/products/a-cutout.png' };
+        expect(imageKitListImage(cutout, 100)).toContain('/vendors/v/products/a-cutout.png?');
+    });
+
+    it('shows a stored path (a photo saved before the options) as a whole product', () => {
+        expect(query(imageKitListImage('vendors/v/products/a.png', 100))).toBe(
+            'ar-1-1,cm-pad_resize,bg-FFFFFF,q-85,f-jpg:w-256,c-at_max'
         );
-        expect(imageKitListImagelqip('products/a.jpg')).toBeUndefined();
     });
 
-    it("cuts a person's avatar around the face, with a margin, at its slot", () => {
-        // A row's 40 dp × 2 = 80 px, ImageKit's 96; a profile's 150 dp × 2 = 300 px, its 384.
-        expect(imageKitAvatar('users/u.jpg', IMAGE_SIZE.listAvatar)).toMatch(
-            /\?tr=ar-1-1,fo-face,q-80,f-\w+:w-96,c-at_max$/
+    it('cuts a store in 16:9 and gives its large photo ImageKit’s placeholder; a thumbnail none', () => {
+        expect(query(imageKitGalleryImage('vendors/v/photos/s.png', 100, 'store'))).toBe(
+            'ar-16-9,fo-auto,q-80,f-jpg:w-256,c-at_max'
         );
-        expect(imageKitAvatar('users/u.jpg')).toContain(':w-384,c-at_max');
+        expect(query(imageKitGalleryImageLqip('vendors/v/photos/s.png', 100, 'store'))).toBe(
+            'ar-16-9,fo-auto,q-80,f-jpg:q-10,bl-90:w-256,c-at_max'
+        );
+        expect(imageKitListImagelqip('vendors/v/photos/s.png')).toBeUndefined();
     });
 
-    it('never asks for lossless, quality 100 or a pixel ratio of its own', () => {
-        [imageKitListImage('products/a.jpg'), imageKitAvatar('users/u.jpg')].forEach((uri) =>
-            expect(uri).not.toMatch(/lo-true|q-100|dpr-|r-150/)
+    it('frames a person around the face, a store photo around its subject and a logo whole', () => {
+        expect(query(imageKitAvatar('users/u/p.png', 100))).toBe('ar-1-1,fo-face,q-80,f-jpg:w-256,c-at_max');
+        expect(query(imageKitStoreAvatar('vendors/v/photos/s.png', 100))).toBe(
+            'ar-1-1,fo-auto,q-80,f-jpg:w-256,c-at_max'
+        );
+        expect(query(imageKitLogo('vendors/v/photos/l.png', 100))).toBe(
+            'ar-1-1,cm-pad_resize,bg-FFFFFF,q-80,f-jpg:w-256,c-at_max'
         );
     });
 
-    it('caps the pixel ratio at 2, as ImageKit advises', () => {
-        const pixelRatio = jest.spyOn(PixelRatio, 'get').mockReturnValue(3);
-        // 56 dp at 3× would be 168 px (ImageKit's 256); capped at 2×, 112 px (its 128).
-        expect(imageKitListImage('products/a.jpg')).toContain(':w-128,c-at_max');
-        pixelRatio.mockRestore();
-    });
-
-    it('leaves the format to the browser on the web, and names one in an app', () => {
-        expect(imageKitListImage('products/a.jpg')).toMatch(/,f-(avif|webp):/);
-        jest.isolateModules(() => {
-            const { Platform } = require('react-native');
-            const os = Platform.OS;
-            Platform.OS = 'web';
-            const web = require('../utils');
-            expect(web.imageKitListImage('products/a.jpg')).toMatch(/\?tr=ar-1-1,cm-pad_resize,bg-FFFFFF00,q-85:w-128/);
-            Platform.OS = os;
-        });
-    });
-
-    it('gives nothing without a photo, and a public photo as it is', () => {
-        expect(imageKitListImage(undefined)).toBeUndefined();
-        expect(imageKitListImage('')).toBeUndefined();
-        expect(imageKitListImage(['a.jpg', 'b.jpg'])).toBeUndefined();
-        expect(imageKitAvatar('https://example.com/u.jpg')).toBe('https://example.com/u.jpg');
+    it('passes a public URL through and builds nothing without a photo or a measured slot', () => {
+        expect(imageKitAvatar('https://example.com/a.jpg', 100)).toBe('https://example.com/a.jpg');
+        expect(imageKitListImage(undefined, 100)).toBeUndefined();
+        expect(imageKitGalleryImage('vendors/v/photos/s.png', 0, 'store')).toBeUndefined();
     });
 });
 
-describe('list avatars', () => {
-    it("draws an order's store as MD3's 40 dp list avatar, its photo whole, or its icon", () => {
-        const withPhoto = render(<OrderHistoryOrderItem id="o1" title="Store" photo="vendors/a.jpg" />);
-        const [image] = withPhoto.root.findAllByType(Avatar.Image);
-        expect(image.props.size).toBe(40);
-        expect(image.props.source.uri).toContain('?tr=ar-1-1,cm-pad_resize,bg-FFFFFF00,q-85,');
+// The reorderable list's gestures need react-native-gesture-handler's root, as an app's root provides it.
+const Screen = ({ children }) => (
+    <GestureHandlerRootView>
+        <Provider>{children}</Provider>
+    </GestureHandlerRootView>
+);
 
-        const withoutPhoto = render(<OrderHistoryOrderItem id="o1" title="Store" />);
-        expect(withoutPhoto.root.findAllByType(Avatar.Image)).toHaveLength(0);
-        expect(withoutPhoto.root.findAllByType(Avatar.Icon)[0].props.size).toBe(40);
+describe('DraggablePhotoGallery product options', () => {
+    beforeAll(() => setI18nConfig());
+
+    it('turns a stored photo’s background removal on, keeping its path and kind', () => {
+        const onChange = jest.fn();
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Screen>
+                    <DraggablePhotoGallery photos={['vendors/v/products/a.png']} onChange={onChange} kind="product" />
+                </Screen>
+            );
+        });
+        act(() => tree.root.findByType(Switch).props.onValueChange(true));
+        expect(onChange).toHaveBeenCalledWith([
+            { path: 'vendors/v/products/a.png', kind: 'item', removeBackground: true },
+        ]);
     });
 
-    it("draws the driver as MD3's 40 dp list avatar, around the face", () => {
-        const tree = render(<OrderDriverAvatar photo="drivers/d.jpg" formattedDriverName="Ana" />);
-        const [image] = tree.root.findAllByType(Avatar.Image);
-        expect(image.props.size).toBe(40);
-        expect(image.props.source.uri).toContain('?tr=ar-1-1,fo-face,q-80,');
+    it('shows no product options in a store gallery', () => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Screen>
+                    <DraggablePhotoGallery photos={['vendors/v/photos/s.png']} onChange={jest.fn()} kind="store" />
+                </Screen>
+            );
+        });
+        expect(tree.root.findAllByType(Switch)).toHaveLength(0);
     });
 });

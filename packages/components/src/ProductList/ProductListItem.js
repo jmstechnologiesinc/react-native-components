@@ -17,7 +17,7 @@ import * as JMSList from '../List/List';
 import { selectedRowProps } from '../ListRow/selectedRow';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
-import { imageKitListImage, imageKitListImagelqip, isPublicUrl } from '../utils';
+import { IMAGE_SIZE, imageKitListImage } from '../utils';
 
 // `selected`: the product the detail beside the catalog shows (MD3 list-detail), marked as any selected row.
 const ProductListItem = ({
@@ -59,8 +59,9 @@ const ProductListItem = ({
             metaQuantity={cartQuantity}
             onPress={onPress}
             left={left}
-            photo={photo && (isPublicUrl(photo) ? photo : imageKitListImage(photo))}
-            photoLqip={photo && (isPublicUrl(photo) ? photo : imageKitListImagelqip(photo))}
+            // `photo` is the product's first photo (`{ path, kind, … }`), fetched at the size it is drawn at; a
+            // thumbnail takes no placeholder.
+            photo={photo ? imageKitListImage(photo, IMAGE_SIZE.listPhoto) : undefined}
         />
     );
 };

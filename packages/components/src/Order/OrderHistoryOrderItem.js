@@ -1,7 +1,7 @@
 import React from 'react';
 
 import * as JMSList from '../List/List';
-import { IMAGE_SIZE, imageKitListImage } from '../utils';
+import { IMAGE_SIZE, imageKitLogo, imageKitStoreAvatar } from '../utils';
 
 import { interpunct, findAccountingItem, ACCOUNTING_ITEMS } from '@jmstechnologiesinc/commons';
 import { formatOrderID } from '@jmstechnologiesinc/order';
@@ -34,6 +34,7 @@ const OrderHistoryOrderItem = ({
     id,
     title,
     photo,
+    logo,
     icon = 'car-clock',
     statusLabel: label,
     status,
@@ -48,8 +49,11 @@ const OrderHistoryOrderItem = ({
         interpunct([label ?? labelForLegacyStatus(status), formattedTripStatus]),
     ];
 
-    // MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar): the order's store, its photo whole (a store's avatar, REV 3 §5).
-    const avatarUri = imageKitListImage(photo, IMAGE_SIZE.listAvatar);
+    // The store's logo when the order carries one, whole; otherwise the store's photo, cut around its subject. Drawn
+    // as MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar).
+    const avatarUri = logo
+        ? imageKitLogo(logo, IMAGE_SIZE.listAvatar)
+        : imageKitStoreAvatar(photo, IMAGE_SIZE.listAvatar);
     const renderLeft = avatarUri
         ? (props) => <Avatar.Image source={{ uri: avatarUri }} size={IMAGE_SIZE.listAvatar} style={props.style} />
         : (props) => <Avatar.Icon icon={icon} size={IMAGE_SIZE.listAvatar} style={props.style} />;
