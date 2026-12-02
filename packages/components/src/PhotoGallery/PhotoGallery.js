@@ -5,13 +5,6 @@ import { MD3LightTheme, TouchableRipple } from '@jmstechnologiesinc/react-native
 
 import PhotoGalleryMainImage from './PhotoGalleryMainImage';
 import PhotoGalleryItem from './PhotoGalleryItem';
-import {
-    imageKitListImage,
-    imageKitListImagelqip,
-    imageKitPhotoGalleryMainImage,
-    imageKitPhotoGalleryMainImageLqip,
-    isPublicUrl,
-} from '../utils';
 
 export const renderImageSeparator = () => (
     <View
@@ -22,36 +15,29 @@ export const renderImageSeparator = () => (
     />
 );
 
-const PhotoGallery = ({ photos, showNav = true, imagekitCropMode, styles }) => {
+/**
+ * A gallery's photos: the selected one in its kind's frame, the others as thumbnails to pick it from.
+ *
+ * @param {{photos: Array<string|object>, showNav?: boolean, kind?: 'product'|'store'|'vehicle', styles?: any}} props
+ *     `kind` sets the frame's shape and how photos are cut (utils GALLERY_ASPECT_RATIO): a product's (the default), a
+ *     store's or a vehicle's.
+ */
+const PhotoGallery = ({ photos, showNav = true, kind = 'product', styles }) => {
     const [selectedIndex, setSelectedIndex] = useState(0);
+    const shownPhotos = photos?.filter(Boolean);
 
     const renderItem = ({ item, index }) => (
         <TouchableRipple style={{ marginVertical: MD3LightTheme.spacing.x2 }} onPress={() => setSelectedIndex(index)}>
-            <PhotoGalleryItem
-                isActive={selectedIndex === index}
-                lqipUri={isPublicUrl(item) ? item : imageKitListImagelqip(item)}
-                uri={isPublicUrl(item) ? item : imageKitListImage(item)}
-            />
+            <PhotoGalleryItem photo={item} kind={kind} isActive={selectedIndex === index} />
         </TouchableRipple>
     );
 
-    return photos?.length > 0 ? (
+    return shownPhotos?.length > 0 ? (
         <View style={styles}>
-            <PhotoGalleryMainImage
-                lqipUri={
-                    isPublicUrl(photos[selectedIndex])
-                        ? photos[selectedIndex]
-                        : imageKitPhotoGalleryMainImageLqip(photos[selectedIndex], imagekitCropMode)
-                }
-                uri={
-                    isPublicUrl(photos[selectedIndex])
-                        ? photos[selectedIndex]
-                        : imageKitPhotoGalleryMainImage(photos[selectedIndex], imagekitCropMode)
-                }
-            />
-            {showNav && photos?.length > 1 && (
+            <PhotoGalleryMainImage photo={shownPhotos[selectedIndex] ?? shownPhotos[0]} kind={kind} />
+            {showNav && shownPhotos.length > 1 && (
                 <FlatList
-                    data={photos}
+                    data={shownPhotos}
                     horizontal
                     ItemSeparatorComponent={renderImageSeparator}
                     renderItem={renderItem}

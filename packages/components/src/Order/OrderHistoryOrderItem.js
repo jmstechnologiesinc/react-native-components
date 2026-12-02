@@ -1,7 +1,7 @@
 import React from 'react';
 
 import * as JMSList from '../List/List';
-import { imageKitAvatar } from '../utils';
+import { AVATAR_SIZE, imageKitLogo, imageKitStoreAvatar } from '../utils';
 
 import { interpunct, findAccountingItem, ACCOUNTING_ITEMS } from '@jmstechnologiesinc/commons';
 import { formatOrderID } from '@jmstechnologiesinc/order';
@@ -34,6 +34,7 @@ const OrderHistoryOrderItem = ({
     id,
     title,
     photo,
+    logo,
     icon = 'car-clock',
     statusLabel: label,
     status,
@@ -48,8 +49,10 @@ const OrderHistoryOrderItem = ({
         interpunct([label ?? labelForLegacyStatus(status), formattedTripStatus]),
     ];
 
-    const renderLeft = photo
-        ? (props) => <Avatar.Image source={{ uri: imageKitAvatar(photo) }} style={props.style} />
+    // The store's logo when the order carries one, whole; otherwise the store's photo, cut around its subject.
+    const avatarUri = logo ? imageKitLogo(logo, AVATAR_SIZE) : imageKitStoreAvatar(photo, AVATAR_SIZE);
+    const renderLeft = avatarUri
+        ? (props) => <Avatar.Image source={{ uri: avatarUri }} style={props.style} />
         : (props) => <Avatar.Icon icon={icon} style={props.style} />;
 
     return (

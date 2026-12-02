@@ -19,7 +19,8 @@ const VendorView = ({
                 {formattedErrors}
             </Banner>
 
-            <PhotoGallery photos={[photos]} showNav={false} imagekitCropMode="c-maintain_ratio" />
+            {/* `photos` is the store's array of photos: its first one heads the store, in a store's 16:9 frame. */}
+            <PhotoGallery photos={photos} showNav={false} kind="store" />
 
             <TouchableRipple
                 onPress={onPressVendorOverview}

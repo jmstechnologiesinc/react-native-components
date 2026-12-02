@@ -1,5 +1,9 @@
-import { Dimensions, Linking, PixelRatio, Platform } from 'react-native';
+// ImageKit's SDK builds its URLs with the WHATWG URL, which React Native's own lacks (ImageKit's React Native guide:
+// imagekit.io/docs/integration/react-native). On the web the polyfill leaves the browser's URL alone.
+import 'react-native-url-polyfill/auto';
+import { Dimensions, Linking, Platform } from 'react-native';
 
+import { getResponsiveImageAttributes } from '@imagekit/javascript';
 import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
 
 import { Config } from './Config';
@@ -25,17 +29,6 @@ const hideActionSheet = (actionSheetRef) => {
     actionSheetRef.current.hide();
 };
 
-const isAVIFSupported = () => {
-    if (Platform.OS === 'ios') {
-        return Platform.Version >= 16 ? true : false;
-    } else if (Platform.OS === 'android') {
-        return   false;
-    }
-    return true;
-};
-
-const format = isAVIFSupported() ? 'f-avif' : 'f-jpeg';
-
 function isPublicUrl(url) {
     return url?.includes?.('https://');
 }
@@ -60,65 +53,184 @@ const imagekitUrl = (photos) => {
     }
 };
 
-function imageKitListImage(photo) {
-    return imagekitUrl(
-        `tr:h-${moderateScale(76)},w-${moderateScale(
-            76
-        )},q-100,pr-true,fo-auto,lo-true,${format},dpr-${PixelRatio.get()}/${photo}`
-    );
-}
+/*
+ * ImageKit photos (plan ~/daxir/PLAN-IMAGENES-IMAGEKIT-MD3-2026-12-02.md §4, §0c). Every URL is built by ImageKit's
+ * SDK as its responsive images are: the photo is first cut to its slot's shape at full resolution, then the SDK adds
+ * `{ width, crop: 'at_max' }`, which scales it down and never up. `getResponsiveImageAttributes({ width })` picks the
+ * SDK's breakpoints for the slot at 1× and 2× and returns the 2× one as `src`: one URL per slot, at the density
+ * ImageKit advises capping at («Capping the DPR value to 2 can provide sufficiently high visual quality»:
+ * imagekit.io/docs/production-checklist).
+ */
 
-function imageKitListImagelqip(photo) {
-    return imagekitUrl(`tr:h-${moderateScale(76)},w-${moderateScale(76)},q-1,bl-10,f-webp/${photo}`);
-}
+// The format each platform is delivered in. «Mobile apps do not always send these headers. You can force the output
+// format using URL transformation parameters» (imagekit.io/docs/image-optimization): Android gets WebP, which it decodes
+// natively (developer.android.com/media/platform/supported-formats); iOS gets JPEG, the format React Native documents
+// for it (owner decision O7). The web names none: the browser's Accept header picks it.
+const FORMAT = Platform.select({ ios: 'jpg', android: 'webp', default: undefined });
 
-function imageKitAvatar(photo) {
-    return imagekitUrl(
-        `tr:h-${moderateScale(150)},w-${moderateScale(150)},r-${moderateScale(
-            150
-        )},q-100,pr-true,fo-face,lo-true,${format},dpr-${PixelRatio.get()}/${photo}`
-    );
-}
+// How a photo fills its shape (imagekit.io/docs/image-resize-and-crop). `contain` keeps the whole photo, padded white
+// (owner decision O1; the background ImageKit's e-commerce guide shows for products); `cover` cuts it around its
+// subject; `face` around a face.
+const FIT = Object.freeze({
+    contain: Object.freeze({ cropMode: 'pad_resize', background: 'FFFFFF' }),
+    cover: Object.freeze({ focus: 'auto' }),
+    face: Object.freeze({ focus: 'face' }),
+});
 
-function imageKitPhotoGalleryMainImage(photo, cropMode = 'cm-pad_resize') {
-    return imagekitUrl(
-        `tr:h-${moderateScale(195)},w-${
-            Dimensions.get('window').width
-        },q-100,pr-true,${cropMode},fo-auto,lo-true,${format},dpr-${PixelRatio.get()}/${photo}`
-    );
-}
+// «eCommerce, which depend on image quality to drive conversions, can choose a quality level between 85 and 95»
+// (imagekit.io/docs/image-optimization): a product's photos. Everything else keeps the account's default, 80.
+const PRODUCT_QUALITY = 85;
+const DEFAULT_QUALITY = 80;
 
-function imageKitPhotoGalleryMainImageLqip(photo, cropMode = 'cm-pad_resize') {
-    return imagekitUrl(
-        `tr:h-${moderateScale(195)},w-${Dimensions.get('window').width},q-1,${cropMode},bl-10,f-webp/${photo}`
-    );
-}
+// ImageKit's placeholder: the same image at quality 10, blurred (imagekit.io/docs/integration/react, «Lazy loading
+// with placeholder»). Only a large photo takes one (plan §5): a thumbnail's would arrive no sooner than the thumbnail.
+const PLACEHOLDER = Object.freeze({ quality: 10, blur: 90 });
 
-// Card.Cover's frame (Material's 16:9 card media). ImageKit crops the photo to it at the card's own width, so the
-// photo is fetched at the size the card shows it, whatever the window.
-const CARD_ASPECT_RATIO = 'ar-16-9';
+/** The shape of a gallery's main photo, by what the gallery shows (owner decisions D2 and O2). */
+const GALLERY_ASPECT_RATIO = Object.freeze({ product: 1, store: 16 / 9, vehicle: 16 / 9 });
+
+/** The size the library's list photos and gallery thumbnails are drawn at (Paper's List.Image, PhotoGalleryItem). */
+const LIST_IMAGE_SIZE = moderateScale(76);
+
+/** The size Paper's Avatar.Image is drawn at when given none (the fork's default), as the library's rows use it. */
+const AVATAR_SIZE = moderateScale(64);
 
 /**
- * @param {string|string[]} photo
+ * A product photo is `{ path, kind: 'food' | 'item', removeBackground, cutoutPath }` (the server sends a stored path
+ * the same way); any other photo is its path. The path shown is the cutout once the background is removed.
+ */
+const photoPath = (photo) => {
+    if (typeof photo === 'string') return photo;
+    if (photo?.removeBackground && photo?.cutoutPath) return photo.cutoutPath;
+    return photo?.path;
+};
+
+// Food fills its frame; any other product is shown whole (owner decision O3).
+const productFit = (photo) => (photo?.kind === 'food' ? FIT.cover : FIT.contain);
+
+// What each gallery cuts its photos to: its main photo, and the square thumbnails under it.
+const GALLERY_PROFILE = Object.freeze({
+    product: Object.freeze({ quality: PRODUCT_QUALITY, fit: productFit, thumbnailFit: productFit }),
+    store: Object.freeze({ quality: DEFAULT_QUALITY, fit: () => FIT.cover, thumbnailFit: () => FIT.cover }),
+    vehicle: Object.freeze({ quality: DEFAULT_QUALITY, fit: () => FIT.cover, thumbnailFit: () => FIT.contain }),
+});
+
+const imageKitEndpoint = () => `https://ik.imagekit.io/${Config.IMAGEKIT_URL}`;
+
+const aspectRatioParam = (ratio) => (ratio === 16 / 9 ? '16-9' : '1-1');
+
+/**
+ * A photo cut to `aspectRatio` with `fit` at `quality`, for a slot `width` dp wide. Nothing without a photo; a public
+ * URL (a photo not in ImageKit, a signed URL) as it is, with no placeholder.
+ */
+function imageKitImage(photo, { aspectRatio, fit, quality }, width, { placeholder = false } = {}) {
+    const path = photoPath(photo);
+    if (typeof path !== 'string' || path.length === 0 || !(width > 0)) return undefined;
+    if (isPublicUrl(path)) return placeholder ? undefined : path;
+
+    return getResponsiveImageAttributes({
+        src: path,
+        urlEndpoint: imageKitEndpoint(),
+        width: Math.round(width),
+        transformation: [
+            { aspectRatio: aspectRatioParam(aspectRatio), ...fit, quality, ...(FORMAT ? { format: FORMAT } : {}) },
+            ...(placeholder ? [PLACEHOLDER] : []),
+        ],
+    }).src;
+}
+
+/**
+ * A square thumbnail: a list row's photo, a gallery's thumbnail, an option's photo.
+ *
+ * @param {string|object} photo
+ * @param {number} [size] the thumbnail's side, in dp
+ * @param {'product'|'store'|'vehicle'} [kind] what it shows
+ */
+function imageKitListImage(photo, size = LIST_IMAGE_SIZE, kind = 'product') {
+    const profile = GALLERY_PROFILE[kind];
+    return imageKitImage(photo, { aspectRatio: 1, fit: profile.thumbnailFit(photo), quality: profile.quality }, size);
+}
+
+/** Kept for the public API: a thumbnail takes no placeholder (plan §5). */
+function imageKitListImagelqip() {
+    return undefined;
+}
+
+/**
+ * A person's avatar, square around the face.
+ *
+ * @param {string} photo
+ * @param {number} [size] the avatar's side, in dp
+ */
+function imageKitAvatar(photo, size = moderateScale(150)) {
+    return imageKitImage(photo, { aspectRatio: 1, fit: FIT.face, quality: DEFAULT_QUALITY }, size);
+}
+
+/** A store's photo as an avatar: square, cut around its subject (a store photo is a scene, not a face). */
+function imageKitStoreAvatar(photo, size) {
+    return imageKitImage(photo, { aspectRatio: 1, fit: FIT.cover, quality: DEFAULT_QUALITY }, size);
+}
+
+/** A store's logo as an avatar: square and whole, never cut. */
+function imageKitLogo(logo, size) {
+    return imageKitImage(logo, { aspectRatio: 1, fit: FIT.contain, quality: DEFAULT_QUALITY }, size);
+}
+
+const galleryProfile = (photo, kind) => ({
+    aspectRatio: GALLERY_ASPECT_RATIO[kind],
+    fit: GALLERY_PROFILE[kind].fit(photo),
+    quality: GALLERY_PROFILE[kind].quality,
+});
+
+/**
+ * A gallery's main photo in its frame (GALLERY_ASPECT_RATIO), at the frame's width.
+ *
+ * @param {string|object} photo
+ * @param {number} width the frame's width, in dp
+ * @param {'product'|'store'|'vehicle'} [kind]
+ */
+function imageKitGalleryImage(photo, width, kind = 'product') {
+    return imageKitImage(photo, galleryProfile(photo, kind), width);
+}
+
+/** imageKitGalleryImage's placeholder: a gallery's main photo is a large image. */
+function imageKitGalleryImageLqip(photo, width, kind = 'product') {
+    return imageKitImage(photo, galleryProfile(photo, kind), width, { placeholder: true });
+}
+
+// Kept for the public API: a product gallery's main photo at `width` (the window's by default). `cropMode` is no
+// longer read: a product photo's fit follows its kind.
+function imageKitPhotoGalleryMainImage(photo, cropMode, width = Dimensions.get('window').width) {
+    return imageKitGalleryImage(photo, width, 'product');
+}
+
+function imageKitPhotoGalleryMainImageLqip(photo, cropMode, width = Dimensions.get('window').width) {
+    return imageKitGalleryImageLqip(photo, width, 'product');
+}
+
+/**
+ * A store's card cover: Card.Cover's 16:9 media, cut around its subject, at the card's width.
+ *
+ * @param {string} photo
  * @param {number} width the card's width, in dp
  */
 function imageKitCard(photo, width) {
-    return imagekitUrl(
-        `tr:w-${Math.round(
-            width
-        )},${CARD_ASPECT_RATIO},q-100,pr-true,fo-auto,lo-true,${format},dpr-${PixelRatio.get()}/${photo}`
-    );
+    return imageKitGalleryImage(photo, width, 'store');
 }
 
-/**
- * @param {string|string[]} photo
- * @param {number} width the card's width, in dp
- */
+/** imageKitCard's placeholder (a cover is a large image). */
 function imageKitCardLqip(photo, width) {
-    return imagekitUrl(`tr:w-${Math.round(width)},${CARD_ASPECT_RATIO},q-1,bl-10,f-webp/${photo}`);
+    return imageKitGalleryImageLqip(photo, width, 'store');
 }
 
 export {
+    AVATAR_SIZE,
+    GALLERY_ASPECT_RATIO,
+    LIST_IMAGE_SIZE,
+    imageKitGalleryImage,
+    imageKitGalleryImageLqip,
+    imageKitStoreAvatar,
+    imageKitLogo,
     itemSeparator,
     showActionSheet,
     hideActionSheet,

@@ -1,7 +1,7 @@
 import React from 'react';
 
 import * as JMSList from '../List/List';
-import { imageKitAvatar } from '../utils';
+import { AVATAR_SIZE, imageKitAvatar } from '../utils';
 
 import { Avatar } from '@jmstechnologiesinc/react-native-paper';
 
@@ -35,6 +35,15 @@ const OrderDriverAvatar = ({
 
     const renderedChips = (chips.length > 0 ? chips : items || []).map(JMSList.Chip);
 
+    // A driver with no photo is recognised by their initials (Paper's Avatar.Text), the icon only when the name is
+    // not known either.
+    const initials = formattedDriverName
+        ?.trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((word) => word.charAt(0).toUpperCase())
+        .join('');
+
     return (
         <JMSList.Item
             title={formattedDriverName}
@@ -44,7 +53,11 @@ const OrderDriverAvatar = ({
             chips={renderedChips}
             left={
                 photo
-                    ? (props) => <Avatar.Image source={{ uri: imageKitAvatar(photo) }} style={props.style} />
+                    ? (props) => (
+                          <Avatar.Image source={{ uri: imageKitAvatar(photo, AVATAR_SIZE) }} style={props.style} />
+                      )
+                    : initials
+                    ? (props) => <Avatar.Text label={initials} style={props.style} />
                     : (props) => <Avatar.Icon icon="car" style={props.style} />
             }
         />

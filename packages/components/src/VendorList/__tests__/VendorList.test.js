@@ -105,9 +105,11 @@ describe('VendorList', () => {
         const tree = render(list());
         measure(tree, 390);
         const [ownPhoto, publicPhoto] = tree.root.findAllByType(Card.Cover).map((cover) => cover.props.source);
-        expect(ownPhoto.uri).toContain(`tr:w-${PHONE_CARD},ar-16-9,`);
-        expect(ownPhoto.uri).toMatch(/\/vendors\/a\.jpg$/);
-        expect(ownPhoto.lqipUri).toContain(`tr:w-${PHONE_CARD},ar-16-9,q-1,bl-10,f-webp/`);
+        // ImageKit's SDK chain (plan §4): cut to 16:9 around the subject, then the card's width at 2× (339 × 2 = 678),
+        // rounded up to the SDK's next breakpoint, 750, and never enlarged.
+        expect(ownPhoto.uri).toMatch(/\/vendors\/a\.jpg\?tr=ar-16-9,fo-auto,q-80(,f-\w+)?:w-750,c-at_max$/);
+        // ImageKit's placeholder: the same cut, at quality 10 and blurred.
+        expect(ownPhoto.lqipUri).toMatch(/\/vendors\/a\.jpg\?tr=ar-16-9,fo-auto,q-80(,f-\w+)?:q-10,bl-90:w-750,c-at_max$/);
         // A public photo is shown as it is.
         expect(publicPhoto.uri).toBe('https://example.com/b.jpg');
     });
