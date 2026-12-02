@@ -61,6 +61,13 @@ export {
     imageKitCard,
     imageKitCardLqip,
     imageKitListImagelqip,
+    imageKitGalleryImage,
+    imageKitGalleryImageLqip,
+    imageKitStoreAvatar,
+    imageKitLogo,
+    AVATAR_SIZE,
+    GALLERY_ASPECT_RATIO,
+    LIST_IMAGE_SIZE,
     isPublicUrl,
 } from './utils';
 

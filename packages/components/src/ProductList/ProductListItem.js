@@ -16,7 +16,7 @@ import React from 'react';
 import * as JMSList from '../List/List';
 import { localized } from '../Localization/Localization';
 import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
-import { imageKitListImage, imageKitListImagelqip, isPublicUrl } from '../utils';
+import { imageKitListImage } from '../utils';
 
 const ProductListItem = ({
     title,
@@ -50,8 +50,8 @@ const ProductListItem = ({
             title={title}
             description={descriptionList}
             {...(photo && {
-                photo: isPublicUrl(photo) ? photo : imageKitListImage(photo),
-                photoLqip: isPublicUrl(photo) ? photo : imageKitListImagelqip(photo),
+                // `photo` is the product's first photo (`{ path, kind, … }`); a thumbnail takes no placeholder.
+                photo: imageKitListImage(photo),
             })}
             metaTitle={formattedPrice}
             metaQuantity={cartQuantity}

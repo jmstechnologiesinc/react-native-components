@@ -8,6 +8,29 @@ import pickPdf from './pickPdf';
 // quality, with its base64. A caller's options are laid over these.
 const DEFAULT_OPTIONS = Object.freeze({ mediaType: 'photo', quality: 1, includeBase64: true });
 
+/**
+ * A photo the app uploads to Cloud Storage (a profile, store, product or vehicle photo; plan §6): the original at full
+ * quality (ImageKit: «always start with a high-quality master image»), with no base64, since the file itself is
+ * uploaded. `compatible`: iOS hands a JPEG instead of a HEIC, which the server cannot decode; `conversionQuality` 1:
+ * Android converts a HEIC to JPEG at full quality (react-native-image-picker's README, as DocumentCaptureCard does).
+ */
+export const PHOTO_CAPTURE_OPTIONS = Object.freeze({
+    quality: 1,
+    includeBase64: false,
+    assetRepresentationMode: 'compatible',
+    conversionQuality: 1,
+});
+
+/**
+ * The shortest side a photo needs, in pixels, which the server enforces too (plan §6, owner decision O4): a product,
+ * store or vehicle photo fills a detail pane of up to 380 dp at 2×; an avatar or a logo a 150 dp circle at 2×.
+ */
+export const PHOTO_MIN_SIDE = Object.freeze({ photo: 800, avatar: 320 });
+
+/** Whether a picked asset is large enough; an asset whose size the picker did not report is left to the server. */
+export const isPhotoLargeEnough = (asset, minSide) =>
+    !(asset?.width > 0 && asset?.height > 0) || Math.min(asset.width, asset.height) >= minSide;
+
 // react-native-image-picker's `errorCode` for a pick its platform refused for want of a permission; its other codes
 // (`camera_unavailable`, `others`) are failures a setting cannot fix.
 const PERMISSION_ERROR = 'permission';

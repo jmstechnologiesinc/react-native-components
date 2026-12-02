@@ -35,8 +35,9 @@ module.exports = {
   // `react-native-actions-sheet` 10 imports it; `react-native-worklets`
   // (Reanimated 4) ships ESM and its jest mock is TypeScript;
   // `@react-native-documents/picker` ships ESM (`lib/module`).
+  // `react-native-url-polyfill` (utils.js, for ImageKit's SDK) ships ESM too.
   transformIgnorePatterns: [
-    'node_modules/(?!(?:.pnpm/)?((jest-)?react-native|@react-native(-community|-documents)?|@jmstechnologiesinc|react-native-config|react-native-actions-sheet|react-native-gesture-handler|react-native-image-picker|react-native-draggable-flatlist|react-native-reanimated|react-native-worklets|@react-navigation|dinero\\.js|@dinero\\.js|@rnmapbox|react-native-vector-icons|react-native-permissions|react-native-geolocation-service|react-native-applifecycle)/)',
+    'node_modules/(?!(?:.pnpm/)?((jest-)?react-native|@react-native(-community|-documents)?|@jmstechnologiesinc|react-native-config|react-native-actions-sheet|react-native-gesture-handler|react-native-image-picker|react-native-draggable-flatlist|react-native-reanimated|react-native-worklets|@react-navigation|dinero\\.js|@dinero\\.js|@rnmapbox|react-native-vector-icons|react-native-permissions|react-native-geolocation-service|react-native-applifecycle|react-native-url-polyfill)/)',
   ],
 
   // Several modules in the library import the library BY ITS PUBLISHED NAME

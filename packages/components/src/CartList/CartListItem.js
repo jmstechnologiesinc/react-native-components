@@ -7,11 +7,11 @@ import { CART_ITEM_TYPE } from '@jmstechnologiesinc/cart';
 
 import CartListProductItem from './CartListProductItem';
 import ScreenWrapper from '../ScreenWrapper';
-import { imageKitAvatar, isPublicUrl, itemSeparator } from '../utils';
+import { AVATAR_SIZE, imageKitLogo, imageKitStoreAvatar, itemSeparator } from '../utils';
 import SwipeToDelete from '../SwipeToDelete/SwipeToDelete';
 import { Item as JMSItem } from '../List/List';
 import ButtonWrapper from '../ButtonWrapper/ButtonWrapper';
-import { getMainPhoto } from '@jmstechnologiesinc/commons';
+import { getMainPhoto, MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 import { localized } from '../Localization/Localization';
 
 const CartListItem = ({
@@ -57,7 +57,11 @@ const CartListItem = ({
         return null;
     }
 
-    const mainPhoto = getMainPhoto(vendor.photos);
+    // The store's logo when it has one, whole; otherwise its first photo, cut around its subject (a store's photo is a
+    // scene, not a face).
+    const storeAvatarUri = vendor.logo
+        ? imageKitLogo(vendor.logo, AVATAR_SIZE)
+        : imageKitStoreAvatar(getMainPhoto(vendor.photos), AVATAR_SIZE);
 
     return (
         <>
@@ -68,14 +72,13 @@ const CartListItem = ({
                     descriptionStyle={isValid === false ? { color: MD3Colors.error50 } : null}
                     titleNumberOfLines={0}
                     descriptionNumberOfLines={0}
-                    left={(props) => (
-                        <Avatar.Image
-                            style={props.style}
-                            source={{
-                                uri: isPublicUrl(mainPhoto) ? mainPhoto : imageKitAvatar(mainPhoto),
-                            }}
-                        />
-                    )}
+                    left={(props) =>
+                        storeAvatarUri ? (
+                            <Avatar.Image style={props.style} source={{ uri: storeAvatarUri }} />
+                        ) : (
+                            <Avatar.Icon style={props.style} icon={MATERIAL_ICONS.store} />
+                        )
+                    }
                 />
             </List.Section>
             <List.Section>

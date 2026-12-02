@@ -4,7 +4,7 @@ import { Card, Text, MD3LightTheme } from '@jmstechnologiesinc/react-native-pape
 
 import { VENDOR_INDUSTRIES_MAPPING } from '@jmstechnologiesinc/vendor';
 import { interpunct, getMainPhoto } from '@jmstechnologiesinc/commons';
-import { imageKitCard, imageKitCardLqip, isPublicUrl } from '../utils';
+import { imageKitCard, imageKitCardLqip } from '../utils';
 import { localized } from '../Localization/Localization';
 
 /**
@@ -12,15 +12,15 @@ import { localized } from '../Localization/Localization';
  * the list's layout for it (its side margins in a single column).
  */
 const VendorListItem = ({ item, width, style, onPress }) => {
+    // The card shows the store's first photo; passing the whole array built one broken URL from two or more photos.
     const mainPhoto = getMainPhoto(item.photos);
-    const isPublic = isPublicUrl(mainPhoto);
 
     return (
         <Card style={[{ marginVertical: MD3LightTheme.spacing.x1, width }, style]} onPress={() => onPress(item)}>
             <Card.Cover
                 source={{
-                    lqipUri: isPublic ? mainPhoto : imageKitCardLqip(item.photos, width),
-                    uri: isPublic ? mainPhoto : imageKitCard(item.photos, width),
+                    lqipUri: imageKitCardLqip(mainPhoto, width),
+                    uri: imageKitCard(mainPhoto, width),
                 }}
             />
 
