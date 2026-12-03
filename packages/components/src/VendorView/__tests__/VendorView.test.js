@@ -43,7 +43,8 @@ describe('VendorView', () => {
             kind: 'store',
         });
         measureFrame(tree, 400);
-        expect(tree.root.findByType(PhotoGalleryMainImage).props.uri).toMatch(/\/vendors\/a\.jpg\?tr=ar-16-9,/);
+        // Jest's window is 750 wide, a medium one: a store's frame there is 2:1 (owner, 2026-12-02).
+        expect(tree.root.findByType(PhotoGalleryMainImage).props.uri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,/);
     });
 
     it('draws no photo for a store without one', () => {

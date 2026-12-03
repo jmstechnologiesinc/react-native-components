@@ -12,7 +12,8 @@ import { usePaneMetrics } from '../Layout/metrics';
  * A product's preview (owner, 2026-12-02): the Figma Shopping / Product Preview Panel (file AjgHQJpi1dmb8MQUorCa4m,
  * nodes 279:19344–279:19364), in the app's theme. Its content keeps MD3's margin from the sides (the pane metrics':
  * 16 compact, 24 from medium up; owner, 2026-12-02: MD3 spacing); its gallery is a card of the
- * product's square shape (GALLERY_ASPECT_RATIO.product: owner, 2026-12-02, Android's recommended 1:1 over Figma's 392 × 360),
+ * product's 4:3 shape (utils galleryAspectRatio: owner, 2026-12-02, the panel's 372 × 280 in Google's Android Adaptive
+ * UI Samples; no MD3 or Android source sets a product photo's shape),
  * MD3's large corner (16), a 1 dp `outlineVariant` border on
  * `surfaceContainerHigh`, the photo cropped to it, and over it its actions 16 in from its edges, the close at the
  * trailing end (no fullscreen action: owner). The title and the price read in `headlineSmall` (owner: the store's

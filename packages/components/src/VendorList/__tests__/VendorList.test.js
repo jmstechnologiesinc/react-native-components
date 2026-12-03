@@ -151,15 +151,16 @@ describe('VendorList', () => {
         expect(coverUris()).toEqual(shown);
     });
 
-    it("fetches a vendor's main photo from ImageKit at its card's width, cut to a store's 16:9", () => {
+    it("fetches a vendor's main photo from ImageKit at its card's width, cut to the card's 2:1 cover", () => {
         const tree = renderIn(390);
         const [ownPhoto, publicPhoto] = tree.root.findAllByType(CardCoverImage).map((cover) => cover.props.source);
-        // ImageKit's SDK chain (plan §4): its first photo alone, of two, cut to 16:9 around the subject, then the
-        // card's width at 2× (358 × 2 = 716), rounded up to the SDK's next breakpoint, 750, and never enlarged.
+        // ImageKit's SDK chain (plan §4): its first photo alone, of two, cut around the subject to the cover's own 2:1
+        // (owner, 2026-12-02: one cut, not 16:9 cut again by the cover), then the card's width at 2× (358 × 2 = 716),
+        // rounded up to the SDK's next breakpoint, 750, and never enlarged.
         expect(PHONE_CARD).toBe(358);
-        expect(ownPhoto.uri).toMatch(/\/vendors\/a\.jpg\?tr=ar-16-9,fo-auto,q-80(,f-\w+)?:w-750,c-at_max$/);
+        expect(ownPhoto.uri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,fo-auto,q-80(,f-\w+)?:w-750,c-at_max$/);
         // ImageKit's placeholder: the same cut, at quality 10 and blurred.
-        expect(ownPhoto.lqipUri).toMatch(/\/vendors\/a\.jpg\?tr=ar-16-9,fo-auto,q-80(,f-\w+)?:q-10,bl-90:w-750,c-at_max$/);
+        expect(ownPhoto.lqipUri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,fo-auto,q-80(,f-\w+)?:q-10,bl-90:w-750,c-at_max$/);
         // A public photo is shown as it is, without a placeholder.
         expect(publicPhoto.uri).toBe('https://example.com/b.jpg');
         expect(publicPhoto.lqipUri).toBeUndefined();
