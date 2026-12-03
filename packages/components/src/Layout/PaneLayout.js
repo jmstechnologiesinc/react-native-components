@@ -6,6 +6,7 @@ import { useAppTheme } from '../Theme/appTheme';
 
 import { LayoutContext, useAvailableWidth, useLayoutContext } from './LayoutContext';
 import { PANE, SUPPORTING_MODE, SUPPORTING_PLACEMENT, paneMetrics } from './metrics';
+import { PaneSurfaceContext } from './Pane';
 import { PaneContext } from './PaneContext';
 import { fittingArrangement, fixedPanesOf } from './paneArrangement';
 import SideSheet from './SideSheet';
@@ -59,12 +60,19 @@ const useLayoutValue = (width, inBody, inPane = false) =>
  * The primary pane is one keyed element through every window size, so what it holds (a map, a form) keeps its instance
  * and state; the supporting pane keeps its own while it stays a pane (beside or below), and mounts again inside the
  * compact bottom sheet, so a host keeps the state it must not lose above it.
+ * `header` is the screen's top app bar, at the top of the screen above the panes, the window's width (m3 bars «frame
+ * the main content»; owner 2026-12-02: the top app bar on every page, at the top as a single-pane feed's). It shows
+ * while the list or primary pane does; a detail shown alone has its own bar, with its way back to the list. While it
+ * shows it clears the top inset, so the panes get none. It stands on the window's color where the panes keep the
+ * window's margins, the screen's where the pane is full-bleed (`usePaneSurfaceColor`). With a `header` the layout keeps
+ * one tree whether it shows or not, so hiding it never remounts a pane.
  *
  * @param {{layout: string, list?: React.ReactNode, detail?: React.ReactNode, primary?: React.ReactNode,
- *     supporting?: React.ReactNode, activePane?: string, onBack?: () => void, supportingOpen?: boolean,
- *     onToggleSupporting?: (open: boolean) => void, supportingLabel?: string, supportingPlacement?: string,
- *     fixedPane?: string, flush?: boolean, keepMounted?: boolean, testID?: string}} props `supportingLabel` names the sheet; testIDs
- *     `<testID>`, `<testID>-<pane>`, `<testID>-supporting-sheet` (default `pane-layout`)
+ *     supporting?: React.ReactNode, header?: React.ReactNode, activePane?: string, onBack?: () => void,
+ *     supportingOpen?: boolean, onToggleSupporting?: (open: boolean) => void, supportingLabel?: string,
+ *     supportingPlacement?: string, fixedPane?: string, flush?: boolean, keepMounted?: boolean, testID?: string}}
+ *     props `supportingLabel` names the sheet; testIDs `<testID>`, `<testID>-<pane>`, `<testID>-supporting-sheet`,
+ *     `<testID>-header` (default `pane-layout`)
  */
 const PaneLayout = ({
     layout,
@@ -72,6 +80,7 @@ const PaneLayout = ({
     detail,
     primary,
     supporting,
+    header,
     activePane,
     onBack,
     supportingOpen,
@@ -121,6 +130,8 @@ const PaneLayout = ({
     // standard bottom sheet, always on screen, which its own handle drags and expands.
     const sideSheet = hasSupporting && arrangement.supporting === SUPPORTING_MODE.SIDE_SHEET;
     const bottomSheet = hasSupporting && arrangement.supporting === SUPPORTING_MODE.BOTTOM_SHEET;
+    const hasHeader = header !== undefined && header !== null;
+    const headerShown = hasHeader && panes.some((role) => role !== PANE.DETAIL);
 
     const contextOf = useMemo(
         () =>
@@ -138,7 +149,9 @@ const PaneLayout = ({
         [arrangement.single, arrangement.supporting, closeSupporting, fullBleed, onBack, showSupporting, sideSheet]
     );
 
-    const { top, bottom, left, right } = insets;
+    const { bottom, left, right } = insets;
+    // The header, while it shows, is the one that clears the top inset.
+    const top = headerShown ? 0 : insets.top;
     // The peek a compact bottom sheet keeps on screen: MD3's, above the bottom inset the sheet clears itself.
     const peekHeight = metrics.bottomSheetPeekHeight + bottom;
     // A pane inside the window's margins has its sides clear already; a full-bleed one is the screen and keeps them.
@@ -179,7 +192,8 @@ const PaneLayout = ({
     const flexibleLayout = useLayoutValue(flexibleWidth, parentLayout.inBody, !fullBleed);
     const innerLayout = useLayoutValue(inner, parentLayout.inBody, !fullBleed);
     const sideSheetLayout = useLayoutValue(Math.min(metrics.sideSheetWidth, windowWidth), parentLayout.inBody);
-    const bottomSheetLayout = useLayoutValue(width, parentLayout.inBody);
+    // What spans the layout: the compact bottom sheet, the header.
+    const spanningLayout = useLayoutValue(width, parentLayout.inBody);
     const layoutOf = (role, visible) => {
         if (!visible) return innerLayout;
         return isFixed(role) ? fixedLayout : flexibleLayout;
@@ -201,7 +215,7 @@ const PaneLayout = ({
             : [];
 
     // A full-bleed single pane is the screen itself; otherwise the panes stand on the window, the theme's background.
-    return (
+    const windowView = (
         <View
             style={[
                 styles.window,
@@ -264,7 +278,7 @@ const PaneLayout = ({
                 >
                     <PaneContext.Provider value={contextOf(PANE.SUPPORTING, true)}>
                         {/* The bottom sheet spans the layout. */}
-                        <LayoutContext.Provider value={bottomSheetLayout}>
+                        <LayoutContext.Provider value={spanningLayout}>
                             <SafeAreaInsetsContext.Provider value={sheetInsets}>
                                 {supporting}
                             </SafeAreaInsetsContext.Provider>
@@ -274,9 +288,28 @@ const PaneLayout = ({
             ) : null}
         </View>
     );
+    if (!hasHeader) return windowView;
+    // The header's slot keeps its place when it hides, so the window after it stays the same element.
+    return (
+        <View style={styles.screen}>
+            {headerShown ? (
+                <View testID={`${testID}-header`}>
+                    <PaneSurfaceContext.Provider value={fullBleed ? null : theme.colors.background}>
+                        {/* The header spans the layout. */}
+                        <LayoutContext.Provider value={spanningLayout}>{header}</LayoutContext.Provider>
+                    </PaneSurfaceContext.Provider>
+                </View>
+            ) : null}
+            {windowView}
+        </View>
+    );
 };
 
 const styles = StyleSheet.create({
+    screen: {
+        flex: 1,
+        minWidth: 0,
+    },
     window: {
         flex: 1,
         flexDirection: 'row',

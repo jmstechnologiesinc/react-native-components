@@ -29,6 +29,7 @@ import {
     SUPPORTING_PLACEMENT,
     tokenScale,
     usePaneContext,
+    usePaneSurfaceColor,
 } from '..';
 
 // The pane scaffold per window size: which panes show, how wide, and the
@@ -577,6 +578,53 @@ describe('PaneLayout', () => {
         expect(inlinePanes(tree)).toEqual(['list']);
         expect(mounts).toEqual({ list: 1, detail: 1 });
         expect([hostOf(tree, 'list').props.children, hostOf(tree, 'detail').props.children]).toEqual(['1', '1']);
+    });
+
+    // The screen's top app bar above the panes (owner, 2026-12-02): shown with the list, gone when the detail shows
+    // alone (it has its own bar), the top inset its own while it shows, and never a pane remounted for it.
+    it('draws the header above the panes while the list shows, clearing the top inset, on the window color', () => {
+        const { SafeAreaInsetsContext, useSafeAreaInsets } = jest.requireActual('react-native-safe-area-context');
+        const mounts = { list: 0, detail: 0 };
+        const Instance = ({ name }) => {
+            const [instance] = React.useState(() => ++mounts[name]);
+            const { top } = useSafeAreaInsets();
+            return <Text testID={name}>{`${instance}/${top}`}</Text>;
+        };
+        const Header = () => <Text testID="header-color">{usePaneSurfaceColor()}</Text>;
+        const at = (activePane) => (
+            <SafeAreaInsetsContext.Provider value={{ top: 20, bottom: 0, left: 0, right: 0 }}>
+                <PaneLayout
+                    layout={LAYOUT.L2A}
+                    activePane={activePane}
+                    header={<Header />}
+                    list={<Instance name="list" />}
+                    detail={<Instance name="detail" />}
+                    flush
+                    keepMounted
+                />
+            </SafeAreaInsetsContext.Provider>
+        );
+        const show = (tree, activePane) =>
+            act(() => tree.update(<Provider theme={appTheme}>{at(activePane)}</Provider>));
+
+        setWindow(1400);
+        const wide = render(at(PANE.LIST));
+        expect(hostOf(wide, 'pane-layout-header')).toBeDefined();
+        expect(hostOf(wide, 'header-color').props.children).toBe(appTheme.colors.background);
+        expect([hostOf(wide, 'list').props.children, hostOf(wide, 'detail').props.children]).toEqual(['1/0', '1/0']);
+
+        setWindow(700);
+        mounts.list = 0;
+        mounts.detail = 0;
+        const phone = render(at(PANE.LIST));
+        expect(hostOf(phone, 'header-color').props.children).toBe(appTheme.colors.surface);
+        expect(hostOf(phone, 'list').props.children).toBe('1/0');
+        show(phone, PANE.DETAIL);
+        expect(hostOf(phone, 'pane-layout-header')).toBeUndefined();
+        expect(hostOf(phone, 'detail').props.children).toBe('1/20');
+        show(phone, PANE.LIST);
+        expect(hostOf(phone, 'pane-layout-header')).toBeDefined();
+        expect(mounts).toEqual({ list: 1, detail: 1 });
     });
 
     // One owner of the window's margin (owner, 2026-12-02, spacing audit §7): the layout pads the window, and a Body
