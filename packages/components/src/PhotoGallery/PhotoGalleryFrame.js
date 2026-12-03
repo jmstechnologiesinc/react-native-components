@@ -2,14 +2,16 @@ import React, { useCallback, useState } from 'react';
 
 import { StyleSheet, View } from 'react-native';
 
+import { useWindowSizeClass } from '../Layout/useWindowSizeClass';
 import { appTheme } from '../Theme/appTheme';
-import { GALLERY_ASPECT_RATIO, imageKitGalleryImage, imageKitGalleryImageLqip } from '../utils';
+import { galleryAspectRatio, imageKitGalleryImage, imageKitGalleryImageLqip } from '../utils';
 import PhotoGalleryMainImage from './PhotoGalleryMainImage';
 
 /**
  * A gallery's main photo in its frame (owner, 2026-12-02), the same for the customer's gallery and the store's own,
  * editable one (DraggablePhotoGallery), so a store sees its photo cropped as its customers do. The frame is an MD3
- * carousel item (m3.material.io/components/carousel/specs): its kind's shape (utils GALLERY_ASPECT_RATIO), an
+ * carousel item (m3.material.io/components/carousel/specs): its kind's shape for the window's size class (utils
+ * galleryAspectRatio: a store's widens to 2:1 from a medium window up), an
  * extra-large 28 dp corner (roundness × 7, as Layout/metrics' bottom sheet), and the photo cut to it the way its kind
  * cuts photos (imageKitGalleryImage), at the frame's own width, measured. Until the frame is measured it keeps its
  * shape empty, so the photo is fetched once, at its size. A hidden frame measures 0 (a pane kept mounted while another
@@ -29,12 +31,16 @@ const PhotoGalleryFrame = ({ photo, kind = 'product', style, children, accessibi
         const measured = event.nativeEvent.layout.width;
         if (measured > 0) setWidth(measured);
     }, []);
-    const aspectRatio = GALLERY_ASPECT_RATIO[kind];
+    const { sizeClass } = useWindowSizeClass();
+    const aspectRatio = galleryAspectRatio(kind, sizeClass);
     const isPicked = Boolean(photo?.uri);
     const source = isPicked
         ? { uri: photo.uri }
         : width
-        ? { uri: imageKitGalleryImage(photo, width, kind), lqipUri: imageKitGalleryImageLqip(photo, width, kind) }
+        ? {
+              uri: imageKitGalleryImage(photo, width, kind, aspectRatio),
+              lqipUri: imageKitGalleryImageLqip(photo, width, kind, aspectRatio),
+          }
         : undefined;
 
     return (

@@ -67,6 +67,7 @@ export {
     AVATAR_SIZE,
     IMAGE_SIZE,
     GALLERY_ASPECT_RATIO,
+    galleryAspectRatio,
     LIST_IMAGE_SIZE,
     isPublicUrl,
 } from './utils';

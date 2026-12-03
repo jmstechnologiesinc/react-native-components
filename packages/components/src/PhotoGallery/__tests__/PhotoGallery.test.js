@@ -3,6 +3,7 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Provider } from 'react-native-paper';
@@ -16,9 +17,17 @@ import PhotoGalleryMainImage from '../PhotoGalleryMainImage';
 import { IMAGE_SIZE } from '../../utils';
 
 // The main photo is fetched at the width its frame is shown at (in a pane that is narrower than the window), cut to
-// its kind's shape (utils GALLERY_ASPECT_RATIO), by ImageKit's SDK at 2×, rounded up to its next breakpoint.
+// its kind's shape for the window's size class (utils galleryAspectRatio), by ImageKit's SDK at 2×, rounded up to its
+// next breakpoint.
 
 jest.useFakeTimers();
+
+const INITIAL_WINDOW = Dimensions.get('window');
+
+const setWindow = (width) =>
+    act(() => {
+        Dimensions.set({ window: { ...INITIAL_WINDOW, width, height: 1000 } });
+    });
 
 const mounted = [];
 
@@ -48,6 +57,7 @@ const measure = (tree, width) =>
 
 describe('PhotoGallery', () => {
     it('fetches nothing until its frame is measured, then the photo at the frame width', () => {
+        setWindow(412);
         const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} kind="store" />);
         expect(tree.root.findAllByType(PhotoGalleryMainImage)).toHaveLength(0);
 
@@ -57,6 +67,20 @@ describe('PhotoGallery', () => {
         expect(image.props.uri).toMatch(/\/stores\/a\.jpg\?tr=ar-16-9,fo-auto,q-80,f-\w+:w-828,c-at_max$/);
         // Its placeholder: the same crop at quality 10, blurred (a large image).
         expect(image.props.lqipUri).toMatch(/\?tr=ar-16-9,fo-auto,q-80,f-\w+:q-10,bl-90:w-828,c-at_max$/);
+    });
+
+    // From a medium window up a store's photo is 2:1 (owner, 2026-12-02: the samples' featured block, MD3's widest
+    // hero), fetched cut to that same shape, so it no longer fills most of the window's height.
+    it("widens a store's photo to 2:1 from a medium window up, frame and fetch alike", () => {
+        setWindow(1433);
+        const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} kind="store" />);
+        measure(tree, 729);
+
+        const [image] = tree.root.findAllByType(PhotoGalleryMainImage);
+        expect(image.props.uri).toMatch(/\/stores\/a\.jpg\?tr=ar-2-1,fo-auto,q-80,f-\w+:w-1920,c-at_max$/);
+        expect(image.props.lqipUri).toMatch(/\?tr=ar-2-1,fo-auto,q-80,f-\w+:q-10,bl-90:w-1920,c-at_max$/);
+        expect(image.props.style).toEqual({ height: 364.5 });
+        expect(StyleSheet.flatten(bandOf(tree).props.style).aspectRatio).toBe(2);
     });
 
     it('fetches again only when the frame grows past an ImageKit width', () => {
@@ -86,10 +110,11 @@ describe('PhotoGallery', () => {
         measure(tree, 360);
 
         const [image] = tree.root.findAllByType(PhotoGalleryMainImage);
-        expect(image.props.uri).toMatch(/\?tr=ar-1-1,cm-pad_resize,bg-FFFFFF,q-85,f-\w+:w-750,c-at_max$/);
+        expect(image.props.uri).toMatch(/\?tr=ar-4-3,cm-pad_resize,bg-FFFFFF,q-85,f-\w+:w-750,c-at_max$/);
         expect(image.props.uri).not.toMatch(/q-100|lo-true|dpr-/);
         expect(image.props.lqipUri).toContain(':q-10,bl-90:w-750,c-at_max');
-        expect(image.props.style).toEqual({ height: 360 });
+        // 4:3 (owner, 2026-12-02: the Android Adaptive UI Samples' product preview panel, 372 × 280).
+        expect(image.props.style).toEqual({ height: 270 });
         // Named by the product (REV 3 §5 product.hero).
         expect(image.props.accessibilityLabel).toBe('Soup');
     });
@@ -107,7 +132,7 @@ describe('PhotoGallery', () => {
 
         const [image] = tree.root.findAllByType(PhotoGalleryMainImage);
         expect(image.props.uri).toBe('file:///picked.jpg');
-        expect(image.props.style).toEqual({ height: 380 });
+        expect(image.props.style).toEqual({ height: 285 });
     });
 
     // A thumbnail: square, the whole photo, at the size it is drawn (56 × 2 = 112 px, ImageKit's 128), no placeholder,

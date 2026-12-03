@@ -34,8 +34,8 @@ const VendorListItem = ({ item, photoWidth, style, onPress }) => {
                 source={
                     photoWidth
                         ? {
-                              lqipUri: imageKitCardLqip(mainPhoto, photoWidth),
-                              uri: imageKitCard(mainPhoto, photoWidth),
+                              lqipUri: imageKitCardLqip(mainPhoto, photoWidth, CARD_MEDIA_ASPECT_RATIO),
+                              uri: imageKitCard(mainPhoto, photoWidth, CARD_MEDIA_ASPECT_RATIO),
                           }
                         : undefined
                 }

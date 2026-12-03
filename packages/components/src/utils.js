@@ -6,6 +6,7 @@ import { Dimensions, Linking, Platform } from 'react-native';
 import { getResponsiveImageAttributes } from '@imagekit/javascript';
 
 import { Config } from './Config';
+import { SIZE_CLASS } from './Layout/metrics';
 
 export const makeLinkingCall = (phoneNumber) => {
     if (Platform.OS === 'android') {
@@ -85,8 +86,28 @@ const DEFAULT_QUALITY = 80;
 // with placeholder»). Only a large photo takes one (plan §5): a thumbnail's would arrive no sooner than the thumbnail.
 const PLACEHOLDER = Object.freeze({ quality: 10, blur: 90 });
 
-/** The shape of a gallery's main photo, by what the gallery shows (owner decisions D2 and O2). */
-const GALLERY_ASPECT_RATIO = Object.freeze({ product: 1, store: 16 / 9, vehicle: 16 / 9 });
+/**
+ * The shape of a gallery's main photo on a compact window, by what the gallery shows (owner, 2026-12-02). A product is
+ * 4:3, as the product preview panel of Google's Android Adaptive UI Samples (Shopping) draws it (372 × 280); a store
+ * and a vehicle are 16:9 (owner decision O2).
+ */
+const GALLERY_ASPECT_RATIO = Object.freeze({ product: 4 / 3, store: 16 / 9, vehicle: 16 / 9 });
+
+/**
+ * From MD3's medium window up, a store's photo is 2:1, the shape of the samples' featured block at medium, expanded and
+ * large (589 × 284, 729 × 346, 948 × 434) and the widest MD3 gives a carousel's hero item (m3.material.io/components/
+ * carousel/specs), so it no longer fills most of the window's height.
+ */
+const WIDE_GALLERY_ASPECT_RATIO = Object.freeze({ ...GALLERY_ASPECT_RATIO, store: 2 });
+
+/**
+ * A gallery's main photo's shape for a window of `sizeClass` (Layout SIZE_CLASS).
+ *
+ * @param {'product'|'store'|'vehicle'} kind
+ * @param {string} [sizeClass]
+ */
+const galleryAspectRatio = (kind, sizeClass = SIZE_CLASS.COMPACT) =>
+    (sizeClass === SIZE_CLASS.COMPACT ? GALLERY_ASPECT_RATIO : WIDE_GALLERY_ASPECT_RATIO)[kind];
 
 /** The size the library's list photos and gallery thumbnails are drawn at (Paper's List.Image, PhotoGalleryItem). */
 // In dp, unscaled: the library on official Paper draws without size-matters (the web never scaled them either).
@@ -149,7 +170,20 @@ const GALLERY_PROFILE = Object.freeze({
 
 const imageKitEndpoint = () => `https://ik.imagekit.io/${Config.IMAGEKIT_URL}`;
 
-const aspectRatioParam = (ratio) => (ratio === 16 / 9 ? '16-9' : '1-1');
+// ImageKit's `ar` for each shape the library draws photos in (imagekit.io/docs/image-resize-and-crop). A shape missing
+// here is a programming error: it throws rather than cut the photo to another shape than its frame's.
+const ASPECT_RATIO_PARAMS = new Map([
+    [1, '1-1'],
+    [4 / 3, '4-3'],
+    [16 / 9, '16-9'],
+    [2, '2-1'],
+]);
+
+const aspectRatioParam = (ratio) => {
+    const param = ASPECT_RATIO_PARAMS.get(ratio);
+    if (!param) throw new Error(`utils: no ImageKit aspect ratio for ${ratio}`);
+    return param;
+};
 
 /**
  * A photo cut to `aspectRatio` with `fit` at `quality`, for a slot `width` dp wide. Nothing without a photo; a public
@@ -208,26 +242,28 @@ function imageKitLogo(logo, size) {
     return imageKitImage(logo, { aspectRatio: 1, fit: FIT.contain, quality: DEFAULT_QUALITY }, size);
 }
 
-const galleryProfile = (photo, kind) => ({
-    aspectRatio: GALLERY_ASPECT_RATIO[kind],
+const galleryProfile = (photo, kind, aspectRatio) => ({
+    aspectRatio,
     fit: GALLERY_PROFILE[kind].fit(photo),
     quality: GALLERY_PROFILE[kind].quality,
 });
 
 /**
- * A gallery's main photo in its frame (GALLERY_ASPECT_RATIO), at the frame's width.
+ * A gallery's main photo cut to its frame's shape (galleryAspectRatio; a compact window's by default), at the frame's
+ * width.
  *
  * @param {string|object} photo
  * @param {number} width the frame's width, in dp
  * @param {'product'|'store'|'vehicle'} [kind]
+ * @param {number} [aspectRatio] the frame's shape
  */
-function imageKitGalleryImage(photo, width, kind = 'product') {
-    return imageKitImage(photo, galleryProfile(photo, kind), width);
+function imageKitGalleryImage(photo, width, kind = 'product', aspectRatio = GALLERY_ASPECT_RATIO[kind]) {
+    return imageKitImage(photo, galleryProfile(photo, kind, aspectRatio), width);
 }
 
 /** imageKitGalleryImage's placeholder: a gallery's main photo is a large image. */
-function imageKitGalleryImageLqip(photo, width, kind = 'product') {
-    return imageKitImage(photo, galleryProfile(photo, kind), width, { placeholder: true });
+function imageKitGalleryImageLqip(photo, width, kind = 'product', aspectRatio = GALLERY_ASPECT_RATIO[kind]) {
+    return imageKitImage(photo, galleryProfile(photo, kind, aspectRatio), width, { placeholder: true });
 }
 
 // Kept for the public API: a product gallery's main photo at `width` (the window's by default). `cropMode` is no
@@ -241,24 +277,27 @@ function imageKitPhotoGalleryMainImageLqip(photo, cropMode, width = Dimensions.g
 }
 
 /**
- * A store's card cover: Card.Cover's 16:9 media, cut around its subject, at the card's width.
+ * A store's card cover, cut around its subject to the cover's shape (Card.Cover's 16:9 media unless the card draws
+ * another), at the card's width, so the cover never cuts the photo a second time.
  *
  * @param {string} photo
  * @param {number} width the card's width, in dp
+ * @param {number} [aspectRatio] the cover's shape
  */
-function imageKitCard(photo, width) {
-    return imageKitGalleryImage(photo, width, 'store');
+function imageKitCard(photo, width, aspectRatio = 16 / 9) {
+    return imageKitGalleryImage(photo, width, 'store', aspectRatio);
 }
 
 /** imageKitCard's placeholder (a cover is a large image). */
-function imageKitCardLqip(photo, width) {
-    return imageKitGalleryImageLqip(photo, width, 'store');
+function imageKitCardLqip(photo, width, aspectRatio = 16 / 9) {
+    return imageKitGalleryImageLqip(photo, width, 'store', aspectRatio);
 }
 
 export {
     AVATAR_SIZE,
     IMAGE_SIZE,
     GALLERY_ASPECT_RATIO,
+    galleryAspectRatio,
     LIST_IMAGE_SIZE,
     imageKitGalleryImage,
     imageKitGalleryImageLqip,

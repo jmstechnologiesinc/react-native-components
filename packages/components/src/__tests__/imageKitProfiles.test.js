@@ -10,8 +10,12 @@ import { Provider, Switch } from 'react-native-paper';
 
 import DraggablePhotoGallery from '../PhotoGallery/DraggablePhotoGallery';
 import { setI18nConfig } from '../Localization/Localization';
+import { SIZE_CLASS } from '../Layout/metrics';
 import {
+    galleryAspectRatio,
     imageKitAvatar,
+    imageKitCard,
+    imageKitCardLqip,
     imageKitGalleryImage,
     imageKitGalleryImageLqip,
     imageKitListImage,
@@ -35,7 +39,8 @@ describe('ImageKit profiles', () => {
 
     it('fills the frame with a food photo, cut around its subject', () => {
         const uri = imageKitGalleryImage({ path: 'vendors/v/products/a.png', kind: 'food' }, 100, 'product');
-        expect(query(uri)).toBe('ar-1-1,fo-auto,q-85,f-jpg:w-256,c-at_max');
+        // A product's gallery is 4:3 (owner, 2026-12-02); its thumbnails stay square.
+        expect(query(uri)).toBe('ar-4-3,fo-auto,q-85,f-jpg:w-256,c-at_max');
     });
 
     it('shows the cutout once the background is removed, the photo until then', () => {
@@ -59,6 +64,31 @@ describe('ImageKit profiles', () => {
             'ar-16-9,fo-auto,q-80,f-jpg:q-10,bl-90:w-256,c-at_max'
         );
         expect(imageKitListImagelqip('vendors/v/photos/s.png')).toBeUndefined();
+    });
+
+    // Owner, 2026-12-02: a store's photo widens to 2:1 from a medium window up; a product stays 4:3 and a vehicle 16:9.
+    it('gives each kind its shape for the window, a store 2:1 from medium up', () => {
+        expect(galleryAspectRatio('store', SIZE_CLASS.COMPACT)).toBe(16 / 9);
+        expect(galleryAspectRatio('store', SIZE_CLASS.MEDIUM)).toBe(2);
+        expect(galleryAspectRatio('store', SIZE_CLASS.EXTRA_LARGE)).toBe(2);
+        expect(galleryAspectRatio('product', SIZE_CLASS.LARGE)).toBe(4 / 3);
+        expect(galleryAspectRatio('vehicle', SIZE_CLASS.EXPANDED)).toBe(16 / 9);
+        expect(query(imageKitGalleryImage('vendors/v/photos/s.png', 100, 'store', 2))).toBe(
+            'ar-2-1,fo-auto,q-80,f-jpg:w-256,c-at_max'
+        );
+    });
+
+    // A card's cover is fetched in its own frame's shape, so the cover does not cut the photo again.
+    it("cuts a store's card cover to the cover's shape, Card.Cover's 16:9 by default", () => {
+        expect(query(imageKitCard('vendors/v/photos/s.png', 100))).toBe('ar-16-9,fo-auto,q-80,f-jpg:w-256,c-at_max');
+        expect(query(imageKitCard('vendors/v/photos/s.png', 100, 2))).toBe('ar-2-1,fo-auto,q-80,f-jpg:w-256,c-at_max');
+        expect(query(imageKitCardLqip('vendors/v/photos/s.png', 100, 2))).toBe(
+            'ar-2-1,fo-auto,q-80,f-jpg:q-10,bl-90:w-256,c-at_max'
+        );
+    });
+
+    it('refuses a shape ImageKit is not given, rather than cut the photo to another', () => {
+        expect(() => imageKitGalleryImage('vendors/v/photos/s.png', 100, 'store', 3)).toThrow(/aspect ratio for 3/);
     });
 
     it('frames a person around the face, a store photo around its subject and a logo whole', () => {
