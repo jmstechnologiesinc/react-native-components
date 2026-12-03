@@ -2,10 +2,11 @@ import React from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
+import { appTheme } from '../../Theme/appTheme';
 import Body from '../Body';
-import { useAvailableWidth } from '../LayoutContext';
+import { LayoutContext, NO_LAYOUT, useAvailableWidth } from '../LayoutContext';
 import { paneMetrics, SIZE_CLASS, tokenScale } from '../metrics';
 import Pane from '../Pane';
 import { fitsWeights, fitsWidth, paneSplit } from '../paneArrangement';
@@ -16,7 +17,7 @@ import Panes, { usePaneSplit } from '../Panes';
 // a few cases run on the scaled theme too.
 
 const IDENTITY = {
-    ...MD3LightTheme,
+    ...appTheme,
     roundness: 4,
     spacing: Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`x${index + 1}`, 4 * (index + 1)])),
 };
@@ -108,6 +109,19 @@ describe('the pane rule (identity theme)', () => {
         expect(paneSplit(100, [{}], expanded, true)).toEqual({ sideBySide: false, widths: [100] });
     });
 
+    it('fitsWidth weighs the panes the layout fixes: a fixed detail leaves the list as the flexible one', () => {
+        const listDetail = { panes: ['list', 'detail'], single: false };
+        // The flexible pane exactly as wide as the fixed one: the boundary of both readings.
+        const boundary = 2 * expanded.margin + expanded.spacer + 2 * expanded.fixedPane;
+        [boundary - 1, boundary, boundary + 1].forEach((width) =>
+            expect(fitsWidth(listDetail, width, expanded, new Set(['detail']))).toBe(
+                fitsWidth(listDetail, width, expanded)
+            )
+        );
+        expect(fitsWidth(listDetail, boundary - 1, expanded, new Set(['detail']))).toBe(false);
+        expect(fitsWidth(listDetail, boundary, expanded, new Set(['detail']))).toBe(true);
+    });
+
     it('is the same rule as fitsWidth for equal panes (fitsWidth subtracts the margins itself)', () => {
         const twoFlexible = { panes: ['detail', 'primary'], single: false };
         [767, 768, 769, 900].forEach((width) =>
@@ -161,42 +175,22 @@ describe('Body (identity theme)', () => {
         expect(styleOf(tree, 'body')).toMatchObject({ paddingTop: 48, gap: 64, paddingHorizontal: 24 });
     });
 
-    it('takes its measurement for the window it was measured in, and drops it when the window changes', () => {
-        setWindow(1024);
-        const tree = render(page({ width: 'contained' }));
-        const measure = (width) =>
-            act(() => hostOf(tree, 'body').props.onLayout({ nativeEvent: { layout: { width, height: 10 } } }));
-
-        // A host inset (a safe area) or a scrollbar the window's width leaves out.
-        measure(1009);
-        expect(widthOf(tree, 'probe')).toBe(961);
-
-        // A resized window: the old measurement no longer stands, the new window's width does.
-        setWindow(1300);
-        expect(widthOf(tree, 'probe')).toBe(1252);
-
-        measure(1300);
-        expect(widthOf(tree, 'probe')).toBe(1252);
+    it('takes the room its parents give it (a pane, beside a rail), never a measurement of itself', () => {
+        setWindow(1440);
+        const tree = render(
+            <LayoutContext.Provider value={{ ...NO_LAYOUT, width: 1139 }}>{page({})}</LayoutContext.Provider>
+        );
+        expect(widthOf(tree, 'probe')).toBe(1139 - 2 * 24);
+        // Nothing to measure: a screen hidden under another (measured 0 on the web) keeps its width.
+        expect(hostOf(tree, 'body').props.onLayout).toBeUndefined();
     });
 
-    it('does not re-render its subtree for a measurement equal to the one it has', () => {
+    it('follows a resized window in the same render', () => {
         setWindow(1024);
-        let renders = 0;
-        const Counter = () => {
-            renders += 1;
-            return null;
-        };
-        const tree = render(
-            <Body testID="body">
-                <Counter />
-            </Body>
-        );
-        const measure = () =>
-            act(() => hostOf(tree, 'body').props.onLayout({ nativeEvent: { layout: { width: 1010, height: 10 } } }));
-        measure();
-        const afterFirst = renders;
-        measure();
-        expect(renders).toBe(afterFirst);
+        const tree = render(page({ width: 'contained' }));
+        expect(widthOf(tree, 'probe')).toBe(976);
+        setWindow(1300);
+        expect(widthOf(tree, 'probe')).toBe(1252);
     });
 
     it("nested: adds no margins and takes its parent's width, never the window's, capped at its own maximum", () => {
@@ -345,12 +339,12 @@ describe('Panes (identity theme)', () => {
 
 describe('Pane', () => {
     it('without the new props: the same styles as before (flex 1, clipped surface, large shape)', () => {
-        const tree = render(<Pane testID="pane" />, MD3LightTheme);
+        const tree = render(<Pane testID="pane" />, appTheme);
         expect(styleOf(tree, 'pane')).toEqual({
             flex: 1,
             overflow: 'hidden',
-            backgroundColor: MD3LightTheme.colors.surface,
-            borderRadius: paneMetrics(MD3LightTheme).paneRadius,
+            backgroundColor: appTheme.colors.surface,
+            borderRadius: paneMetrics(appTheme).paneRadius,
         });
     });
 
@@ -377,7 +371,7 @@ describe('Pane', () => {
 });
 
 describe('on the scaled theme (Paper scales its tokens under jest)', () => {
-    const scale = tokenScale(MD3LightTheme);
+    const scale = tokenScale(appTheme);
 
     it('caps a contained body at 1440 dp in tokens, its margin a token', () => {
         setWindow(4000);
@@ -385,15 +379,15 @@ describe('on the scaled theme (Paper scales its tokens under jest)', () => {
             <Body testID="body" width="contained">
                 <Probe testID="probe" />
             </Body>,
-            MD3LightTheme
+            appTheme
         );
-        const { margin } = paneMetrics(MD3LightTheme, SIZE_CLASS.EXTRA_LARGE);
+        const { margin } = paneMetrics(appTheme, SIZE_CLASS.EXTRA_LARGE);
         expect(styleOf(tree, 'body').maxWidth).toBeCloseTo(1440 * scale);
         expect(widthOf(tree, 'probe')).toBeCloseTo(1440 * scale - 2 * margin);
     });
 
     it('decides the hero by the scaled fixed pane: 40 % of the room after the spacer', () => {
-        const metrics = paneMetrics(MD3LightTheme, SIZE_CLASS.EXPANDED);
+        const metrics = paneMetrics(appTheme, SIZE_CLASS.EXPANDED);
         const threshold = metrics.fixedPane / 0.4 + metrics.spacer;
         expect(fitsWeights(threshold - 1, HERO, metrics)).toBe(false);
         expect(fitsWeights(threshold + 1, HERO, metrics)).toBe(true);

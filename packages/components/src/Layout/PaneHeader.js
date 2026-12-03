@@ -1,11 +1,12 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Appbar, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Appbar, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
-import { SUPPORTING_MODE } from './metrics';
+import { usePaneSurfaceColor } from './Pane';
 import { usePaneContext } from './PaneContext';
 
 /**
@@ -20,9 +21,10 @@ import { usePaneContext } from './PaneContext';
 /**
  * The top app bar of a pane, on Paper `Appbar` (not `Appbar.Header`: a pane has no status-bar inset).
  * From the enclosing PaneLayout it adds by itself the back arrow (single-pane windows, detail pane), the
- * button that opens a collapsed supporting pane (detail pane of L3, primary pane of L2B) and the close
- * button of a pane shown in a sheet. MD3 small app bar; the fork's `Appbar.Content` drops `subtitle` under
- * MD3, so the subtitle is drawn under the title here.
+ * button that opens L3's collapsed supporting pane (detail pane) and the close button of a pane shown in that
+ * modal side sheet; L2B's supporting pane is always on screen (beside, below, or in a standard bottom sheet its
+ * handle expands), so it needs neither. In a sheet the bar takes the sheet's container color. MD3 small app bar;
+ * Paper's `Appbar.Content` drops `subtitle` under MD3, so the subtitle is drawn under the title here.
  *
  * @param {{title: string, subtitle?: string, onBack?: () => void, actions?: PaneAction[],
  *     trailing?: React.ReactNode, backLabel?: string, showSupportingLabel?: string, closeLabel?: string,
@@ -40,12 +42,14 @@ const PaneHeader = ({
     closeLabel,
     testID = 'pane-header',
 }) => {
-    const { colors, spacing } = useTheme();
+    const { colors, spacing } = useAppTheme();
     const pane = usePaneContext();
+    // The bar is flat on its pane (MD3 small app bar, Level0), so it takes the pane's own surface.
+    const paneSurfaceColor = usePaneSurfaceColor();
     const back = onBack ?? pane.onBack;
 
     return (
-        <Appbar testID={testID} style={{ backgroundColor: pane.inSheet ? colors.elevation.level1 : colors.surface }}>
+        <Appbar testID={testID} style={pane.inSheet ? styles.inSheet : { backgroundColor: paneSurfaceColor }}>
             {back ? (
                 <Appbar.BackAction
                     accessibilityLabel={backLabel ?? localized('global.back')}
@@ -78,7 +82,7 @@ const PaneHeader = ({
             {trailing}
             {pane.onShowSupporting ? (
                 <Appbar.Action
-                    icon={pane.supportingMode === SUPPORTING_MODE.BOTTOM_SHEET ? 'dock-bottom' : 'dock-right'}
+                    icon="dock-right"
                     accessibilityLabel={showSupportingLabel ?? localized('global.showSidePanel')}
                     onPress={pane.onShowSupporting}
                     testID={`${testID}-show-supporting`}
@@ -104,6 +108,10 @@ const styles = StyleSheet.create({
     },
     content: {
         flex: 0,
+    },
+    // In a sheet the bar stands on the sheet's own surface.
+    inSheet: {
+        backgroundColor: 'transparent',
     },
 });
 

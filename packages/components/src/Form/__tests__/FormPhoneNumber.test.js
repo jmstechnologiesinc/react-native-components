@@ -12,15 +12,16 @@ jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
+import { appTheme } from '../../Theme/appTheme';
 import FormPhoneNumber from '../FormPhoneNumber';
 
 const phoneInputOf = (props) => {
     let tree;
     act(() => {
         tree = renderer.create(
-            <Provider theme={MD3LightTheme}>
+            <Provider theme={appTheme}>
                 <FormPhoneNumber value="+15555550100" showSubmitButton={false} onChangeText={() => {}} {...props} />
             </Provider>
         );
@@ -50,7 +51,7 @@ describe('Form.PhoneNumber', () => {
         let tree;
         act(() => {
             tree = renderer.create(
-                <Provider theme={MD3LightTheme}>
+                <Provider theme={appTheme}>
                     <FormPhoneNumber value="+15555550100" onChangeText={() => {}} />
                 </Provider>
             );

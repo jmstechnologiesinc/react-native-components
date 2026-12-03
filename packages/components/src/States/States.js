@@ -1,9 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@jmstechnologiesinc/react-native-paper';
-
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 import TNActivityIndicator from '../truly-native/TNActivityIndicator';
 import TNEmptyStateView from '../truly-native/TNEmptyStateView';
 
@@ -18,7 +17,7 @@ import TNEmptyStateView from '../truly-native/TNEmptyStateView';
  *     onAction?: () => void, testID?: string}} props testID default `empty-state`
  */
 export const EmptyState = ({ title, description, actionLabel, actionIcon, onAction, testID = 'empty-state' }) => {
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     return (
         <View style={[styles.fill, { padding: spacing.x6 }]} testID={testID}>
             <TNEmptyStateView
@@ -64,7 +63,7 @@ export const LoadingState = ({ label, testID = 'loading-state' }) => (
  *     `global.retry`; testID default `error-state`
  */
 export const ErrorState = ({ title, description, onRetry, retryLabel, testID = 'error-state' }) => {
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     return (
         <View style={[styles.fill, { padding: spacing.x6 }]} role="alert" testID={testID}>
             <TNEmptyStateView

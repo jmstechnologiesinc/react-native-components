@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, HelperText } from '@jmstechnologiesinc/react-native-paper';
+import { Button, HelperText } from 'react-native-paper';
 
 import { PhoneInput } from '@jmstechnologiesinc/react-native-phone-input';
 

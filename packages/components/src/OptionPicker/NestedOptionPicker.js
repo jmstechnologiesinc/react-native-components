@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { List, Checkbox, RadioButton } from '@jmstechnologiesinc/react-native-paper';
+import { List, Checkbox, RadioButton } from 'react-native-paper';
 import { imageKitListImage } from '../utils';
+import ListPhoto from '../List/ListPhoto';
 
 function NestedOptionPicker({ isDisabled, option, selectedOptions = [], multiple = true, onOptionPress }) {
     const isOptionSelected = (id) => selectedOptions.some((opt) => opt.id === id);
@@ -17,9 +18,7 @@ function NestedOptionPicker({ isDisabled, option, selectedOptions = [], multiple
                 onPress={() => onOptionPress(option)}
                 left={
                     option.photo
-                        ? (props) => (
-                              <List.Image style={props.style} source={{ uri: imageKitListImage(option.photo) }} />
-                          )
+                        ? (props) => <ListPhoto style={props.style} uri={imageKitListImage(option.photo)} />
                         : null
                 }
                 right={() =>
@@ -27,6 +26,7 @@ function NestedOptionPicker({ isDisabled, option, selectedOptions = [], multiple
                         <View style={styles.centered}>
                             <Checkbox.Android
                                 status={isOptionSelected(option.id) ? 'checked' : 'unchecked'}
+                                aria-checked={isOptionSelected(option.id)}
                                 disabled={isDisabled}
                                 onPress={() => onOptionPress(option)}
                             />
@@ -35,6 +35,7 @@ function NestedOptionPicker({ isDisabled, option, selectedOptions = [], multiple
                         <View style={styles.centered}>
                             <RadioButton.Android
                                 status={isOptionSelected(option.id) ? 'checked' : 'unchecked'}
+                                aria-checked={isOptionSelected(option.id)}
                                 disabled={isDisabled}
                                 onPress={() => onOptionPress(option)}
                             />

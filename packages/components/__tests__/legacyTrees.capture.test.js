@@ -23,9 +23,12 @@ import path from 'path';
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
+
+import { appTheme } from '../src/Theme/appTheme';
 
 import { appPathCases } from './__fixtures__/appPathCases';
+import { navigationCases, stripTabSemantics, TAB_CASES } from './__fixtures__/navigationCases';
 import { installSilentNetwork } from './__fixtures__/silentNetwork';
 
 installSilentNetwork();
@@ -49,6 +52,9 @@ const CASES = {
     ...Object.fromEntries(
         Object.keys(appPathCases(() => null)).map((name) => [name, (old) => appPathCases(old)[name]()])
     ),
+    ...Object.fromEntries(
+        Object.keys(navigationCases(() => null)).map((name) => [name, (old) => navigationCases(old)[name]()])
+    ),
 };
 
 jest.useFakeTimers();
@@ -61,9 +67,11 @@ jest.useFakeTimers();
     it.each(Object.keys(CASES))('%s', (name) => {
         let tree;
         act(() => {
-            tree = renderer.create(<Provider theme={MD3LightTheme}>{CASES[name](old)}</Provider>);
+            tree = renderer.create(<Provider theme={appTheme}>{CASES[name](old)}</Provider>);
         });
-        const json = JSON.parse(JSON.stringify(tree.toJSON()));
+        const rendered = JSON.parse(JSON.stringify(tree.toJSON()));
+        // A tab case's tree is kept without the tab semantics, the tree its comparison is made against.
+        const json = TAB_CASES.includes(name) ? stripTabSemantics(rendered) : rendered;
         act(() => {
             tree.unmount();
             jest.runOnlyPendingTimers();

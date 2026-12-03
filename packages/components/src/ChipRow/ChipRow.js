@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { useAppTheme } from '../Theme/appTheme';
 
 /**
  * A wrapping row of chips with MD3's gap between them (8dp, `spacing.x2`, in both directions). The row
@@ -15,7 +15,7 @@ import { useTheme } from '@jmstechnologiesinc/react-native-paper';
  *     testID?: string}} props
  */
 const ChipRow = ({ children, accessibilityLabel, align = 'start', style, testID }) => {
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     const list = Boolean(accessibilityLabel);
     return (
         <View

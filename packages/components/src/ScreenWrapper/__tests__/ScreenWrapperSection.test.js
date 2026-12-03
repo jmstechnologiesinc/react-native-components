@@ -3,15 +3,17 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Dimensions, StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { List, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { List, Provider } from 'react-native-paper';
 
 import Body from '../../Layout/Body';
+import { LayoutContext, NO_LAYOUT, useAvailableWidth } from '../../Layout/LayoutContext';
+import { paneMetrics, sizeClassOf } from '../../Layout/metrics';
 import { setI18nConfig } from '../../Localization/Localization';
 import MutedText from '../../MutedText/MutedText';
-import { containerPaddings } from '../ScreenWrapperContainer';
+import { appTheme } from '../../Theme/appTheme';
 import ScreenWrapperSection from '../ScreenWrapperSection';
 
 // A section's description is MD3's supporting text under its subheader: the theme's muted body text, on the spacing
@@ -24,7 +26,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -45,22 +47,57 @@ describe('ScreenWrapperSection', () => {
         expect(tree.root.findByType(List.Subheader).props.children).toBe('Payouts');
         const description = tree.root.findByType(MutedText);
         expect(description.props.children).toBe('Where your earnings go');
-        expect(description.props.style).toEqual({ paddingBottom: MD3LightTheme.spacing.x3 });
+        expect(description.props.style).toEqual({ paddingBottom: appTheme.spacing.x3 });
     });
 
-    it('keeps its 16 side padding on a screen, and adds none inside a Layout Body (the body owns the margin)', () => {
+    it('pads its sides with the one side inset: the window margin, a pane 16, none inside a Body', () => {
         const section = <ScreenWrapperSection withPaddingHorizontal />;
         // The section's own view: the last View drawn (inside a Body, the body's comes first).
         const sidePadding = (tree) => {
             const style = StyleSheet.flatten(tree.root.findAll((node) => node.type === View).pop().props.style);
             return [style.paddingLeft, style.paddingRight];
         };
-        expect(sidePadding(render(section))).toEqual([containerPaddings.left, containerPaddings.right]);
+        // On a screen, the window's MD3 margin for the test window's class.
+        const { margin, paneInset } = paneMetrics(appTheme, sizeClassOf(Dimensions.get('window').width));
+        expect(sidePadding(render(section))).toEqual([margin, margin]);
+        // In a pane within the window's margins (PaneLayout has the margin): the pane's own 16.
+        const inPane = render(
+            <LayoutContext.Provider value={{ ...NO_LAYOUT, inPane: true }}>{section}</LayoutContext.Provider>
+        );
+        expect(sidePadding(inPane)).toEqual([paneInset, paneInset]);
+        expect(paneInset).toBe(16);
         expect(sidePadding(render(<Body>{section}</Body>))).toEqual([undefined, undefined]);
     });
 
     it('has no supporting text without a description', () => {
         const tree = render(<ScreenWrapperSection title="Payouts" />);
         expect(tree.root.findAllByType(MutedText)).toHaveLength(0);
+    });
+
+    it('gives its content its width less the side padding it adds, and the whole width inside a Body', () => {
+        const widths = {};
+        const Probe = ({ name }) => {
+            widths[name] = useAvailableWidth();
+            return null;
+        };
+        render(
+            <LayoutContext.Provider value={{ ...NO_LAYOUT, width: 800 }}>
+                <ScreenWrapperSection withPaddingHorizontal>
+                    <Probe name="screen" />
+                </ScreenWrapperSection>
+            </LayoutContext.Provider>
+        );
+        const { margin } = paneMetrics(appTheme, sizeClassOf(Dimensions.get('window').width));
+        expect(widths.screen).toBe(800 - 2 * margin);
+
+        render(
+            <Body>
+                <Probe name="body" />
+                <ScreenWrapperSection withPaddingHorizontal>
+                    <Probe name="sectionInBody" />
+                </ScreenWrapperSection>
+            </Body>
+        );
+        expect(widths.sectionInBody).toBe(widths.body);
     });
 });

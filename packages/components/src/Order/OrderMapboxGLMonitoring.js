@@ -7,8 +7,7 @@ import { pubnubEtaChannelName } from '@jmstechnologiesinc/commons';
 import { Centrifuge } from 'centrifuge';
 import MapboxGLWrapper from '../MapboxGLWrapper';
 import { localized } from '../Localization/Localization';
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
+import { appTheme } from '../Theme/appTheme';
 
 import { useSmoothDriverLocation } from './useSmoothDriverLocation';
 
@@ -164,7 +163,7 @@ const OrderMapboxGLMonitoring = ({ orderId, destination, getToken, getSubscripti
     // near-instant when the server allows history reads.
     return (
         <MapboxGLWrapper
-            style={{ height: moderateScale(300) }}
+            style={{ height: 300 }}
             // The route monitor's overview->follow phases are event-driven; the
             // MapView lives here, so its lifecycle feeds the monitor through
             // its handle (events through the handle, state flows down).
@@ -184,7 +183,7 @@ const OrderMapboxGLMonitoring = ({ orderId, destination, getToken, getSubscripti
             {/* A pan hands the camera to the user and blocks auto-follow;
                 this recentre is the deliberate way back to tracking. */}
             <MapboxGLWrapper.ResetToInitialPositionIcon
-                altitude={MD3LightTheme.spacing.x2}
+                altitude={appTheme.spacing.x2}
                 onPress={() => routeMonitoringRef.current?.resetCamera()}
             />
         </MapboxGLWrapper>

@@ -1,7 +1,8 @@
 import React from 'react';
 
-import { Surface, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Surface } from 'react-native-paper';
 
+import { useAppTheme } from '../Theme/appTheme';
 import { SURFACE_TONES, surfaceToneColor } from '../tones';
 import LandingPage from './LandingPage';
 
@@ -15,7 +16,7 @@ import LandingPage from './LandingPage';
  * @param {{tone?: string, top?: 'section' | 'hero', children: React.ReactNode, testID?: string}} props
  */
 const LandingBand = ({ tone = SURFACE_TONES.surface, top, children, testID }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     return (
         <Surface elevation={0} style={{ backgroundColor: surfaceToneColor(theme, tone) }} testID={testID}>
             <LandingPage top={top}>{children}</LandingPage>

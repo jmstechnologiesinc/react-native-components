@@ -1,43 +1,32 @@
-import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import ImageBlurLoading from '@jmstechnologiesinc/react-native-image-blur-loading';
+import React from 'react';
+import ImageKitPlaceholderImage from '../ImageKitPlaceholderImage/ImageKitPlaceholderImage';
+import { IMAGE_SIZE } from '../utils';
 
-import { GALLERY_ASPECT_RATIO, imageKitGalleryImage, imageKitGalleryImageLqip } from '../utils';
-
-/**
- * A gallery's main photo in a frame of its kind's shape (GALLERY_ASPECT_RATIO): the frame holds its place before the
- * photo arrives, and the photo is fetched at the frame's measured width with ImageKit's placeholder behind it. A photo
- * just picked (`{ uri }`, not uploaded yet) shows as it is, fitted the way its kind will be once uploaded.
- *
- * @param {{photo: string|object, kind?: 'product'|'store'|'vehicle'}} props
- */
-const PhotoGalleryMainImage = ({ photo, kind = 'product' }) => {
-    const [width, setWidth] = useState(0);
-    const isPicked = Boolean(photo?.uri);
-    const uri = isPicked ? photo.uri : imageKitGalleryImage(photo, width, kind);
-    const lqipUri = isPicked ? undefined : imageKitGalleryImageLqip(photo, width, kind);
-
-    return (
-        <View
-            style={[styles.frame, { aspectRatio: GALLERY_ASPECT_RATIO[kind] }]}
-            onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-            testID="photo-gallery-main-image"
-        >
-            {uri ? (
-                <ImageBlurLoading
-                    thumbnailSource={{ uri: lqipUri }}
-                    source={{ uri }}
-                    resizeMode={isPicked && kind === 'product' && photo.kind !== 'food' ? 'contain' : 'cover'}
-                    style={StyleSheet.absoluteFill}
-                />
-            ) : null}
-        </View>
-    );
-};
+// `style`: a framed gallery's own size for the photo (PhotoGalleryFrame), over the band's height. `resizeMode` how a
+// photo not cut by ImageKit (one just picked) fills it. `accessibilityLabel` names the photo, once for its placeholder
+// and the photo over it; without it, it is decorative. `lqipUri` is ImageKit's loading placeholder, behind the photo
+// until it loads (ImageKitPlaceholderImage).
+const PhotoGalleryMainImage = ({ uri, lqipUri, resizeMode = 'cover', style, accessibilityLabel }) => (
+    <View
+        style={[styles.mainImage, style]}
+        accessible={Boolean(accessibilityLabel)}
+        accessibilityRole={accessibilityLabel ? 'image' : undefined}
+        accessibilityLabel={accessibilityLabel}
+    >
+        <ImageKitPlaceholderImage
+            uri={uri}
+            placeholderUri={lqipUri}
+            loading="eager"
+            style={[styles.mainImage, style]}
+            imageStyle={{ resizeMode }}
+        />
+    </View>
+);
 
 const styles = StyleSheet.create({
-    frame: {
-        width: '100%',
+    mainImage: {
+        height: IMAGE_SIZE.galleryMain,
     },
 });
 

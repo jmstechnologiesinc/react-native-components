@@ -36,7 +36,6 @@ module.exports = {
     '../packages/components/src/SwipeToDelete/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/Tabs/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/Timeline/*.stories.?(ts|tsx|js|jsx)',
-    '../packages/components/src/TouchableRippleWrapper/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/VendorList/*.stories.?(ts|tsx|js|jsx)',
     // The generic UI of a web host (the console's, moved here in 0.4.0-dev).
     '../packages/components/src/Layout/*.stories.?(ts|tsx|js|jsx)',
@@ -57,6 +56,8 @@ module.exports = {
     '../packages/components/src/Landing/*.stories.?(ts|tsx|js|jsx)',
     // Only the display avatar: the picker's own stories need native modules.
     '../packages/components/src/ImagePicker/AvatarDisplay.stories.?(ts|tsx|js|jsx)',
+    // The color schemes compared for the owner's decision (2026-12-02).
+    '../packages/components/src/Theme/*.stories.?(ts|tsx|js|jsx)',
   ],
 
   addons: [

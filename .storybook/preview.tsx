@@ -1,5 +1,7 @@
 import type {Preview} from '@storybook/react';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
+import {PaperProvider} from 'react-native-paper';
+import {appTheme} from '../packages/components/src/Theme/appTheme';
 import {
   IMAGEKIT_URL,
   LEGAL_ENTITY_NAME,
@@ -13,6 +15,7 @@ import './preview.css';
 // On the web the library reads its configuration from `Config.web.js`, which
 // the host fills at runtime (C-35). This harness is that host: it hands over
 // the values `Config.js` used to read from `react-native-dotenv` itself.
+// Like every host, it also gives Paper the product's theme (`appTheme`).
 configureComponents({
   IMAGEKIT_URL,
   LEGAL_ENTITY_NAME,
@@ -36,7 +39,9 @@ const preview: Preview = {
 export const decorators = [
   Story => (
     <SafeAreaProvider>
-      <Story />
+      <PaperProvider theme={appTheme}>
+        <Story />
+      </PaperProvider>
     </SafeAreaProvider>
   ),
 ];

@@ -1,19 +1,11 @@
 import React, { useId, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import {
-    Button,
-    Dialog,
-    HelperText,
-    Portal,
-    RadioButton,
-    Text,
-    TextInput,
-    useTheme,
-} from '@jmstechnologiesinc/react-native-paper';
+import { Button, Dialog, HelperText, Portal, RadioButton, Text, TextInput } from 'react-native-paper';
 
 import { isWeb } from '../accessibility';
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 import { useModalFocus } from '../useModalFocus';
 
 export const CONFIRM_TONES = Object.freeze({ primary: 'primary', danger: 'danger' });
@@ -64,7 +56,7 @@ const DecisionDialog = ({
     children,
     testID,
 }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const isWide = windowWidth > MAX_DIALOG_WIDTH + 2 * theme.spacing.x12;
     // On the web nothing above the frame bounds its height: without this a long dialog is cut by the window, and its

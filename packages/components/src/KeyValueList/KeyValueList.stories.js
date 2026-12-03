@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Chip } from '@jmstechnologiesinc/react-native-paper';
+import { Chip } from 'react-native-paper';
 
 import KeyValueList from './KeyValueList';
 

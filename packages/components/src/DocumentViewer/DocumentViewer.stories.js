@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
-import { Text } from '@jmstechnologiesinc/react-native-paper';
+import { Text } from 'react-native-paper';
 
 import DocumentViewer from './DocumentViewer';
 

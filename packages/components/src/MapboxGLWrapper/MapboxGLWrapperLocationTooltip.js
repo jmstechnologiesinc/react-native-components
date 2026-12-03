@@ -3,7 +3,9 @@ import React from 'react';
 import MapboxGL from '@rnmapbox/maps';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
-import { MD3LightTheme, Text, TouchableRipple } from '@jmstechnologiesinc/react-native-paper';
+import { Text, TouchableRipple } from 'react-native-paper';
+
+import { appTheme } from '../Theme/appTheme';
 
 const MapboxGLWrapperLocationTooltip = ({
     latitude,
@@ -27,7 +29,7 @@ const MapboxGLWrapperLocationTooltip = ({
 
 const styles = StyleSheet.create({
     markerContainer: {
-        backgroundColor: MD3LightTheme.colors.background,
+        backgroundColor: appTheme.colors.background,
         paddingHorizontal: 10,
         paddingVertical: 4,
         flexDirection: 'row',

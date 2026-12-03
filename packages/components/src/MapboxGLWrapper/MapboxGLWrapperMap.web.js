@@ -25,9 +25,10 @@ import Map, { GeolocateControl, Layer, Marker, Source, useMap } from 'react-map-
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { MD3LightTheme, Text, TouchableRipple } from '@jmstechnologiesinc/react-native-paper';
+import { Text, TouchableRipple } from 'react-native-paper';
 
 import { Config } from '../Config';
+import { appTheme } from '../Theme/appTheme';
 import MapboxGLWrapperContainer from './MapboxGLWrapperContainer';
 import carIcon from './assets/car.png';
 
@@ -194,7 +195,7 @@ export const MapboxGLWrapperLocationTooltip = ({ latitude, longitude, title, onP
 export const MapboxGLWrapperPointAnnotationMaterialIcon = ({ coordinate, iconName = 'map-marker', iconSize = 32 }) =>
     coordinate && isCoordinate(coordinate[0], coordinate[1]) ? (
         <Marker longitude={coordinate[0]} latitude={coordinate[1]} anchor="bottom">
-            <MaterialCommunityIcons name={iconName} size={iconSize} color={MD3LightTheme.colors.primary} />
+            <MaterialCommunityIcons name={iconName} size={iconSize} color={appTheme.colors.primary} />
         </Marker>
     ) : null;
 
@@ -271,7 +272,7 @@ export const MapboxGLWrapperDriverRouteMonitoring = forwardRef(
                             id="remaining-route-line"
                             type="line"
                             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-                            paint={{ 'line-color': MD3LightTheme.colors.primary, 'line-width': 5 }}
+                            paint={{ 'line-color': appTheme.colors.primary, 'line-width': 5 }}
                         />
                     </Source>
                 ) : null}
@@ -301,7 +302,7 @@ const styles = StyleSheet.create({
         height: CAR_SIZE,
     },
     tooltip: {
-        backgroundColor: MD3LightTheme.colors.background,
+        backgroundColor: appTheme.colors.background,
         paddingHorizontal: 10,
         paddingVertical: 4,
         flexDirection: 'row',

@@ -1,19 +1,22 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { List, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { List, Text } from 'react-native-paper';
 
 import { useListInsets, withLeadingInset } from '../List/listInsets';
+import { listItemSizeStyle } from '../List/listItemSize';
+import { useAppTheme } from '../Theme/appTheme';
 import { iconSlot, nodeSlot } from './listSlots';
+import { selectedRowProps } from './selectedRow';
 
 /**
  * One row of a list: always a Paper `List.Item`, inside a `listitem` (use it inside a `View role="list"`
  * with an accessible name).
  *
  * - `onPress` makes it a `button` named `accessibilityLabel ?? title`. Without it the row is Paper's
- *   non-pressable item (on the web the fork renders its disabled press wrapper `aria-disabled`: see
- *   PROJECT.md, Paper fork web a11y items).
- * - `selected` paints `secondaryContainer` and announces `aria-current`.
+ *   non-pressable item (on the web Paper renders its disabled press wrapper `aria-disabled`).
+ * - `selected` paints `secondaryContainer`, its content `onSecondaryContainer`, and announces `aria-current`
+ *   (selectedRowProps).
  * - `details` render under the description, inside the row (chips, say); `children` under the row,
  *   inside the same list item.
  * - `inset` (default true) adds the pane's horizontal padding; false aligns the row with a card's content.
@@ -41,16 +44,18 @@ const ListRow = ({
     testID,
     children,
 }) => {
-    const { colors, roundness, spacing } = useTheme();
+    const { colors, roundness, spacing } = useAppTheme();
     const insets = useListInsets();
     const pressable = Boolean(onPress);
+    const selectedProps = selectedRowProps(selected, colors);
     const detailed = details ? (
         <View>
             {description ? (
                 <Text
                     variant="bodyMedium"
                     numberOfLines={descriptionNumberOfLines}
-                    style={{ color: colors.onSurfaceVariant }}
+                    // Its supporting text, as the item's own: `onSecondaryContainer` when selected (selectedRow.js).
+                    style={{ color: selected ? colors.onSecondaryContainer : colors.onSurfaceVariant }}
                 >
                     {description}
                 </Text>
@@ -68,15 +73,18 @@ const ListRow = ({
                 descriptionNumberOfLines={descriptionNumberOfLines}
                 onPress={onPress}
                 role={pressable ? 'button' : undefined}
-                aria-current={selected ? 'true' : undefined}
+                aria-current={selectedProps['aria-current']}
+                theme={selectedProps.theme}
                 aria-label={pressable || accessibilityLabel ? accessibilityLabel ?? title : undefined}
                 testID={testID}
                 style={[
+                    // MD3's container (56 or 72 at least, 8 above and below, listItemSize.js).
+                    listItemSizeStyle(Boolean(description || details)),
                     inset ? { paddingLeft: spacing.x2, paddingRight: spacing.x4 } : styles.flush,
                     // Inside a Layout Body the body owns the side insets (listInsets.js).
                     insets.item,
                     rounded && { marginHorizontal: spacing.x3, borderRadius: roundness * 4 },
-                    selected && { backgroundColor: colors.secondaryContainer },
+                    selectedProps.style,
                 ]}
                 left={icon ? withLeadingInset(iconSlot(icon, iconColor), insets.leading) : undefined}
                 right={trailing ? nodeSlot(<View style={styles.trailing}>{trailing}</View>) : undefined}

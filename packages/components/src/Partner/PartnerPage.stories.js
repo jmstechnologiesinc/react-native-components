@@ -3,16 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 import { EN, ES, STAFF_INTENT } from '@jmstechnologiesinc/partner';
-import {
-    Appbar,
-    Avatar,
-    Button,
-    Card,
-    Divider,
-    IconButton,
-    List,
-    Provider,
-} from '@jmstechnologiesinc/react-native-paper';
+import { Appbar, Avatar, Button, Card, Divider, IconButton, List, Provider } from 'react-native-paper';
 
 import ChipRow from '../ChipRow/ChipRow';
 import { LAYOUT, Pane, PaneFooter, PaneLayout } from '../Layout';

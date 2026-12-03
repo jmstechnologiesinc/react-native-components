@@ -8,6 +8,7 @@ import {
 } from '@jmstechnologiesinc/order-narration';
 
 import { localized } from '../Localization/Localization';
+import { formatMoney, formatTime, isMoney } from '../Localization/format';
 
 // ADR-0017 §5.4 and §7 rebanada 2 — THE ONE PLACE KEYS BECOME TEXT.
 //
@@ -62,6 +63,25 @@ const actionFrom = (action) => ({
     confirm: action.confirm,
 });
 
+// The narration's parameters are values, never text: its money (`total`, `charged`, `refund`, `vendorNet`,
+// `driverPay`) is the order's dinero snapshot and its instants (`readyAt`) ISO strings. Handed to `localized` as they
+// are, i18n-js wrote «[object Object]» and the raw ISO into the sentence. They become text here, the way the
+// notification platform renders the same sentences (bridge/render.js `formatParam`): money in the app's currency
+// format, an instant as its clock time. `pickupEta` is a countdown, not a clock time, and is left as it is.
+const COUNTDOWN_PARAMS = new Set(['pickupEta']);
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+const formatParam = (name, value) => {
+    if (isMoney(value)) return formatMoney(value);
+    if (!COUNTDOWN_PARAMS.has(name) && typeof value === 'string' && ISO_INSTANT.test(value)) {
+        return formatTime(value) ?? value;
+    }
+    return value;
+};
+
+const formatParams = (params) =>
+    Object.fromEntries(Object.entries(params ?? {}).map(([name, value]) => [name, formatParam(name, value)]));
+
 /* A NarrativeDescriptor -> the localized view model the components paint.
  * Exported on its own so a caller that already holds a descriptor (a story, a
  * test, a screen that called `describeOrder` itself) does not have to rebuild
@@ -86,10 +106,11 @@ export const fromDescriptor = (descriptor, status) => {
         };
     }
 
+    const params = formatParams(descriptor.params);
     return {
         stage: descriptor.stage,
-        headline: localized(descriptor.headlineKey, descriptor.params),
-        detail: descriptor.detailKey ? localized(descriptor.detailKey, descriptor.params) : null,
+        headline: localized(descriptor.headlineKey, params),
+        detail: descriptor.detailKey ? localized(descriptor.detailKey, params) : null,
         severity: descriptor.severity,
         statusLabel: statusLabel(descriptor.stage),
         chips: descriptor.chips.map(chipFrom),

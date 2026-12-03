@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { IconButton, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { IconButton, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 /**
  * The title row of an MD3 side or bottom sheet: a headline and, with `onClose`, the close button.
@@ -12,7 +13,7 @@ import { localized } from '../Localization/Localization';
  *     defaults to `global.close`
  */
 const SheetHeader = ({ title, onClose, closeLabel, testID }) => {
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     return (
         <View
             style={[styles.row, { paddingLeft: spacing.x6, paddingRight: spacing.x2, paddingVertical: spacing.x2 }]}

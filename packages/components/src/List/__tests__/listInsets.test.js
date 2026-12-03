@@ -6,11 +6,13 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { List, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { List, Provider } from 'react-native-paper';
 
 import IconList from '../../Landing/IconList';
 import Body from '../../Layout/Body';
+import ListDivider from '../../ListRow/ListDivider';
 import ListRow from '../../ListRow/ListRow';
+import { appTheme } from '../../Theme/appTheme';
 import ListItem from '../ListItem';
 
 // One rule for the system (owner, 2026-11-30): inside a Layout Body the body owns the side insets, so a list item there
@@ -24,7 +26,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -80,5 +82,42 @@ describe('list insets', () => {
         expect(flat(itemOf(tree).props.style)).toMatchObject({ paddingLeft: 0, paddingRight: 0 });
         const leading = tree.root.findAllByType(List.Icon)[0];
         expect(flat(leading.props.style).marginLeft).toBe(0);
+    });
+});
+
+// MD3 list specs (Baseline measurements): a divider between rows is inset 16 dp before and 24 dp after, which Paper's
+// `horizontalInset` (16/16) cannot draw; it stays Paper's Divider, in `outlineVariant`.
+describe('ListDivider', () => {
+    const dividerOf = (tree) =>
+        flat(tree.root.findAll((node) => node.type === 'View' && node.props.testID === 'divider')[0].props.style);
+
+    it('outside a Body: MD3 list insets, in outline variant', () => {
+        const style = dividerOf(render(<ListDivider testID="divider" />));
+        expect(style).toMatchObject({
+            marginLeft: 16,
+            marginRight: 24,
+            backgroundColor: appTheme.colors.outlineVariant,
+        });
+    });
+
+    it('inside a Body: none, the body owns the side insets', () => {
+        const style = dividerOf(
+            render(
+                <Body>
+                    <ListDivider testID="divider" />
+                </Body>
+            )
+        );
+        expect([style.marginLeft, style.marginRight]).toEqual([undefined, undefined]);
+    });
+
+    it('`inset={false}`: flush, as a ListRow drawn flush', () => {
+        const style = dividerOf(render(<ListDivider inset={false} testID="divider" />));
+        expect([style.marginLeft, style.marginRight]).toEqual([undefined, undefined]);
+    });
+
+    it('ignores the props a list hands its separators', () => {
+        const style = dividerOf(render(<ListDivider testID="divider" highlighted leadingItem={{ id: 1 }} />));
+        expect(style).toMatchObject({ marginLeft: 16, marginRight: 24 });
     });
 });

@@ -1,15 +1,16 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
-import { Chip, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Chip } from 'react-native-paper';
 
+import { useAppTheme } from '../Theme/appTheme';
 import { STATUS_TONES, TONE_ICONS, toneColors } from '../tones';
 import { statusLabel, statusTone } from './viewModel';
 
 // A chip that SHOWS a status: it is not pressable, so it is announced as text,
 // not as a button (Paper's default role for a chip).
 const ToneChip = ({ tone, icon, label, compact, testID }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const colors = toneColors(theme, tone);
 
     return (

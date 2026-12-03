@@ -12,9 +12,10 @@ import {
     REVIEW_TASK_STATUS,
     VERIFICATION_STATUS,
 } from '@jmstechnologiesinc/partner';
-import { MD3LightTheme, Text } from '@jmstechnologiesinc/react-native-paper';
+import { Text } from 'react-native-paper';
 
 import { registerFlatCatalog } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
 import StatusChip, { LabelChip, SlaChip } from './StatusChip';
 import { STATUS_KIND_GROUP } from './viewModel';
 
@@ -29,8 +30,8 @@ export default {
 const row = {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: MD3LightTheme.spacing.x2,
-    padding: MD3LightTheme.spacing.x4,
+    gap: appTheme.spacing.x2,
+    padding: appTheme.spacing.x4,
 };
 
 export const Tones = () => (
@@ -66,7 +67,7 @@ export const EveryKind = () => (
     <View>
         {Object.entries(STATUS_KIND_GROUP).map(([kind, group]) => (
             <View key={kind}>
-                <Text variant="labelLarge" style={{ paddingHorizontal: MD3LightTheme.spacing.x4 }}>
+                <Text variant="labelLarge" style={{ paddingHorizontal: appTheme.spacing.x4 }}>
                     {kind}
                 </Text>
                 <View style={row}>

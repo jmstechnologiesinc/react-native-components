@@ -2,7 +2,8 @@ import React from 'react';
 
 import { View } from 'react-native';
 
-import { Button, FAB, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Button, FAB } from 'react-native-paper';
+import { appTheme } from '../Theme/appTheme';
 import { itemSeparator } from '../utils';
 
 const isPrimaryButton = (buttonLength, index) => index === buttonLength - 1;
@@ -31,7 +32,7 @@ const ActionGroupButtons = ({
                         style={[
                             {
                                 ...(isStretched ? { flex: 1 } : null),
-                                marginRight: itemSeparator(index, buttons.length) ? MD3LightTheme.spacing.x2 : 0,
+                                marginRight: itemSeparator(index, buttons.length) ? appTheme.spacing.x2 : 0,
                             },
                             button.contentStyle,
                         ]}

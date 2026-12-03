@@ -2,10 +2,11 @@ import React from 'react';
 
 import { View } from 'react-native';
 
-import { Divider, List } from '@jmstechnologiesinc/react-native-paper';
+import { List } from 'react-native-paper';
 import { plurulize } from '@jmstechnologiesinc/commons';
 
 import CartListProductItem from '../CartList/CartListProductItem';
+import ListDivider from '../ListRow/ListDivider';
 import { itemSeparator, localized } from '..';
 
 const OrderProductList = ({ products = [], quantity }) => (
@@ -13,7 +14,7 @@ const OrderProductList = ({ products = [], quantity }) => (
         {products.map((item, index) => (
             <View key={`product-item-${item.id}`}>
                 <CartListProductItem data={item} interpunctAttributeGroup={false} />
-                {itemSeparator(index, products.length) ? <Divider horizontalInset /> : null}
+                {itemSeparator(index, products.length) ? <ListDivider /> : null}
             </View>
         ))}
     </List.Section>

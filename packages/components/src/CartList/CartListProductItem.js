@@ -1,12 +1,11 @@
 import React from 'react';
 
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
 import { interpunct } from '@jmstechnologiesinc/commons';
 import * as JMSList from '../List/List';
-import { MD3Colors } from '@jmstechnologiesinc/react-native-paper';
+import { appTheme } from '../Theme/appTheme';
+import { MD3Colors } from 'react-native-paper';
 const { dinero, toDecimal } = require('dinero.js');
 import I18n from 'i18n-js';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
 
 const recursiveAttributeGroup = ({ parentId, attributeGroup }) => {
     const results = [];
@@ -94,7 +93,7 @@ const CartListProductItem = ({
                                   ? () => (
                                         <JMSList.MetaBadged
                                             title={item.quantity}
-                                            quantityStyle={{ backgroundColor: MD3LightTheme.colors.onSurfaceVariant }}
+                                            quantityStyle={{ backgroundColor: appTheme.colors.onSurfaceVariant }}
                                         />
                                     )
                                   : null
@@ -102,11 +101,12 @@ const CartListProductItem = ({
                           right={() => (
                               <JMSList.MetaBadged
                                   title={I18n.l('currency', toDecimal(dinero(item.price)))}
-                                  titleStyle={{ color: MD3LightTheme.colors.secondary }}
+                                  titleStyle={{ color: appTheme.colors.secondary }}
                               />
                           )}
-                          titleStyle={{ color: MD3LightTheme.colors.onSurfaceVariant, fontSize: moderateScale(14) }}
-                          style={{ paddingLeft: MD3LightTheme.spacing.x9 }}
+                          titleVariant="bodyMedium"
+                          titleStyle={{ color: appTheme.colors.onSurfaceVariant }}
+                          style={{ paddingLeft: appTheme.spacing.x9 }}
                           onPress={onEdit}
                       />
                   ))

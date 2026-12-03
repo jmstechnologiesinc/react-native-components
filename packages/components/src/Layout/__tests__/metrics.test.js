@@ -1,11 +1,12 @@
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
-
+import { appTheme } from '../../Theme/appTheme';
 import {
     LAYOUT,
     PANE,
     SIZE_CLASS,
     SUPPORTING_MODE,
+    SUPPORTING_PLACEMENT,
     isExpandedOrWider,
+    isLargeOrWider,
     paneArrangement,
     paneMetrics,
     sizeClassOf,
@@ -42,12 +43,36 @@ describe('isExpandedOrWider (room for two panes)', () => {
     });
 });
 
+describe('isLargeOrWider (room for a standard drawer beside two panes)', () => {
+    it.each([
+        [SIZE_CLASS.COMPACT, false],
+        [SIZE_CLASS.MEDIUM, false],
+        [SIZE_CLASS.EXPANDED, false],
+        [SIZE_CLASS.LARGE, true],
+        [SIZE_CLASS.EXTRA_LARGE, true],
+    ])('%s: %s', (sizeClass, expected) => {
+        expect(isLargeOrWider(sizeClass)).toBe(expected);
+    });
+});
+
 describe('paneMetrics (the theme tokens, never raw pixels)', () => {
     const identity = {
-        ...MD3LightTheme,
+        ...appTheme,
         roundness: 4,
         spacing: Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`x${index + 1}`, 4 * (index + 1)])),
     };
+    // A host theme whose tokens are scaled (the library's own theme is plain dp): the panes follow its factor.
+    const SCALE = 1.25;
+    const scaled = {
+        ...identity,
+        roundness: 4 * SCALE,
+        spacing: Object.fromEntries(Object.entries(identity.spacing).map(([key, value]) => [key, value * SCALE])),
+    };
+
+    it('reads the product theme as plain dp (no screen-size scaling)', () => {
+        expect(tokenScale(appTheme)).toBe(1);
+        expect(paneMetrics(appTheme)).toEqual(paneMetrics(identity));
+    });
 
     it('is MD3 exactly when the theme renders dp 1:1', () => {
         expect(tokenScale(identity)).toBe(1);
@@ -59,11 +84,36 @@ describe('paneMetrics (the theme tokens, never raw pixels)', () => {
             feedColumnMinWidth: 360,
             paneRadius: 16,
             sideSheetWidth: 360,
+            drawerWidth: 360,
             sideSheetRadius: 16,
             bottomSheetMaxWidth: 640,
             bottomSheetRadius: 28,
             dragHandle: { width: 32, height: 4 },
+            // androidx compose material3 SheetDefaults.kt: DragHandleVerticalPadding, SheetPeekHeight.
+            dragHandleVerticalPadding: 22,
+            bottomSheetPeekHeight: 56,
             documentStage: 560,
+            // androidx compose material3 tokens at e49881f8 (VERSION 41.1.19), WideNavigationRail.kt.
+            expressiveRail: {
+                collapsedWidth: 96,
+                expandedWidth: 220,
+                topSpace: 44,
+                headerSpace: 40,
+                itemHeight: 64,
+                // m3.material.io rail tokens and Measurements figure (owner R-3, 2026-12-01).
+                itemContainerVerticalSpace: 6,
+                itemHorizontalPadding: 20,
+                itemVerticalSpace: 4,
+                collapsedIndicatorWidth: 56,
+                collapsedIndicatorHeight: 32,
+                collapsedIconLabelSpace: 4,
+                expandedIndicatorHeight: 56,
+                expandedIconLabelSpace: 8,
+                indicatorHorizontalSpace: 16,
+                iconSize: 24,
+                sectionHeaderTopSpace: 12,
+                sectionHeaderBottomSpace: 8,
+            },
         });
     });
 
@@ -91,10 +141,11 @@ describe('paneMetrics (the theme tokens, never raw pixels)', () => {
     });
 
     it('scales with the theme, keeping the panes proportionate to Paper components', () => {
-        const theme = MD3LightTheme;
+        const theme = scaled;
         const scale = tokenScale(theme);
+        expect(scale).toBe(SCALE);
         const metrics = paneMetrics(theme);
-        // Paper's spacing is scaled (moderateScale); the panes carry the same factor.
+        // The panes carry the same factor as the theme's spacing.
         expect(theme.spacing.x6).toBeCloseTo(24 * scale);
         expect(metrics.fixedPane).toBeCloseTo(360 * scale);
         expect(metrics.rail).toBe(theme.spacing.x20);
@@ -103,7 +154,7 @@ describe('paneMetrics (the theme tokens, never raw pixels)', () => {
 
     // Audit 2026-11-29 (owner order): the space around and between panes is MD3's exact dp, whatever the token scale.
     it('keeps the window margins and the spacer at MD3 exact dp on a scaled theme', () => {
-        const theme = MD3LightTheme;
+        const theme = scaled;
         expect(tokenScale(theme)).not.toBe(1);
         expect(paneMetrics(theme, SIZE_CLASS.COMPACT).margin).toBe(16);
         [SIZE_CLASS.MEDIUM, SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE].forEach((sizeClass) => {
@@ -125,7 +176,8 @@ describe('paneArrangement (the MD3 collapse table)', () => {
         [LAYOUT.L2A, SIZE_CLASS.MEDIUM, ['list'], SUPPORTING_MODE.NONE],
         [LAYOUT.L2B, SIZE_CLASS.LARGE, ['primary', 'supporting'], SUPPORTING_MODE.INLINE],
         [LAYOUT.L2B, SIZE_CLASS.EXPANDED, ['primary', 'supporting'], SUPPORTING_MODE.INLINE],
-        [LAYOUT.L2B, SIZE_CLASS.MEDIUM, ['primary'], SUPPORTING_MODE.BOTTOM_SHEET],
+        // MD3 canonical supporting pane: below the focus pane on medium (stacked), in a bottom sheet on compact.
+        [LAYOUT.L2B, SIZE_CLASS.MEDIUM, ['primary', 'supporting'], SUPPORTING_MODE.BELOW],
         [LAYOUT.L2B, SIZE_CLASS.COMPACT, ['primary'], SUPPORTING_MODE.BOTTOM_SHEET],
         [LAYOUT.L1, SIZE_CLASS.EXTRA_LARGE, ['primary'], SUPPORTING_MODE.NONE],
         [LAYOUT.L1, SIZE_CLASS.COMPACT, ['primary'], SUPPORTING_MODE.NONE],
@@ -138,7 +190,28 @@ describe('paneArrangement (the MD3 collapse table)', () => {
             panes: ['detail'],
             single: true,
             supporting: SUPPORTING_MODE.NONE,
+            stacked: false,
         });
+    });
+
+    it('stacks L2B on medium only', () => {
+        expect(paneArrangement(LAYOUT.L2B, SIZE_CLASS.MEDIUM).stacked).toBe(true);
+        [SIZE_CLASS.COMPACT, SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE].forEach((sizeClass) => {
+            expect(paneArrangement(LAYOUT.L2B, sizeClass).stacked).toBe(false);
+        });
+    });
+
+    it('puts L2B’s supporting pane on the leading or trailing side from expanded up, trailing by default', () => {
+        const leading = { supportingPlacement: SUPPORTING_PLACEMENT.LEADING };
+        [SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE].forEach((sizeClass) => {
+            expect(paneArrangement(LAYOUT.L2B, sizeClass).panes).toEqual(['primary', 'supporting']);
+            expect(paneArrangement(LAYOUT.L2B, sizeClass, undefined, leading).panes).toEqual(['supporting', 'primary']);
+        });
+        // Below and in the sheet the placement has no side: the primary pane stays first.
+        expect(paneArrangement(LAYOUT.L2B, SIZE_CLASS.MEDIUM, undefined, leading).panes).toEqual([
+            'primary',
+            'supporting',
+        ]);
     });
 
     it('refuses an unknown layout', () => {

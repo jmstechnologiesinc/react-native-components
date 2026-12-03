@@ -1,28 +1,33 @@
 import React from 'react';
 
-import { StyleSheet } from 'react-native';
-import ImageBlurLoading from '@jmstechnologiesinc/react-native-image-blur-loading';
+import { Image, StyleSheet } from 'react-native';
 
-import { imageKitListImage, LIST_IMAGE_SIZE } from '../utils';
+import { useAppTheme } from '../Theme/appTheme';
+import { IMAGE_SIZE } from '../utils';
 
-/**
- * A gallery's thumbnail (LIST_IMAGE_SIZE, square), cut the way its gallery's kind cuts thumbnails. A thumbnail takes
- * no placeholder (plan §5). A photo just picked (`{ uri }`) shows as it is.
- *
- * @param {{photo: string|object, kind?: 'product'|'store'|'vehicle', isActive: boolean}} props
- */
-const PhotoGalleryItem = ({ photo, kind = 'product', isActive }) => (
-    <ImageBlurLoading
-        thumbnailSource={{ uri: undefined }}
-        source={{ uri: photo?.uri ? photo.uri : imageKitListImage(photo, LIST_IMAGE_SIZE, kind) }}
-        style={[styles.photo, { opacity: isActive ? 1 : 0.5 }]}
-    />
-);
+// A gallery's thumbnail (IMAGE_SIZE.galleryThumbnail); `size` sets another side, in dp, such as an editable gallery's
+// (IMAGE_SIZE.editableThumbnail): the size its photo is fetched at. Until it loads its container's surface shows
+// (`surfaceContainerHigh`, REV 3 §8): a thumbnail takes no placeholder. Its label is the control's that holds it.
+const PhotoGalleryItem = ({ uri, isActive, size }) => {
+    const { colors } = useAppTheme();
+
+    return (
+        <Image
+            source={{ uri }}
+            style={[
+                styles.photo,
+                size && { width: size, height: size },
+                { backgroundColor: colors.surfaceContainerHigh, opacity: isActive ? 1 : 0.5 },
+            ]}
+            accessibilityIgnoresInvertColors
+        />
+    );
+};
 
 const styles = StyleSheet.create({
     photo: {
-        height: LIST_IMAGE_SIZE,
-        width: LIST_IMAGE_SIZE,
+        height: IMAGE_SIZE.galleryThumbnail,
+        width: IMAGE_SIZE.galleryThumbnail,
     },
 });
 

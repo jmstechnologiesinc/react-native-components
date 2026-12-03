@@ -1,0 +1,276 @@
+import React, { useEffect, useRef, useState } from 'react';
+
+import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Badge, Icon, IconButton, List, Text } from 'react-native-paper';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { isWeb } from '../accessibility';
+import { leadingInset } from '../Layout/adaptiveNavigation';
+import { paneMetrics } from '../Layout/metrics';
+import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
+import { EXPRESSIVE_SPRINGS, springConfig } from '../Theme/motion';
+import { groupsOf } from './groups';
+
+// An item opens a destination unless it is marked an `action` (logging out); the collapsed rail shows the
+// destinations only.
+const isDestination = (item) => !item.action;
+
+/**
+ * The opacity of an item's state layer, `onSecondaryContainer` drawn on the active indicator's shape, active or not
+ * (m3.material.io navigation rail, md.comp.nav-rail.item.active.{hovered,focused,pressed}.state-layer.opacity; owner
+ * R-1, 2026-12-01). One state shows at a time, pressed over focused over hovered.
+ */
+const STATE_LAYER_OPACITY = Object.freeze({ hovered: 0.08, focused: 0.1, pressed: 0.1 });
+
+/**
+ * Whether a focus is the keyboard's, the only one MD3's focus state shows. On the web a click focuses the button too,
+ * before any press starts (the browser focuses on mousedown; react-native-web starts the press 50 ms later or on
+ * release), so the focus event itself must tell: the browser marks a keyboard's focus `:focus-visible`, and
+ * react-native-web's Pressable hands on the DOM focus event, its target the button. On native a touch does not move
+ * focus, so every focus is the keyboard's.
+ */
+const isKeyboardFocus = (event) => !isWeb() || event.nativeEvent.target.matches(':focus-visible');
+
+/** The state an item shows, from the pointer and the keyboard. */
+const useInteractionState = () => {
+    const [state, setState] = useState({ hovered: false, focused: false, pressed: false });
+    const set = (change) => setState((current) => ({ ...current, ...change }));
+    const handlers = {
+        onHoverIn: () => set({ hovered: true }),
+        onHoverOut: () => set({ hovered: false }),
+        onPressIn: () => set({ pressed: true }),
+        onPressOut: () => set({ pressed: false }),
+        onFocus: (event) => {
+            if (isKeyboardFocus(event)) set({ focused: true });
+        },
+        onBlur: () => set({ focused: false }),
+    };
+    const shown = ['pressed', 'focused', 'hovered'].find((name) => state[name]);
+    return { handlers, opacity: shown ? STATE_LAYER_OPACITY[shown] : 0 };
+};
+
+/**
+ * The badge of Paper's Drawer.CollapsedItem, in its fixed dp (DrawerCollapsedItem.tsx: badgeSize 8 for a dot, twice
+ * that with a count, its container 20 from the icon's start and bottom), the badge SideNav's collapsed items show. The
+ * rail has no badge token; MD3's own small badge is 6 (md.comp.badge.size), left to the owner.
+ */
+const PAPER_COLLAPSED_ITEM_BADGE = Object.freeze({ dotSize: 8, countSize: 16, offset: 20 });
+
+/**
+ * An item's badge, on its icon as Paper's Drawer.CollapsedItem places it: `true` a dot, a count or text the large
+ * badge. Paper's Badge paints MD3's `error` with `onError` text (the rail's badge colours).
+ */
+const RailBadge = ({ badge }) => {
+    if (badge === undefined || badge === null || badge === false) return null;
+    const { dotSize, countSize, offset } = PAPER_COLLAPSED_ITEM_BADGE;
+    return (
+        <View style={[styles.badge, { left: offset, bottom: offset }]}>
+            {badge === true ? <Badge size={dotSize} /> : <Badge size={countSize}>{badge}</Badge>}
+        </View>
+    );
+};
+
+/**
+ * One item of the MD3 Expressive navigation rail (Paper has none): collapsed, its icon in the active indicator over
+ * its label (NavigationRailVerticalItem); expanded, icon and label in a row inside the indicator
+ * (NavigationRailHorizontalItem). Colours are the theme's roles the rail's colour tokens name: the active indicator
+ * `secondaryContainer`, the active icon `onSecondaryContainer`, the active label `secondary` (owner R-2: the token's
+ * value in both forms), the rest `onSurfaceVariant`. The whole item is pressable; its hover, focus and pressed state
+ * layer is drawn on the indicator's shape.
+ */
+const RailItem = ({ item, active, expanded, rail, onPress }) => {
+    const { colors } = useAppTheme();
+    const { handlers, opacity } = useInteractionState();
+    const iconColor = active ? colors.onSecondaryContainer : colors.onSurfaceVariant;
+    const labelColor = active ? colors.secondary : colors.onSurfaceVariant;
+    const indicatorHeight = expanded ? rail.expandedIndicatorHeight : rail.collapsedIndicatorHeight;
+    const shape = { borderRadius: indicatorHeight / 2 };
+    // The active indicator grows from the item's centre when it is chosen and shrinks back when another is, on the
+    // Expressive scheme's default spatial spring (NavigationItem's animateIndicatorProgressAsState).
+    const selection = useRef(new Animated.Value(active ? 1 : 0)).current;
+    useEffect(() => {
+        const animation = Animated.spring(selection, {
+            toValue: active ? 1 : 0,
+            ...springConfig(EXPRESSIVE_SPRINGS.defaultSpatial),
+            useNativeDriver: !isWeb(),
+        });
+        animation.start();
+        return () => animation.stop();
+    }, [active, selection]);
+    const indicator = (
+        <>
+            <Animated.View
+                style={[
+                    StyleSheet.absoluteFill,
+                    shape,
+                    { backgroundColor: colors.secondaryContainer, transform: [{ scaleX: selection }] },
+                ]}
+            />
+            {opacity > 0 ? (
+                <View
+                    pointerEvents="none"
+                    testID={item.testID ? `${item.testID}-state-layer` : undefined}
+                    style={[StyleSheet.absoluteFill, shape, { backgroundColor: colors.onSecondaryContainer, opacity }]}
+                />
+            ) : null}
+        </>
+    );
+    const icon = (
+        <View>
+            <Icon source={item.icon} size={rail.iconSize} color={iconColor} />
+            <RailBadge badge={item.badge} />
+        </View>
+    );
+    return (
+        <Pressable
+            onPress={onPress}
+            {...handlers}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            aria-current={active ? 'page' : undefined}
+            accessibilityLabel={item.accessibilityLabel ?? item.title}
+            testID={item.testID}
+            style={
+                expanded
+                    ? { paddingStart: rail.itemHorizontalPadding }
+                    : [
+                          styles.centered,
+                          {
+                              minHeight: rail.itemHeight,
+                              paddingHorizontal: rail.itemHorizontalPadding,
+                              paddingVertical: rail.itemContainerVerticalSpace,
+                          },
+                      ]
+            }
+        >
+            {expanded ? (
+                <View
+                    style={[styles.row, { height: indicatorHeight, paddingHorizontal: rail.indicatorHorizontalSpace }]}
+                >
+                    {indicator}
+                    {icon}
+                    <Text
+                        variant="labelLarge"
+                        numberOfLines={1}
+                        style={{ marginStart: rail.expandedIconLabelSpace, color: labelColor }}
+                    >
+                        {item.title}
+                    </Text>
+                </View>
+            ) : (
+                <View style={styles.centered}>
+                    <View style={[styles.indicator, { width: rail.collapsedIndicatorWidth, height: indicatorHeight }]}>
+                        {indicator}
+                        {icon}
+                    </View>
+                    <Text
+                        variant="labelMedium"
+                        numberOfLines={1}
+                        style={{ marginTop: rail.collapsedIconLabelSpace, color: labelColor }}
+                    >
+                        {item.title}
+                    </Text>
+                </View>
+            )}
+        </Pressable>
+    );
+};
+
+/**
+ * The MD3 Expressive navigation rail (androidx WideNavigationRail, tokens in `paneMetrics().expressiveRail`): its menu
+ * button at the top (`onToggle` expands or collapses it), then, collapsed, the destinations, evenly spaced; expanded,
+ * every item, each labelled group under its section label (MD3's dividers are optional; the rail draws none). An item
+ * `action: true` (logging out) acts instead of opening a destination and shows only when expanded. `isActive(item, index)`
+ * marks the active destination; `onPress(item)` reports a press.
+ *
+ * The rail stands at the window's leading edge and pads itself clear of the system bars there: the top, the bottom and
+ * its own edge (WideNavigationRailDefaults.windowInsets); its container (`useAdaptiveNavigation().railStyle`) is that
+ * much wider. It scrolls when it lists more than a short window holds (a phone on its side).
+ */
+const ExpressiveRail = ({ isExpanded, menuItems, isActive, onPress, onToggle, renderHeader, containerProps }) => {
+    const theme = useAppTheme();
+    const insets = useSafeAreaInsets();
+    const rail = paneMetrics(theme).expressiveRail;
+    const renderItem = ({ item: entry, index }) => (
+        <RailItem
+            key={entry.key ?? index}
+            item={entry}
+            active={isActive(entry, index)}
+            expanded={isExpanded}
+            rail={rail}
+            onPress={() => onPress(entry)}
+        />
+    );
+    const groups = isExpanded
+        ? groupsOf(menuItems)
+        : [{ entries: menuItems.map((entry, index) => ({ item: entry, index })).filter((e) => isDestination(e.item)) }];
+    return (
+        <ScrollView
+            contentContainerStyle={{
+                paddingTop: insets.top + rail.topSpace,
+                paddingBottom: insets.bottom,
+                paddingStart: leadingInset(insets),
+            }}
+            showsVerticalScrollIndicator={false}
+        >
+            <View {...containerProps}>
+                <View style={[isExpanded ? styles.start : styles.centered, { marginBottom: rail.headerSpace }]}>
+                    <IconButton
+                        icon={isExpanded ? 'menu-open' : 'menu'}
+                        onPress={onToggle}
+                        accessibilityLabel={localized(isExpanded ? 'collapseMenu' : 'expandMenu')}
+                        style={isExpanded ? { marginStart: rail.itemHorizontalPadding } : null}
+                        testID="side-nav-rail-toggle"
+                    />
+                    {renderHeader ? renderHeader() : null}
+                </View>
+                {groups.map((group, position) => (
+                    <View
+                        key={`group-${group.section ?? 'none'}-${position}`}
+                        style={isExpanded ? null : { gap: rail.itemVerticalSpace }}
+                    >
+                        {group.section !== undefined ? (
+                            <List.Subheader
+                                style={{
+                                    paddingHorizontal: rail.itemHorizontalPadding + rail.indicatorHorizontalSpace,
+                                    paddingTop: rail.sectionHeaderTopSpace,
+                                    paddingBottom: rail.sectionHeaderBottomSpace,
+                                }}
+                            >
+                                {group.section}
+                            </List.Subheader>
+                        ) : null}
+                        {group.entries.map(renderItem)}
+                    </View>
+                ))}
+            </View>
+        </ScrollView>
+    );
+};
+
+const styles = {
+    centered: {
+        alignItems: 'center',
+    },
+    start: {
+        alignItems: 'flex-start',
+    },
+    // An expanded item's indicator holds its icon and label in a row, as wide as they are.
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+    },
+    indicator: {
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    badge: {
+        position: 'absolute',
+        zIndex: 2,
+    },
+};
+
+export default ExpressiveRail;

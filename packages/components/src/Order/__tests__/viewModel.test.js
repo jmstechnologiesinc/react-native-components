@@ -110,6 +110,50 @@ describe('orderViewModel — a capability whose C5 closed produces a sentence', 
     });
 });
 
+describe('orderViewModel — the values of the narration become text', () => {
+    // The order's money as stored: dinero v2 snapshots.
+    const usd = (amount) => ({ amount, currency: { code: 'USD', base: 10, exponent: 2 }, scale: 2 });
+    const settledOrder = (status, settlement) =>
+        marketplaceOrder(status, {
+            customerCost: [{ id: 'total', amount: usd(2775) }],
+            estimatedCustomerCost: [{ id: 'total', amount: usd(2775) }],
+            settlement,
+        });
+
+    it.each([C.cancelled, C.vendorRejected])('writes the refund of a settled %s as money', (status) => {
+        const model = orderViewModel({
+            order: settledOrder(status, { customerChargedCents: 0, customerRefundCents: 2775 }),
+            actor: 'customer',
+        });
+
+        expect(model.detail).toContain('$27.75');
+        expect(model.detail).not.toContain('[object Object]');
+    });
+
+    it('writes what was charged and what goes back in a cancellation receipt', () => {
+        const model = orderViewModel({
+            order: settledOrder(C.cancelled, { customerChargedCents: 1000, customerRefundCents: 1775 }),
+            actor: 'customer',
+        });
+
+        expect(model.detail).toContain('$10.00');
+        expect(model.detail).toContain('$17.75');
+        expect(model.detail).not.toContain('[object Object]');
+    });
+
+    it('writes the promised time as a clock time, not an ISO instant', () => {
+        const promisedReadyAt = '2026-12-01T18:42:00.000Z';
+        const model = orderViewModel({
+            order: marketplaceOrder(C.confirmed, { preparation: { promisedReadyAt } }),
+            actor: 'customer',
+        });
+
+        expect(model.detail).toBeTruthy();
+        expect(model.detail).not.toContain('2026-12-01T');
+        expect(model.detail).toMatch(/\d{1,2}:42/);
+    });
+});
+
 describe('orderViewModel — a capability whose C5 has NOT closed stays silent', () => {
     // If this test ever fails because a sentence appeared for a pending
     // capability, the matrix grew a row before its capability crossed — which

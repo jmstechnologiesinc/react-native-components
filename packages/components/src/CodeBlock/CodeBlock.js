@@ -1,7 +1,9 @@
 import React from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 
-import { Surface, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Surface, Text } from 'react-native-paper';
+
+import { useAppTheme } from '../Theme/appTheme';
 
 // The MD3 type scale has no code role: each platform's own monospace face.
 const MONOSPACE = Platform.select({
@@ -22,7 +24,7 @@ export const codeText = (value) => (typeof value === 'string' ? value : JSON.str
  *     `<testID>-container`; default `code-block`
  */
 const CodeBlock = ({ value, accessibilityLabel, testID = 'code-block' }) => {
-    const { colors, roundness, spacing } = useTheme();
+    const { colors, roundness, spacing } = useAppTheme();
     return (
         <Surface
             mode="flat"

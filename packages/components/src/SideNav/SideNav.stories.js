@@ -1,8 +1,11 @@
 import React from 'react';
 
-import { FAB } from '@jmstechnologiesinc/react-native-paper';
+import { FAB } from 'react-native-paper';
 
 import SideNav from './SideNav';
+
+// The rail's FAB sits centred above the destinations, as the console's «Next task» places its own.
+const FAB_STYLE = { alignSelf: 'center' };
 
 const menuItems = [
     {
@@ -43,7 +46,7 @@ export const CollapsedWithHeader = () => (
     <SideNav
         menuItems={menuItems.map((item, index) => ({ ...item, key: `item-${index}` }))}
         selectedKey="item-1"
-        renderHeader={() => <FAB icon="plus" accessibilityLabel="New" onPress={() => {}} />}
+        renderHeader={() => <FAB icon="plus" accessibilityLabel="New" onPress={() => {}} style={FAB_STYLE} />}
     />
 );
 
@@ -57,7 +60,7 @@ export const Rail = () => (
         testID="rail"
         menuItems={menuItems.map((item, index) => ({ ...item, key: `item-${index}`, testID: `rail-item-${index}` }))}
         selectedKey="item-0"
-        renderHeader={() => <FAB icon="plus" accessibilityLabel="New" onPress={() => {}} />}
+        renderHeader={() => <FAB icon="plus" accessibilityLabel="New" onPress={() => {}} style={FAB_STYLE} />}
         onPress={() => {}}
     />
 );

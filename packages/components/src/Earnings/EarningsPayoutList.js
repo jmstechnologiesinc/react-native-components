@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { List } from '@jmstechnologiesinc/react-native-paper';
+import { List } from 'react-native-paper';
 
 import * as JMSList from '../List/List';
 import { localized } from '../Localization/Localization';

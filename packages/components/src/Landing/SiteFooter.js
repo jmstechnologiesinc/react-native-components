@@ -1,13 +1,14 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
-import { Divider, IconButton, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, IconButton, Text } from 'react-native-paper';
 
 import { Feed } from '../Layout';
 import Body from '../Layout/Body';
 import Pane from '../Layout/Pane';
 import Panes from '../Layout/Panes';
 import MutedText from '../MutedText/MutedText';
+import { useAppTheme } from '../Theme/appTheme';
 import { useLandingLayout } from './landingLayout';
 import TextLink, { LinkElement, targetOf } from './TextLink';
 
@@ -45,7 +46,7 @@ const IconLink = ({ link, LinkComponent }) => (
  * it is at least Material's 48 dp target.
  */
 const ImageLink = ({ link, LinkComponent }) => {
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     const { image } = link;
     const badgeHeight = spacing.x10;
     const clearSpace = badgeHeight / 4;
@@ -78,7 +79,7 @@ const isIconSection = (links) => links.every((link) => link.icon);
 
 /** A section: its title (MD3's title small, on-surface-variant) over its links, as a list. */
 const FooterSection = ({ section, LinkComponent }) => {
-    const { fonts, spacing } = useTheme();
+    const { fonts, spacing } = useAppTheme();
     // The links stand 8 dp under the title, so a first link's words start 20 dp under it, as m3.material.io's (its
     // 20 dp gap less the link's own room above its words).
     const listTop = spacing.x2;
@@ -156,7 +157,7 @@ const SiteFooter = ({
     LinkComponent,
     testID = 'site-footer',
 }) => {
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     const layout = useLandingLayout();
     const hasLead = Boolean(copyright) || bottomLinks.length > 0;
     const hasBottom = hasLead || languageLinks.length > 0;

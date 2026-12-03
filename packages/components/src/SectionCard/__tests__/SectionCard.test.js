@@ -6,9 +6,10 @@ import React from 'react';
 import { Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Card, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Card, Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import SectionCard from '../SectionCard';
 
 jest.useFakeTimers();
@@ -18,7 +19,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;

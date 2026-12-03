@@ -1,5 +1,6 @@
 const { MATERIAL_ICONS } = require('@jmstechnologiesinc/commons');
-const { Button, MD3LightTheme } = require('@jmstechnologiesinc/react-native-paper');
+const { Button } = require('react-native-paper');
+const { appTheme } = require('../Theme/appTheme');
 
 const ButtonWrapper = ({ title, isDisabled, style, onPress }) => (
     <Button disabled={isDisabled} icon={MATERIAL_ICONS.increment} onPress={onPress} style={[styles, style]}>
@@ -9,7 +10,7 @@ const ButtonWrapper = ({ title, isDisabled, style, onPress }) => (
 
 const styles = {
     flexDirection: 'row',
-    marginLeft: MD3LightTheme.spacing.x4,
+    marginLeft: appTheme.spacing.x4,
 };
 
 export default ButtonWrapper;

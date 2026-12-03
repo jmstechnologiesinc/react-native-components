@@ -2,10 +2,11 @@ import React from 'react';
 import { Dimensions, StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
 import { tokenScale } from '../../Layout';
 import Body from '../../Layout/Body';
+import { appTheme } from '../../Theme/appTheme';
 import AvatarItem from '../AvatarItem';
 import { MEDIA_ASPECT_RATIO } from '../landingLayout';
 import { sectionPhotoHeight } from '../SectionPhoto';
@@ -17,7 +18,7 @@ import SectionPhotoAvatar from '../SectionPhotoAvatar';
 // that renders dp 1:1 (Paper scales its tokens under jest).
 
 const IDENTITY = {
-    ...MD3LightTheme,
+    ...appTheme,
     roundness: 4,
     spacing: Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`x${index + 1}`, 4 * (index + 1)])),
 };
@@ -31,7 +32,7 @@ const setWindow = (width) =>
 
 const mounted = [];
 
-const render = (element, theme = MD3LightTheme) => {
+const render = (element, theme = appTheme) => {
     let tree;
     act(() => {
         tree = renderer.create(<Provider theme={theme}>{element}</Provider>);
@@ -74,7 +75,7 @@ describe('AvatarItem', () => {
         ['a picture', { image: PICTURE }],
     ])("draws %s at Paper's default size (64 dp, in the theme's scale) without one", (_, avatar) => {
         const tree = render(<AvatarItem {...avatar} title="Title" testID="avatar" />);
-        expect(avatarWidth(tree)).toBeCloseTo(64 * tokenScale(MD3LightTheme));
+        expect(avatarWidth(tree)).toBeCloseTo(64 * tokenScale(appTheme));
     });
 });
 

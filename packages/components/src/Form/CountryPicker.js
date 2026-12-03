@@ -1,10 +1,10 @@
 import React, { forwardRef } from 'react';
-import { Dimensions, Platform, ScrollView } from 'react-native';
+import { Dimensions, Image, Platform, ScrollView, StyleSheet } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 
 import ActionSheet, { useScrollHandlers } from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { List } from '@jmstechnologiesinc/react-native-paper';
+import { List } from 'react-native-paper';
 
 const WINDOW_HEIGHT = Dimensions.get('window').height;
 
@@ -33,12 +33,24 @@ const CountryPicker = forwardRef(({ data, onSelect }, ref) => {
                     description={item.dialCode}
                     onPress={() => onSelect(item)}
                     left={(props) => (
-                        <List.Image {...props} variant="flag" source={item.image} defaultImageComponent={true} />
+                        <Image
+                            style={[props.style, styles.flag]}
+                            source={item.image}
+                            accessibilityIgnoresInvertColors
+                        />
                     )}
                 />
             ))}
         </ActionSheet>
     );
+});
+
+const styles = StyleSheet.create({
+    // A flag as a list row's leading element: 40 dp, MD3's leading avatar size.
+    flag: {
+        width: 40,
+        height: 40,
+    },
 });
 
 export default CountryPicker;

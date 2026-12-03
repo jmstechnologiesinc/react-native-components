@@ -1,18 +1,10 @@
 import React from 'react';
 
-import {
-    Button,
-    TextInput,
-    Portal,
-    Dialog,
-    HelperText,
-    Text,
-    MD3LightTheme,
-    ProgressBar,
-    MD3Colors,
-} from '@jmstechnologiesinc/react-native-paper';
+import { Button, TextInput, Portal, Dialog, HelperText, Text, MD3Colors } from 'react-native-paper';
 
+import LinearProgress from '../LinearProgress/LinearProgress';
 import { localized } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
 import { StyleSheet } from 'react-native';
 
 import ScreenWrapper from '../ScreenWrapper';
@@ -30,7 +22,7 @@ const FormVerificationCode = ({ isVisible, isLoading, error, onResendCodePress, 
                 <Dialog.ScrollArea style={styles.container}>
                     <Dialog.Content>
                         {isLoading ? (
-                            <ProgressBar indeterminate style={{ marginTop: MD3LightTheme.spacing.x6 }} />
+                            <LinearProgress indeterminate style={{ marginTop: appTheme.spacing.x6 }} />
                         ) : (
                             <>
                                 <ScreenWrapper.Section>

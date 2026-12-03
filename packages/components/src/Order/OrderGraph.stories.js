@@ -1,9 +1,11 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { Divider, MD3Colors, MD3LightTheme, Text } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, MD3Colors, Text } from 'react-native-paper';
 import { CANONICAL_ORDER_STATUS as C } from '@jmstechnologiesinc/order';
 import { TRANSITIONS, TERMINAL_STATES, PROGRESS_RAIL } from '@jmstechnologiesinc/order-narration';
+
+import { appTheme } from '../Theme/appTheme';
 
 // Canon §13, IN STORYBOOK. `Order.stories.js` and `OrderCells.stories.js`
 // show what one cell of the narration renders; this file shows the graph
@@ -16,7 +18,7 @@ export default {
     title: 'packages/Order/graph',
 };
 
-const { spacing, colors } = MD3LightTheme;
+const { spacing, colors } = appTheme;
 
 const styles = {
     page: { padding: spacing.x4, backgroundColor: colors.background },

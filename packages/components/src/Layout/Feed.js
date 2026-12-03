@@ -1,10 +1,9 @@
-import React, { Children, useCallback, useState } from 'react';
+import React, { Children } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@jmstechnologiesinc/react-native-paper';
-
+import { useAppTheme } from '../Theme/appTheme';
+import { useAvailableWidth } from './LayoutContext';
 import { paneMetrics } from './metrics';
-import { useWindowSizeClass } from './useWindowSizeClass';
 
 /**
  * The columns of an MD3 feed (canonical layout «feed») in `width`: as many as fit at least `minWidth`
@@ -25,29 +24,25 @@ export const feedColumns = (width, metrics, gap, minWidth = metrics.feedColumnMi
 };
 
 /**
- * The feed geometry of a block that measures itself: its `onLayout`, the `gap` between its items (both
- * ways) and its columns (`feedColumns`) in its width less `inset`, the horizontal space the block keeps
- * for itself. Until it is measured, the window's width decides, so a feed is laid out at its columns from
- * its first frame, and a rotation or a resized window lays it out again. The window is only that first
- * guess: the columns never depend on its size class.
+ * The feed geometry of a block: the `gap` between its items (both ways) and its columns (`feedColumns`) in the width
+ * its parents give it (`useAvailableWidth`: its pane's, its body's, else the window's) less `inset`, the horizontal
+ * space the block keeps for itself. That width is known before the first frame (the window's adaptive info, never a
+ * measurement), so a feed is drawn once at its columns, as Compose's adaptive grid takes its columns from the
+ * constraints its pane gives it; a rotation or a resized window lays it out again in the same render.
  *
  * @param {number} [inset] the block's own horizontal margins, both sides together
  * @param {{gap?: number, minWidth?: number, maxColumns?: number}} [options] `gap` between items (default
- *     `spacing.x4`), the narrowest column (default `paneMetrics.feedColumnMinWidth`) and the most columns
- * @returns {{columns: number, itemWidth: number, gap: number, onLayout: (event: object) => void}}
+ *     `spacing.x2`, 8: a feed's items are cards, and MD3 puts at most 8 dp between cards, m3.material.io/components/
+ *     cards/specs «Padding between cards: 8dp max»; owner 2026-12-02, spacing audit §7), the narrowest column (default
+ *     `paneMetrics.feedColumnMinWidth`) and the most columns
+ * @returns {{columns: number, itemWidth: number, gap: number}}
  */
 export const useFeedColumns = (inset = 0, { gap: ownGap, minWidth, maxColumns } = {}) => {
-    const theme = useTheme();
-    const { width: windowWidth } = useWindowSizeClass();
-    const [measuredWidth, setMeasuredWidth] = useState(null);
-    const onLayout = useCallback((event) => setMeasuredWidth(event.nativeEvent.layout.width), []);
-    const gap = ownGap ?? theme.spacing.x4;
+    const theme = useAppTheme();
+    const width = useAvailableWidth();
+    const gap = ownGap ?? theme.spacing.x2;
     const metrics = paneMetrics(theme);
-    return {
-        ...feedColumns((measuredWidth ?? windowWidth) - inset, metrics, gap, minWidth, maxColumns),
-        gap,
-        onLayout,
-    };
+    return { ...feedColumns(width - inset, metrics, gap, minWidth, maxColumns), gap };
 };
 
 /**
@@ -61,9 +56,9 @@ export const useFeedColumns = (inset = 0, { gap: ownGap, minWidth, maxColumns } 
  *     (default `feed`)
  */
 const Feed = ({ children, gap: ownGap, minWidth, maxColumns, testID = 'feed' }) => {
-    const { itemWidth, gap, onLayout } = useFeedColumns(0, { gap: ownGap, minWidth, maxColumns });
+    const { itemWidth, gap } = useFeedColumns(0, { gap: ownGap, minWidth, maxColumns });
     return (
-        <View onLayout={onLayout} style={[styles.grid, { gap }]} testID={testID}>
+        <View style={[styles.grid, { gap }]} testID={testID}>
             {Children.toArray(children).map((child, index) => (
                 <View key={child.key ?? index} style={{ width: itemWidth }} testID={`${testID}-item-${index}`}>
                     {child}

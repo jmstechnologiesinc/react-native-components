@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
 
-import { Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Text } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
+import { useLayoutWidth } from '../Layout/useLayoutWidth';
 import { LabelChip } from '../Partner/StatusChip';
 import ListRow from '../ListRow/ListRow';
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 import { stateFlowLayout } from './stateFlowLayout';
 
@@ -48,13 +50,11 @@ const StateFlow = ({
     transitionsLabel,
     testID = 'state-flow',
 }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const { colors, fonts, spacing } = theme;
-    const [measured, setMeasured] = useState(null);
-    // Until the drawing is measured, the window's width stands in, so the states are drawn (and announced) from the
-    // first render; the height never depends on the width, so the measurement moves nothing below.
-    const window = useWindowDimensions();
-    const available = measured ?? window.width;
+    // Its width inside the card's own padding, read before the first paint (Layout `useLayoutWidth`): the states are
+    // drawn (and announced) at their place from the first frame.
+    const [drawingRef, available] = useLayoutWidth();
     const labelFont = fonts.labelSmall;
     const layout = stateFlowLayout({ nodes, edges, width: available, spacing, fontSize: labelFont.fontSize });
     const scrolls = layout.width > available;
@@ -121,11 +121,7 @@ const StateFlow = ({
 
     return (
         <View testID={testID}>
-            <View
-                onLayout={(event) => setMeasured(event.nativeEvent.layout.width)}
-                style={{ height: layout.height }}
-                testID={`${testID}-drawing`}
-            >
+            <View ref={drawingRef} style={{ height: layout.height }} testID={`${testID}-drawing`}>
                 <ScrollView
                     horizontal
                     scrollEnabled={scrolls}

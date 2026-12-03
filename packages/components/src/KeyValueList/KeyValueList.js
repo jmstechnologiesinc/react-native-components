@@ -1,8 +1,9 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Text } from 'react-native-paper';
 
+import { useAppTheme } from '../Theme/appTheme';
 import { EMPTY_VALUE } from '../valueText';
 
 const isBlank = (value) => value === undefined || value === null || value === '';
@@ -17,7 +18,7 @@ const isBlank = (value) => value === undefined || value === null || value === ''
  *     each row's testID is `<testID>-<key>` when `testID` is given
  */
 const KeyValueList = ({ items, testID }) => {
-    const { colors, spacing } = useTheme();
+    const { colors, spacing } = useAppTheme();
     return (
         <View role="list" testID={testID}>
             {items.map(({ key, label, value }) => (

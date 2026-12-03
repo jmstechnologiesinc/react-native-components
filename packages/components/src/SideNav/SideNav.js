@@ -2,11 +2,14 @@ import React, { useEffect, useRef } from 'react';
 
 import { View } from 'react-native';
 
-import { Divider, Drawer, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, Drawer } from 'react-native-paper';
 
 import { accessibilityProps, isWeb } from '../accessibility';
+import { appTheme } from '../Theme/appTheme';
+import ExpressiveRail from './ExpressiveRail';
+import { groupsOf } from './groups';
 
-export const SIDE_NAV_VARIANTS = Object.freeze({ drawer: 'drawer', rail: 'rail' });
+export const SIDE_NAV_VARIANTS = Object.freeze({ drawer: 'drawer', rail: 'rail', expressiveRail: 'expressiveRail' });
 
 // The button of each destination lives inside Paper's Drawer item, which accepts no `aria-*` for it, and
 // react-native-web drops the `accessibilityState.selected` Paper does set. On the web the selected
@@ -30,20 +33,6 @@ const syncAriaCurrent = (root, activeIndex) => {
     });
 };
 
-// Consecutive items that name the same `section` form one group, in order; items without a section form
-// their own group. The index of an item in `menuItems` never changes: the groups only decide where a
-// section title (expanded) or a divider (collapsed) is drawn.
-const groupsOf = (menuItems) =>
-    menuItems.reduce((groups, item, index) => {
-        const last = groups[groups.length - 1];
-        if (last && last.section === item.section) {
-            last.entries.push({ item, index });
-        } else {
-            groups.push({ section: item.section, entries: [{ item, index }] });
-        }
-        return groups;
-    }, []);
-
 /**
  * `menuItems`: `[{ key?, title, icon, badge?, section?, testID?, accessibilityLabel? }]`. An item is active
  * when its `key` equals `selectedKey`, or — without `selectedKey` — when its index equals `selectedIndex`.
@@ -55,8 +44,10 @@ const groupsOf = (menuItems) =>
  *
  * `variant`: `'drawer'` (default) keeps the app drawer's layout, where the first destination stands apart
  * from the rest (a 56dp gap under it); `'rail'` is the MD3 navigation rail, every destination evenly
- * spaced (Paper's 12dp) under the header group. `accessibilityRole` / `accessibilityLabel` / `testID` go
- * on the container (a rail is `accessibilityRole="navigation"`).
+ * spaced (Paper's 12dp) under the header group; `'expressiveRail'` is the MD3 Expressive navigation rail
+ * (ExpressiveRail): collapsed with the destinations, expanded with every item (`action` items too), its menu button calling
+ * `onToggle`. `accessibilityRole` / `accessibilityLabel` / `testID` go on the container (a rail is
+ * `accessibilityRole="navigation"`).
  */
 const SideNav = ({
     isExpanded,
@@ -64,6 +55,7 @@ const SideNav = ({
     selectedIndex,
     selectedKey,
     onPress,
+    onToggle,
     renderHeader,
     variant = SIDE_NAV_VARIANTS.drawer,
     accessibilityRole,
@@ -93,6 +85,20 @@ const SideNav = ({
         ...accessibilityProps({ role: accessibilityRole, label: accessibilityLabel }),
         ...(testID !== undefined && { testID }),
     };
+
+    if (variant === SIDE_NAV_VARIANTS.expressiveRail) {
+        return (
+            <ExpressiveRail
+                isExpanded={isExpanded}
+                menuItems={menuItems}
+                isActive={isActive}
+                onPress={onPress}
+                onToggle={onToggle}
+                renderHeader={renderHeader}
+                containerProps={containerProps}
+            />
+        );
+    }
 
     const expandedItem = (item, index) => (
         <Drawer.Item
@@ -158,7 +164,7 @@ const SideNav = ({
     }
 
     return (
-        <View ref={rootRef} style={{ paddingTop: MD3LightTheme.spacing.x8 }} {...containerProps}>
+        <View ref={rootRef} style={{ paddingTop: appTheme.spacing.x8 }} {...containerProps}>
             {renderHeader ? renderHeader() : null}
             {items}
         </View>
@@ -168,14 +174,14 @@ const SideNav = ({
 const styles = {
     // The app's collapsed drawer sets its first destination apart from the rest; an MD3 rail does not.
     destinationItemHeight: {
-        marginBottom: MD3LightTheme.spacing.x14,
+        marginBottom: appTheme.spacing.x14,
     },
     // A group divider in the rail is the MD3 full-width one, with the rail's own spacing around it.
     groupDivider: {
-        marginVertical: MD3LightTheme.spacing.x2,
+        marginVertical: appTheme.spacing.x2,
     },
     centerAligned: {
-        paddingTop: MD3LightTheme.spacing.x4,
+        paddingTop: appTheme.spacing.x4,
         flex: 1,
         justifyContent: 'center',
     },

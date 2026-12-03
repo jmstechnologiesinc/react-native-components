@@ -25,7 +25,6 @@ export { default as Fast2ImageKit } from './Fast2ImageKit/Fast2ImageKit';
 export { default as ChipList } from './ChipList/ChipList';
 export { default as Order, formatQuickOrderViewDescription } from './Order';
 export { default as Earnings, EARNINGS_RANGES, EARNINGS_RANGES_MAPPING, rangeLabelKeyOf } from './Earnings';
-export { default as TouchableRippleWrapper } from './TouchableRippleWrapper/TouchableRippleWrapper';
 export {
     orderListStatus,
     groupedOrderListToSectionList,
@@ -43,7 +42,7 @@ export { default as QuantityButton } from './QuantityButton/QuantityButton';
 export { default as ScreenWrapper } from './ScreenWrapper';
 export { default as OptionPicker } from './OptionPicker/OptionPicker';
 export { default as SwipeToDelete } from './SwipeToDelete/SwipeToDelete';
-export { default as SideNav } from './SideNav/SideNav';
+export { default as SideNav, SIDE_NAV_VARIANTS } from './SideNav/SideNav';
 export { default as Swipeable } from './SwipeToDelete/SwipeToDelete';
 export { default as ButtonWrapper } from './ButtonWrapper/ButtonWrapper';
 // C-35 — the display-only gallery (resolved URIs, no picker).
@@ -66,6 +65,7 @@ export {
     imageKitStoreAvatar,
     imageKitLogo,
     AVATAR_SIZE,
+    IMAGE_SIZE,
     GALLERY_ASPECT_RATIO,
     LIST_IMAGE_SIZE,
     isPublicUrl,
@@ -96,7 +96,9 @@ export { default as RuleClauseList } from './Partner/RuleClauseList';
 export { default as DocumentRequirementCard } from './Partner/DocumentRequirementCard';
 export { default as DocumentVersionList } from './Partner/DocumentVersionList';
 // Contract request #117: the card with its capture (native: the photo picker).
-export { default as DocumentCaptureCard } from './Partner/DocumentCaptureCard';
+export { default as DocumentUpload } from './Partner/DocumentUpload';
+export { default as DocumentCaptureSlots } from './Partner/DocumentCaptureSlots';
+export { isCaptureComplete } from './Partner/documentCapture';
 export { default as DocumentViewer, ZOOM } from './DocumentViewer/DocumentViewer';
 export { default as DecisionDialog } from './DecisionDialog/DecisionDialog';
 // The web keyboard contract of a modal surface (focus in, Tab trap, Esc, focus back to the opener); a no-op off the
@@ -117,22 +119,29 @@ export {
     SIZE_CLASS,
     SIZE_CLASS_BREAKPOINTS,
     SUPPORTING_MODE,
+    SUPPORTING_PLACEMENT,
     isExpandedOrWider,
+    isLargeOrWider,
     paneMetrics,
     sizeClassOf,
     tokenScale,
     usePaneMetrics,
     useWindowSizeClass,
+    useLayoutWidth,
+    AdaptiveNavigationContent,
+    NAVIGATION_PRESENTATION,
+    leadingInset,
+    navigationPresentation,
+    useAdaptiveNavigation,
     paneArrangement,
     usePaneContext,
     PaneLayout,
-    ListDetail,
-    fitsListDetail,
     Feed,
     feedColumns,
     useFeedColumns,
     Breadcrumbs,
     Pane,
+    usePaneSurfaceColor,
     Panes,
     PaneHeader,
     PaneFooter,
@@ -165,12 +174,21 @@ export { default as ClosingInvitation } from './Landing/ClosingInvitation';
 // The page frame a host's own screens share with the landing pages (a form's single column: `<Body><Body
 // width="form">`): the window's MD3 margins and the approved body and form widths, from Layout.
 export { default as Body } from './Layout/Body';
+// The product's Material 3 theme on the official Paper: hosts pass `appTheme` to `PaperProvider` and read it with
+// `useAppTheme()`.
+export { appDarkTheme, appTheme, useAppTheme } from './Theme/appTheme';
+// A Paper card's photo with its blurred placeholder while it loads (in place of `Card.Cover`).
+export { default as CardCoverImage, CARD_COVER_ASPECT_RATIO } from './CardCoverImage/CardCoverImage';
 export { default as SectionCard } from './SectionCard/SectionCard';
 export { default as KeyValueList } from './KeyValueList/KeyValueList';
 export { default as ListRow } from './ListRow/ListRow';
+// The divider between two rows of a list that needs one (MD3: uncontained or complex lists), inset as its items are.
+export { default as ListDivider } from './ListRow/ListDivider';
 export { default as ChipRow } from './ChipRow/ChipRow';
 export { iconSlot, nodeSlot } from './ListRow/listSlots';
+export { selectedRowProps } from './ListRow/selectedRow';
 export { default as MutedText } from './MutedText/MutedText';
+export { default as LinearProgress } from './LinearProgress/LinearProgress';
 export { EmptyState, LoadingState, ErrorState } from './States/States';
 export { default as DataTableView, SORT_DIRECTION, SORT_MODE, sortRows, nextSort } from './DataTableView/DataTableView';
 export { default as DataTableList } from './DataTableView/DataTableList';
@@ -213,6 +231,7 @@ export {
 export {
     checkAndAskForPermission,
     gpsLocation,
+    grantedGpsLocation,
     RecentLocations,
     DriverInstructionForm,
     Autocomplete,

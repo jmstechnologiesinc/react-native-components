@@ -3,18 +3,19 @@ import React, { useRef, useMemo, useCallback } from 'react';
 import BottomSheet, { BottomSheetFooter } from '@jmstechnologiesinc/bottom-sheet';
 import { localized } from '../../Localization/Localization';
 import { LocationListItem, LOCATION_LIST_ITEM } from '../../LocationListItem/LocationListItem';
+import { appTheme } from '../../Theme/appTheme';
 
-import { MD3LightTheme, ProgressBar, Button } from '@jmstechnologiesinc/react-native-paper';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
+import { Button } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import LinearProgress from '../../LinearProgress/LinearProgress';
 import JMSStyles from '../../styles';
 
 const AddressSelectionSheet = ({ currentMapAdress, onSaveLocation, isLoading, buttonWithBottomInset = true }) => {
     const sheetRef = useRef(null);
     const snapPoints = useMemo(() => ['25%'], []);
     const insets = useSafeAreaInsets();
-    const isInsetsBottom = insets.bottom === 0 ? MD3LightTheme.spacing.x4 : insets.bottom;
+    const isInsetsBottom = insets.bottom === 0 ? appTheme.spacing.x4 : insets.bottom;
     const isDisabled = currentMapAdress?.formattedAddress === undefined || isLoading === true;
 
     const containerStyle = [
@@ -53,30 +54,30 @@ const AddressSelectionSheet = ({ currentMapAdress, onSaveLocation, isLoading, bu
             containerStyle={containerStyle}
             backgroundStyle={{
                 flex: 1,
-                backgroundColor: MD3LightTheme.colors.background,
+                backgroundColor: appTheme.colors.background,
                 shadowColor: '#000',
                 shadowOffset: {
                     width: 0,
-                    height: moderateScale(2),
+                    height: 2,
                 },
-                shadowOpacity: moderateScale(0.25),
-                shadowRadius: moderateScale(3.84),
-                elevation: moderateScale(10),
+                shadowOpacity: 0.25,
+                shadowRadius: 3.84,
+                elevation: 10,
             }}
             handleStyle={{
-                backgroundColor: MD3LightTheme.colors.background,
+                backgroundColor: appTheme.colors.background,
             }}
             footerComponent={renderFooter}
         >
             {isLoading ? (
                 <>
-                    <ProgressBar
+                    <LinearProgress
                         indeterminate
                         style={{
                             position: 'absolute',
-                            left: MD3LightTheme.spacing.x4,
-                            right: MD3LightTheme.spacing.x4,
-                            top: MD3LightTheme.spacing.x10,
+                            left: appTheme.spacing.x4,
+                            right: appTheme.spacing.x4,
+                            top: appTheme.spacing.x10,
                         }}
                     />
                 </>

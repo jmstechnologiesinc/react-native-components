@@ -1,6 +1,6 @@
 import React, { useContext, useRef, useState } from 'react';
 import { Dimensions, Platform, FlatList, StatusBar } from 'react-native';
-import { Button, HelperText, List, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Button, HelperText, List } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import JMSStyles from '../styles';
 import ScreenWrapper from '../ScreenWrapper';
@@ -11,12 +11,12 @@ import { HeaderHeightContext } from '@react-navigation/elements';
 import { TNActivityIndicator } from '../truly-native';
 import ButtonWrapper from '../ButtonWrapper/ButtonWrapper';
 import ChipList from '../ChipList/ChipList';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
+import { appTheme } from '../Theme/appTheme';
 
 const WINDOW_HEIGHT = Dimensions.get('window').height;
 
 const APPROX_STATUSBAR_HEIGHT = Platform.select({
-    android: StatusBar.currentHeight + MD3LightTheme.spacing.x5 ?? 0,
+    android: StatusBar.currentHeight + appTheme.spacing.x5 ?? 0,
     ios: 0,
 });
 
@@ -99,7 +99,7 @@ function OptionPickerActionSheet({
                     )}
                     onPress={readOnly ? null : showActionSheet}
                     onClose={isChipRemoveable && !readOnly ? handleRemoveChip : null}
-                    chipStyle={{ marginBottom: MD3LightTheme.spacing.x2 }}
+                    chipStyle={{ marginBottom: appTheme.spacing.x2 }}
                 />
                 {readOnly ? null : (
                     <ButtonWrapper
@@ -150,11 +150,7 @@ function OptionPickerActionSheet({
                     <Button
                         mode="outlined"
                         uppercase
-                        style={[
-                            JMSStyles.button,
-                            JMSStyles.buttonWithInset,
-                            { marginBottom: moderateScale(APPROX_STATUSBAR_HEIGHT) },
-                        ]}
+                        style={[JMSStyles.button, JMSStyles.buttonWithInset, { marginBottom: APPROX_STATUSBAR_HEIGHT }]}
                         disabled={isDisabled}
                         onPress={handlePickButtonPress}
                     >

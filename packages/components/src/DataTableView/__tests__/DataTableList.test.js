@@ -6,9 +6,10 @@ import React from 'react';
 import { FlatList } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { DataTable, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { DataTable, Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import DataTableList from '../DataTableList';
 
 // The virtualized table: a Paper table on a FlatList that asks the host for the next page near its end.
@@ -20,7 +21,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -69,24 +70,24 @@ describe('DataTableList', () => {
         const tree = render(table());
         tree.root
             .findAllByType(DataTable.Title)
-            .forEach((title) => expect(title.props.textStyle).toEqual(MD3LightTheme.fonts.titleSmall));
+            .forEach((title) => expect(title.props.textStyle).toEqual(appTheme.fonts.titleSmall));
         const cells = tree.root.findAllByType(DataTable.Cell);
         expect(cells.length).toBeGreaterThan(0);
-        cells.forEach((cell) => expect(cell.props.textStyle).toEqual(MD3LightTheme.fonts.bodyMedium));
+        cells.forEach((cell) => expect(cell.props.textStyle).toEqual(appTheme.fonts.bodyMedium));
     });
 
     it('paints the sticky header with the surface, so the rows scrolling under it never show through', () => {
         const tree = render(table());
         expect(tree.root.findByType(DataTable.Header).props.style).toEqual({
-            backgroundColor: MD3LightTheme.colors.surface,
+            backgroundColor: appTheme.colors.surface,
         });
     });
 
     it('places rows at a fixed height without measuring them (the MD3 48dp row)', () => {
         const tree = render(table());
         expect(listOf(tree).props.getItemLayout(ROWS, 3)).toEqual({
-            length: MD3LightTheme.spacing.x12,
-            offset: MD3LightTheme.spacing.x12 * 3,
+            length: appTheme.spacing.x12,
+            offset: appTheme.spacing.x12 * 3,
             index: 3,
         });
     });
@@ -98,15 +99,13 @@ describe('DataTableList', () => {
         expect(onLoadMore).toHaveBeenCalledTimes(1);
 
         act(() =>
-            tree.update(
-                <Provider theme={MD3LightTheme}>{table({ hasMore: true, loadingMore: true, onLoadMore })}</Provider>
-            )
+            tree.update(<Provider theme={appTheme}>{table({ hasMore: true, loadingMore: true, onLoadMore })}</Provider>)
         );
         act(() => listOf(tree).props.onEndReached({ distanceFromEnd: 0 }));
         expect(onLoadMore).toHaveBeenCalledTimes(1);
         expect(hostOf(tree, 't-loading-more')).toBeTruthy();
 
-        act(() => tree.update(<Provider theme={MD3LightTheme}>{table({ hasMore: false, onLoadMore })}</Provider>));
+        act(() => tree.update(<Provider theme={appTheme}>{table({ hasMore: false, onLoadMore })}</Provider>));
         act(() => listOf(tree).props.onEndReached({ distanceFromEnd: 0 }));
         expect(onLoadMore).toHaveBeenCalledTimes(1);
     });

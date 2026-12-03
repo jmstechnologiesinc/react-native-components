@@ -1,14 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { FlatList, View } from 'react-native';
 
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
-
 import { useFeedColumns } from '../Layout/Feed';
-import { sectionPaddings } from '../ScreenWrapper/ScreenWrapperSection';
+import { useSideInset } from '../Layout/LayoutContext';
 import VendorListItem from './VendorListItem';
 
 const keyExtractor = (item) => `vendor-list-${item.id}`;
-const Separator = () => <View style={{ marginBottom: MD3LightTheme.spacing.x2 }} />;
 
 /**
  * The vendors as MD3's feed (Layout `Feed`), virtualized: one column of cards on a phone and more where they fit,
@@ -17,17 +14,30 @@ const Separator = () => <View style={{ marginBottom: MD3LightTheme.spacing.x2 }}
  * whole width.
  */
 const VendorList = ({ sections, onPress, withPaddingHorizontal, ...props }) => {
-    const { columns, itemWidth, gap, onLayout } = useFeedColumns(
-        withPaddingHorizontal ? sectionPaddings.left + sectionPaddings.right : 0
-    );
-    // A row of several columns keeps the side margins and the gap (FlatList's `columnWrapperStyle`, which a single
-    // column does not have); a single column's card keeps the margins itself.
-    const rowMargins = withPaddingHorizontal
-        ? { paddingLeft: sectionPaddings.left, paddingRight: sectionPaddings.right }
-        : null;
-    const cardMargins = withPaddingHorizontal
-        ? { marginLeft: sectionPaddings.left, marginRight: sectionPaddings.right }
-        : null;
+    // The system's feed grid (Layout `useFeedColumns`, as `Feed` and DocumentCovers): columns at least
+    // `feedColumnMinWidth` wide on every window, its gap between them. That keeps m3's feed (canonical-examples/feed):
+    // one column filling the pane on a compact window, more and wider columns as the window grows (owner, 2026-12-02).
+    // Its side margins are the system's side inset (`useSideInset`), as a ScreenWrapper section's.
+    const sideInset = useSideInset();
+    const margin = withPaddingHorizontal ? sideInset : 0;
+    const { columns, itemWidth, gap } = useFeedColumns(2 * margin);
+    // A card fills its cell, and a cell is its share of the row (a percentage): the cards follow the list's width in
+    // the same layout pass, so a resized window never shows them a frame late at the width the list had. The gap is
+    // half of it on each side of a cell, the row giving that half back at its edges (the side margins stay exact).
+    // A single column's card keeps the side margins itself (FlatList has no row for one column).
+    const rowStyle = withPaddingHorizontal
+        ? { paddingLeft: margin - gap / 2, paddingRight: margin - gap / 2 }
+        : { marginHorizontal: -gap / 2 };
+    const cellStyle = { width: `${100 / columns}%`, paddingHorizontal: gap / 2 };
+    const cardMargins = withPaddingHorizontal ? { marginLeft: margin, marginRight: margin } : null;
+    // The rows as far apart as the columns, the feed's gap (MD3 cards: 8 dp at most between cards), and as much
+    // under the last one.
+    const separator = useMemo(() => <View style={{ height: gap }} />, [gap]);
+
+    // The cards' photos are fetched once, at their column's width: the width the list is given is its final one from
+    // the first frame (`useFeedColumns`), so no photo is fetched at a guess and again. A list kept mounted while
+    // hidden keeps the width it was given, and its photos with it.
+    const photoWidth = itemWidth;
 
     return (
         <FlatList
@@ -36,21 +46,21 @@ const VendorList = ({ sections, onPress, withPaddingHorizontal, ...props }) => {
             key={`vendor-list-columns-${columns}`}
             data={sections.flatMap((section) => section.data)}
             numColumns={columns}
-            columnWrapperStyle={columns > 1 ? [{ gap }, rowMargins] : undefined}
-            onLayout={onLayout}
+            columnWrapperStyle={columns > 1 ? rowStyle : undefined}
             keyExtractor={keyExtractor}
-            renderItem={({ item }) => (
-                <VendorListItem
-                    item={item}
-                    width={itemWidth}
-                    style={columns > 1 ? null : cardMargins}
-                    onPress={onPress}
-                />
-            )}
+            renderItem={({ item }) =>
+                columns > 1 ? (
+                    <View style={cellStyle}>
+                        <VendorListItem item={item} photoWidth={photoWidth} onPress={onPress} />
+                    </View>
+                ) : (
+                    <VendorListItem item={item} photoWidth={photoWidth} style={cardMargins} onPress={onPress} />
+                )
+            }
             showsVerticalScrollIndicator={false}
             showsHorizontalScrollIndicator={false}
-            ItemSeparatorComponent={Separator}
-            ListFooterComponent={Separator}
+            ItemSeparatorComponent={separator}
+            ListFooterComponent={separator}
         />
     );
 };

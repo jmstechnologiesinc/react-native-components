@@ -1,10 +1,11 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { List, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { List } from 'react-native-paper';
 
 import { useListInsets, withLeadingInset } from '../List/listInsets';
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 import { listAvatar } from './listLeading';
 
 /**
@@ -16,7 +17,7 @@ import { listAvatar } from './listLeading';
  *     `<testID>` and `<testID>-<key>`
  */
 const StepList = ({ items, testID }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const insets = useListInsets();
     return (
         <View accessibilityRole="list" testID={testID}>

@@ -2,13 +2,14 @@ import React from 'react';
 
 import { StyleSheet, View } from 'react-native';
 
-import { MD3LightTheme, Text, TouchableRipple } from '@jmstechnologiesinc/react-native-paper';
+import { Text, TouchableRipple } from 'react-native-paper';
 
+import { appTheme } from '../Theme/appTheme';
 import { isEmptyRange, toBars } from './utils';
 
 // The plot needs an explicit height for the bars to be sized as a percentage of it. Two spacing
 // steps keep a week readable without pushing the breakdown below the fold on a small phone.
-const PLOT_HEIGHT = MD3LightTheme.spacing.x15 * 2;
+const PLOT_HEIGHT = appTheme.spacing.x15 * 2;
 
 /**
  * Earnings per bucket, one bar each. Sizing and peak detection live in `utils.js`; this only
@@ -75,28 +76,28 @@ const styles = StyleSheet.create({
     },
     column: {
         flex: 1,
-        paddingVertical: MD3LightTheme.spacing.x2,
+        paddingVertical: appTheme.spacing.x2,
     },
     plot: {
         height: PLOT_HEIGHT,
         justifyContent: 'flex-end',
     },
     bar: {
-        marginHorizontal: MD3LightTheme.spacing.x1,
-        borderTopLeftRadius: MD3LightTheme.spacing.x1,
-        borderTopRightRadius: MD3LightTheme.spacing.x1,
-        backgroundColor: MD3LightTheme.colors.primaryContainer,
+        marginHorizontal: appTheme.spacing.x1,
+        borderTopLeftRadius: appTheme.spacing.x1,
+        borderTopRightRadius: appTheme.spacing.x1,
+        backgroundColor: appTheme.colors.primaryContainer,
     },
     barHighlighted: {
-        backgroundColor: MD3LightTheme.colors.primary,
+        backgroundColor: appTheme.colors.primary,
     },
     barEmpty: {
-        backgroundColor: MD3LightTheme.colors.surfaceDisabled,
+        backgroundColor: appTheme.colors.surfaceDisabled,
     },
     label: {
-        marginTop: MD3LightTheme.spacing.x1,
+        marginTop: appTheme.spacing.x1,
         textAlign: 'center',
-        color: MD3LightTheme.colors.onSurfaceVariant,
+        color: appTheme.colors.onSurfaceVariant,
     },
 });
 

@@ -3,13 +3,14 @@ import { StyleSheet, View } from 'react-native';
 
 import MapboxGL from '@rnmapbox/maps';
 
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+
+import { appTheme } from '../Theme/appTheme';
 
 const MapboxGLWrapperPointAnnotationMaterialIcon = ({ id, coordinate, iconName = 'map-marker', iconSize = 32 }) => (
     <MapboxGL.PointAnnotation id={id} coordinate={coordinate}>
         <View style={styles.destinationIcon}>
-            <MaterialCommunityIcons name={iconName} size={iconSize} color={MD3LightTheme.colors.primary} />
+            <MaterialCommunityIcons name={iconName} size={iconSize} color={appTheme.colors.primary} />
         </View>
     </MapboxGL.PointAnnotation>
 );

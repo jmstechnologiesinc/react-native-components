@@ -1,18 +1,19 @@
 import React from 'react';
 
-import { Divider, MD3LightTheme, HelperText } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, HelperText } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import Accounting from '../Accounting/Accounting';
+import { appTheme } from '../Theme/appTheme';
 
 const CheckoutSummary = ({ netFeeList = [], termsAndConditions }) => {
     if (!netFeeList.length) return null;
 
     return (
         <>
-            <Divider style={{ marginTop: MD3LightTheme.spacing.x4 }} />
+            <Divider style={{ marginTop: appTheme.spacing.x4 }} />
             <ScreenWrapper.Section>
-                <Accounting feeList={netFeeList} style={{ marginTop: MD3LightTheme.spacing.x4 }} />
+                <Accounting feeList={netFeeList} style={{ marginTop: appTheme.spacing.x4 }} />
             </ScreenWrapper.Section>
             {termsAndConditions && (
                 <ScreenWrapper.Section>

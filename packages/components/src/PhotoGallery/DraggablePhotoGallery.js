@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 
 import { StyleSheet, TouchableOpacity } from 'react-native';
-import { IconButton, List, Switch } from '@jmstechnologiesinc/react-native-paper';
+import { IconButton, MD3Colors, Switch } from 'react-native-paper';
 import DraggableFlatList, { ScaleDecorator, NestableScrollContainer } from 'react-native-draggable-flatlist';
-import { MD3Colors, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
-import PhotoGalleryMainImage from './PhotoGalleryMainImage';
+import { appTheme } from '../Theme/appTheme';
+import { localized } from '../Localization/Localization';
+import { IMAGE_SIZE, imageKitListImage } from '../utils';
+import { Item as JMSItem } from '../List/List';
+import SegmentedButtonGroup from '../SegmentedButtonGroup/SegmentedButtonGroup';
+import PhotoGalleryFrame from './PhotoGalleryFrame';
 import PhotoGalleryItem from './PhotoGalleryItem';
 import { renderImageSeparator } from './PhotoGallery';
-import SegmentedButtonGroup from '../SegmentedButtonGroup/SegmentedButtonGroup';
-import { localized } from '../Localization/Localization';
 import JMSStyles from '../styles';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
@@ -26,10 +28,10 @@ const withPhotoOptions = (photo, options) =>
 const photoKey = (item) => (typeof item === 'string' ? item : item?.fileName ?? item?.path ?? item?.uri);
 
 /**
- * An editable gallery: the selected photo in its kind's frame, the photos as thumbnails to reorder (long press and
- * drag) or remove. A product gallery also edits the selected photo's options below it: what it shows (food fills its
- * frame, any other product is shown whole) and whether its background is removed. The frame shows the photo as the
- * customer will see it.
+ * An editable gallery: the selected photo in the frame the customer's gallery shows it in (PhotoGalleryFrame, its
+ * `kind`'s shape), the photos as thumbnails to reorder (long press and drag) or remove. A product gallery also edits the
+ * selected photo's options below it: what it shows (food fills its frame, any other product is shown whole) and whether
+ * its background is removed.
  *
  * @param {{photos: Array<string|object>, onChange: Function, isDisabled?: boolean,
  *     kind?: 'product'|'store'|'vehicle'}} props
@@ -42,6 +44,7 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
     const renderItem = ({ item, drag, isActive, getIndex }) => {
         const index = getIndex();
         const isSelected = index === selectedIndex;
+        const position = { index: index + 1, count: photos.length };
         return (
             <ScaleDecorator>
                 <TouchableOpacity
@@ -49,9 +52,18 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
                     onPress={() => setSelectedIndex(index)}
                     onLongPress={drag}
                     disabled={isActive}
-                    style={[isActive ? JMSStyles.activeItem : null, { marginVertical: MD3LightTheme.spacing.x2 }]}
+                    style={[isActive ? JMSStyles.activeItem : null, { marginVertical: appTheme.spacing.x2 }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={localized('global.photoOf', position)}
+                    accessibilityState={{ selected: isSelected }}
                 >
-                    <PhotoGalleryItem photo={item} kind={kind} isActive={isSelected || isActive} />
+                    {/* Room for the remove button's touch target on the photo (IMAGE_SIZE.editableThumbnail). A photo
+                        just picked (`{ uri }`) is shown as it is. */}
+                    <PhotoGalleryItem
+                        isActive={isSelected || isActive}
+                        size={IMAGE_SIZE.editableThumbnail}
+                        uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.editableThumbnail, kind)}
+                    />
                     <IconButton
                         icon={MATERIAL_ICONS.remove}
                         mode="contained"
@@ -59,6 +71,7 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
                         iconColor={MD3Colors.error50}
                         onPress={() => onRemove(index)}
                         style={styles.iconPosition}
+                        accessibilityLabel={localized('global.removePhotoOf', position)}
                     />
                 </TouchableOpacity>
             </ScaleDecorator>
@@ -86,10 +99,21 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
 
     return photos?.length > 0 ? (
         <>
-            <PhotoGalleryMainImage
+            <PhotoGalleryFrame
                 photo={selectedOptions && !selectedPhoto?.uri ? selectedOptions : selectedPhoto}
                 kind={kind}
             />
+            <NestableScrollContainer>
+                <DraggableFlatList
+                    horizontal
+                    data={photos}
+                    onDragEnd={onDragEnd}
+                    keyExtractor={photoKey}
+                    renderItem={renderItem}
+                    ItemSeparatorComponent={renderImageSeparator}
+                    showsHorizontalScrollIndicator={false}
+                />
+            </NestableScrollContainer>
             {selectedOptions ? (
                 <>
                     <SegmentedButtonGroup
@@ -102,7 +126,7 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
                         }))}
                         style={styles.options}
                     />
-                    <List.Item
+                    <JMSItem
                         title={localized('removeBackground')}
                         description={localized('removeBackgroundDescription')}
                         disabled={isDisabled}
@@ -118,17 +142,6 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
                     />
                 </>
             ) : null}
-            <NestableScrollContainer>
-                <DraggableFlatList
-                    horizontal
-                    data={photos}
-                    onDragEnd={onDragEnd}
-                    keyExtractor={photoKey}
-                    renderItem={renderItem}
-                    ItemSeparatorComponent={renderImageSeparator}
-                    showsHorizontalScrollIndicator={false}
-                />
-            </NestableScrollContainer>
         </>
     ) : null;
 };
@@ -136,12 +149,12 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
 const styles = StyleSheet.create({
     iconPosition: {
         position: 'absolute',
-        right: -MD3LightTheme.spacing.x1,
+        right: -appTheme.spacing.x1,
         bottom: 0,
         margin: 0,
     },
     options: {
-        marginTop: MD3LightTheme.spacing.x2,
+        marginTop: appTheme.spacing.x2,
     },
 });
 

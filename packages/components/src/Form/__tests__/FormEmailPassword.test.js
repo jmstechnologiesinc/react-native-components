@@ -9,8 +9,9 @@ jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { HelperText, MD3LightTheme, Provider, TextInput } from '@jmstechnologiesinc/react-native-paper';
+import { HelperText, Provider, TextInput } from 'react-native-paper';
 
+import { appTheme } from '../../Theme/appTheme';
 import FormEmailPassword from '../FormEmailPassword';
 
 // Paper's HelperText animates its entrance: its timers run inside the test, as the inputs' own suite runs them.
@@ -22,7 +23,7 @@ const emailSectionOf = (props) => {
     let tree;
     act(() => {
         tree = renderer.create(
-            <Provider theme={MD3LightTheme}>
+            <Provider theme={appTheme}>
                 <FormEmailPassword
                     email="ada@example.com"
                     showPasswordInput={false}

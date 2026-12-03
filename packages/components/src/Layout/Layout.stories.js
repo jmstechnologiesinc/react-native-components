@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
-import { MD3LightTheme, Provider, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Provider, Text } from 'react-native-paper';
 
 import { LAYOUT, PANE, Pane, PaneFooter, PaneHeader, PaneLayout, BottomSheet } from '.';
 import Body from './Body';
@@ -9,6 +9,7 @@ import Panes from './Panes';
 import SideSheet from './SideSheet';
 import ListRow from '../ListRow/ListRow';
 import SideNav from '../SideNav/SideNav';
+import { appTheme, useAppTheme } from '../Theme/appTheme';
 
 export default {
     title: 'packages/Layout',
@@ -16,7 +17,7 @@ export default {
 
 // The window the panes sit on: MD3 paints it `elevation.level3`.
 const Window = ({ children }) => {
-    const { colors } = useTheme();
+    const { colors } = useAppTheme();
     return (
         <View style={{ flex: 1, minHeight: 560, flexDirection: 'row', backgroundColor: colors.elevation.level3 }}>
             {children}
@@ -40,7 +41,7 @@ const ListPane = ({ onOpen }) => (
 const DetailPane = ({ title }) => (
     <Pane accessibilityLabel="Task">
         <PaneHeader title={title ?? 'No task'} actions={[{ icon: 'refresh', label: 'Refresh', onPress: () => {} }]} />
-        <View style={{ flex: 1, padding: MD3LightTheme.spacing.x4 }}>
+        <View style={{ flex: 1, padding: appTheme.spacing.x4 }}>
             <Text>The task's details.</Text>
         </View>
         <PaneFooter
@@ -56,7 +57,7 @@ const DetailPane = ({ title }) => (
 const SupportingPane = () => (
     <Pane accessibilityLabel="Partner">
         <PaneHeader title="Partner" />
-        <View style={{ padding: MD3LightTheme.spacing.x4 }}>
+        <View style={{ padding: appTheme.spacing.x4 }}>
             <Text>Supporting information.</Text>
         </View>
     </Pane>
@@ -109,7 +110,8 @@ export const L2A = () => {
     );
 };
 
-// Below expanded the supporting pane opens in a bottom sheet from the primary pane's header.
+// MD3's supporting pane: beside the primary pane from expanded (trailing by default; `supportingPlacement` puts it
+// leading), below it on medium, and in a standard bottom sheet over it on compact.
 export const L2B = () => (
     <Provider>
         <Window>
@@ -137,12 +139,12 @@ export const Sheets = () => {
                     />
                 </Pane>
                 <SideSheet visible={side} onDismiss={() => setSide(false)} title="Validation">
-                    <Text style={{ padding: MD3LightTheme.spacing.x6 }}>
+                    <Text style={{ padding: appTheme.spacing.x6 }}>
                         Esc, the scrim or the close button dismiss it.
                     </Text>
                 </SideSheet>
                 <BottomSheet visible={bottom} onDismiss={() => setBottom(false)} title="Checks">
-                    <Text style={{ padding: MD3LightTheme.spacing.x6 }}>
+                    <Text style={{ padding: appTheme.spacing.x6 }}>
                         Esc, the scrim or the close button dismiss it.
                     </Text>
                 </BottomSheet>

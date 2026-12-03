@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { List, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { List, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 /**
  * One option of a choice that is shown, not asked (a read-only form in the partner console): its title and
@@ -27,7 +28,7 @@ const CheckedRow = ({
     descriptionNumberOfLines = 2,
     testID,
 }) => {
-    const { colors, spacing } = useTheme();
+    const { colors, spacing } = useAppTheme();
     return (
         <View
             role="listitem"

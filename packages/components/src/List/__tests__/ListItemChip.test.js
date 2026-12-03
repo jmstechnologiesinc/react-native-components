@@ -1,9 +1,10 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Chip, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Chip, Provider } from 'react-native-paper';
 import { ITEM_TYPE, ITEM_TYPE_ICON_MAPPING } from '@jmstechnologiesinc/commons';
 
+import { appTheme } from '../../Theme/appTheme';
 import ListItemChip from '../ListItemChip';
 
 const mounted = [];
@@ -11,7 +12,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;

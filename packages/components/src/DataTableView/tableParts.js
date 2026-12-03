@@ -1,11 +1,22 @@
 import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { DataTable, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { DataTable } from 'react-native-paper';
 
+import { isWeb } from '../accessibility';
+import { useAppTheme } from '../Theme/appTheme';
 import { EMPTY_VALUE } from '../valueText';
 
 export const isBlank = (value) => value === undefined || value === null || value === '';
+
+/**
+ * ARIA table semantics for the web, where react-native-web renders the table as nested `div`s (`table`, `row`,
+ * `columnheader`, `cell`). Paper's DataTable parts pass these standard props to their view; native keeps its own
+ * accessibility tree.
+ *
+ * @param {object} props
+ */
+export const webTableProps = (props) => (isWeb() ? props : {});
 
 /**
  * A column's box: its `flex`, and — for a numeric column that another column follows — a trailing inset of
@@ -26,25 +37,35 @@ const columnStyle = (column, isLast, spacing) => [
  *     onSort: (key: string) => void, sortLabel: (title: string) => string, style?: any, testID: string}} props
  */
 export const TableHeader = ({ columns, sort, onSort, sortLabel, style, testID }) => {
-    const { spacing, fonts } = useTheme();
+    const { spacing, fonts } = useAppTheme();
     return (
-        <DataTable.Header style={style}>
+        <DataTable.Header style={style} {...webTableProps({ role: 'row' })}>
             {columns.map((column, index) => {
                 const sorted = sort?.key === column.key ? sort.direction : undefined;
+                // The column's header box carries the header semantics (and its sort); Paper's title inside is the
+                // button that sorts it.
                 return (
-                    <DataTable.Title
+                    <View
                         key={column.key}
-                        numeric={column.numeric}
-                        sortDirection={column.sortable ? sorted : undefined}
-                        onPress={column.sortable ? () => onSort(column.key) : undefined}
-                        style={columnStyle(column, index === columns.length - 1, spacing)}
-                        textStyle={fonts.titleSmall}
-                        accessibilityRole={column.sortable ? 'button' : undefined}
-                        accessibilityLabel={column.sortable ? sortLabel(column.title) : undefined}
-                        testID={`${testID}-title-${column.key}`}
+                        style={[styles.titleCell, ...columnStyle(column, index === columns.length - 1, spacing)]}
+                        {...webTableProps({
+                            role: 'columnheader',
+                            ...(column.sortable ? { 'aria-sort': sorted ?? 'none' } : {}),
+                        })}
                     >
-                        {column.title}
-                    </DataTable.Title>
+                        <DataTable.Title
+                            numeric={column.numeric}
+                            sortDirection={column.sortable ? sorted : undefined}
+                            onPress={column.sortable ? () => onSort(column.key) : undefined}
+                            style={styles.fill}
+                            textStyle={fonts.titleSmall}
+                            accessibilityRole={column.sortable ? 'button' : undefined}
+                            accessibilityLabel={column.sortable ? sortLabel(column.title) : undefined}
+                            testID={`${testID}-title-${column.key}`}
+                        >
+                            {column.title}
+                        </DataTable.Title>
+                    </View>
                 );
             })}
         </DataTable.Header>
@@ -60,12 +81,12 @@ export const TableHeader = ({ columns, sort, onSort, sortLabel, style, testID })
  * cell's row, would pin it to the top of the 48dp row instead.
  */
 const Cell = ({ column, content, isLast }) => {
-    const { spacing, fonts } = useTheme();
+    const { spacing, fonts } = useAppTheme();
     const style = columnStyle(column, isLast, spacing);
     if (React.isValidElement(content)) {
         return (
             <View
-                {...(Platform.OS === 'web' ? { role: 'cell' } : {})}
+                {...webTableProps({ role: 'cell' })}
                 style={[styles.cell, column.numeric && styles.numeric, ...style]}
             >
                 <View style={styles.element}>{content}</View>
@@ -74,7 +95,12 @@ const Cell = ({ column, content, isLast }) => {
     }
     return (
         // MD3's `bodyMedium`, the M3 table's row type (Paper's cell text has no type-scale role).
-        <DataTable.Cell numeric={column.numeric} style={style} textStyle={fonts.bodyMedium}>
+        <DataTable.Cell
+            numeric={column.numeric}
+            style={style}
+            textStyle={fonts.bodyMedium}
+            {...webTableProps({ role: 'cell' })}
+        >
             {isBlank(content) ? EMPTY_VALUE : content}
         </DataTable.Cell>
     );
@@ -88,7 +114,7 @@ const Cell = ({ column, content, isLast }) => {
  *     onPress?: () => void, accessibilityLabel?: string, testID: string}} props
  */
 export const TableRow = ({ columns, row, selected = false, onPress, accessibilityLabel, testID }) => {
-    const { colors } = useTheme();
+    const { colors } = useAppTheme();
     return (
         <DataTable.Row
             onPress={onPress}
@@ -96,6 +122,7 @@ export const TableRow = ({ columns, row, selected = false, onPress, accessibilit
             aria-selected={selected}
             aria-label={accessibilityLabel}
             testID={testID}
+            {...webTableProps({ role: 'row' })}
         >
             {columns.map((column, index) => (
                 <Cell
@@ -122,5 +149,13 @@ const styles = StyleSheet.create({
     // A box the size of its element (never the cell's width), so a numeric cell still ends at the trailing edge.
     element: {
         flexShrink: 1,
+    },
+    // A column's header box takes the column's share, as Paper's title does (`flex: 1` unless the column sets one);
+    // the title fills it.
+    titleCell: {
+        flex: 1,
+    },
+    fill: {
+        flex: 1,
     },
 });

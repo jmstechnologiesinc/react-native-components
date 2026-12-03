@@ -6,9 +6,10 @@ import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { List, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { List, Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import ListRow from '../ListRow';
 import { iconSlot, nodeSlot } from '../listSlots';
 
@@ -19,7 +20,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -60,7 +61,12 @@ describe('ListRow', () => {
         const item = itemOf(tree);
         expect(item.props['aria-current']).toBe('true');
         expect(item.props['aria-label']).toBe('Queue, 3 tasks');
-        expect(StyleSheet.flatten(item.props.style).backgroundColor).toBe(MD3LightTheme.colors.secondaryContainer);
+        expect(StyleSheet.flatten(item.props.style).backgroundColor).toBe(appTheme.colors.secondaryContainer);
+        // ListTokens ItemSelected*: label, supporting text and slots onSecondaryContainer.
+        expect(item.props.theme.colors).toEqual({
+            onSurface: appTheme.colors.onSecondaryContainer,
+            onSurfaceVariant: appTheme.colors.onSecondaryContainer,
+        });
     });
 
     it('draws details under the description, a trailing node, an icon, and children under the row', () => {
@@ -88,8 +94,8 @@ describe('ListRow', () => {
         const flush = StyleSheet.flatten(itemOf(render(<ListRow title="A" inset={false} />)).props.style);
         expect(flush.paddingHorizontal).toBe(0);
         const rounded = StyleSheet.flatten(itemOf(render(<ListRow title="B" rounded />)).props.style);
-        expect(rounded.marginHorizontal).toBe(MD3LightTheme.spacing.x3);
-        expect(rounded.borderRadius).toBe(MD3LightTheme.roundness * 4);
+        expect(rounded.marginHorizontal).toBe(appTheme.spacing.x3);
+        expect(rounded.borderRadius).toBe(appTheme.roundness * 4);
     });
 });
 

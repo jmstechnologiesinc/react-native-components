@@ -1,9 +1,8 @@
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
 import { StyleSheet } from 'react-native';
 
 export default ({
         getSeparatorHeight = () => StyleSheet.hairlineWidth,
-        getSectionHeaderHeight = () => moderateScale(48),
+        getSectionHeaderHeight = () => 48,
         getSectionFooterHeight = () => 0,
         listHeaderHeight = 0,
     }) =>
@@ -37,10 +36,7 @@ export default ({
 
                     const isData = data[sectionIndex].data[rowIndex];
 
-                    const setDynamicSize =
-                        isData.description === undefined && isData.photo === null
-                            ? moderateScale(56)
-                            : moderateScale(100);
+                    const setDynamicSize = isData.description === undefined && isData.photo === null ? 56 : 100;
 
                     const getItemHeight = () => setDynamicSize;
 
@@ -76,8 +72,7 @@ export default ({
                 const isData = data[sectionIndex].data[rowIndex];
                 // Same estimate the offset accumulator above uses, and the same one
                 // ProductListItem sizes itself with
-                const setDynamicSize =
-                    isData.description === undefined && isData.photo === null ? moderateScale(56) : moderateScale(100);
+                const setDynamicSize = isData.description === undefined && isData.photo === null ? 56 : 100;
 
                 const getItemHeight = () => setDynamicSize;
 

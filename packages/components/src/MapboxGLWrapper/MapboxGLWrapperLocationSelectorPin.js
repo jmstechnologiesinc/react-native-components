@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
-import { IconButton, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { IconButton } from 'react-native-paper';
+import { appTheme } from '../Theme/appTheme';
 import { LOCATION_LIST_ITEM, LOCATION_LIST_ITEM_MAPPING } from '../LocationListItem/LocationListItem';
 const MapboxGLWrapperLocationSelectorPin = () => {
     return (
@@ -15,8 +16,8 @@ const MapboxGLWrapperLocationSelectorPin = () => {
         >
             <IconButton
                 icon={LOCATION_LIST_ITEM_MAPPING[LOCATION_LIST_ITEM.mapMarkerCheckOutline]}
-                size={MD3LightTheme.spacing.x12}
-                iconColor={MD3LightTheme.colors.primary}
+                size={appTheme.spacing.x12}
+                iconColor={appTheme.colors.primary}
             />
         </View>
     );

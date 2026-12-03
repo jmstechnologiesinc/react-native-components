@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { TextInput } from '@jmstechnologiesinc/react-native-paper';
+import { TextInput } from 'react-native-paper';
 
 // The «show» toggle is an entry aid for whoever types the secret: a disabled
 // input never offered it, and `readOnly` (optional; the partner console, through

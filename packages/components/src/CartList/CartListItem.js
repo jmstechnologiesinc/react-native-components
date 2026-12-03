@@ -2,17 +2,19 @@ import React, { useRef } from 'react';
 
 import { View } from 'react-native';
 
-import { Text, Button, List, MD3LightTheme, Divider, Avatar, MD3Colors } from '@jmstechnologiesinc/react-native-paper';
+import { Text, Button, List, Avatar, MD3Colors } from 'react-native-paper';
 import { CART_ITEM_TYPE } from '@jmstechnologiesinc/cart';
 
 import CartListProductItem from './CartListProductItem';
 import ScreenWrapper from '../ScreenWrapper';
-import { AVATAR_SIZE, imageKitLogo, imageKitStoreAvatar, itemSeparator } from '../utils';
+import { IMAGE_SIZE, imageKitLogo, imageKitStoreAvatar, itemSeparator } from '../utils';
 import SwipeToDelete from '../SwipeToDelete/SwipeToDelete';
 import { Item as JMSItem } from '../List/List';
+import ListDivider from '../ListRow/ListDivider';
 import ButtonWrapper from '../ButtonWrapper/ButtonWrapper';
 import { getMainPhoto, MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 import { localized } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
 
 const CartListItem = ({
     title,
@@ -39,7 +41,7 @@ const CartListItem = ({
         return (
             <ScreenWrapper.Section
                 withPaddingHorizontal
-                style={{ paddingTop: MD3LightTheme.spacing.x8, paddingBottom: MD3LightTheme.spacing.x4 }}
+                style={{ paddingTop: appTheme.spacing.x8, paddingBottom: appTheme.spacing.x4 }}
             >
                 <Button mode="contained" onPress={() => onCheckout(item.vendorIds)}>
                     {checkoutTitle}
@@ -48,7 +50,7 @@ const CartListItem = ({
         );
     } else if (type === 'industryWarning') {
         return (
-            <View style={{ marginTop: MD3LightTheme.spacing.x4, marginBottom: MD3LightTheme.spacing.x4 }}>
+            <View style={{ marginTop: appTheme.spacing.x4, marginBottom: appTheme.spacing.x4 }}>
                 <Text variant={'headlineMedium'}>{vendor.title}</Text>
                 <Text variant={'bodyMedium'}>{description}</Text>
             </View>
@@ -58,10 +60,10 @@ const CartListItem = ({
     }
 
     // The store's logo when it has one, whole; otherwise its first photo, cut around its subject (a store's photo is a
-    // scene, not a face).
+    // scene, not a face). Drawn as MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar), the store icon when it has none.
     const storeAvatarUri = vendor.logo
-        ? imageKitLogo(vendor.logo, AVATAR_SIZE)
-        : imageKitStoreAvatar(getMainPhoto(vendor.photos), AVATAR_SIZE);
+        ? imageKitLogo(vendor.logo, IMAGE_SIZE.listAvatar)
+        : imageKitStoreAvatar(getMainPhoto(vendor.photos), IMAGE_SIZE.listAvatar);
 
     return (
         <>
@@ -74,9 +76,13 @@ const CartListItem = ({
                     descriptionNumberOfLines={0}
                     left={(props) =>
                         storeAvatarUri ? (
-                            <Avatar.Image style={props.style} source={{ uri: storeAvatarUri }} />
+                            <Avatar.Image
+                                style={props.style}
+                                size={IMAGE_SIZE.listAvatar}
+                                source={{ uri: storeAvatarUri }}
+                            />
                         ) : (
-                            <Avatar.Icon style={props.style} icon={MATERIAL_ICONS.store} />
+                            <Avatar.Icon style={props.style} size={IMAGE_SIZE.listAvatar} icon={MATERIAL_ICONS.store} />
                         )
                     }
                 />
@@ -97,7 +103,7 @@ const CartListItem = ({
                             interpunctAttributeGroup={false}
                         />
                         {itemSeparator(index, productList.length) ? (
-                            <Divider horizontalInset key={`cart-list-item-divider-${index}`} />
+                            <ListDivider key={`cart-list-item-divider-${index}`} />
                         ) : null}
                     </SwipeToDelete>
                 ))}

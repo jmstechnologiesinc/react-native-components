@@ -1,11 +1,12 @@
 import React from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 
-import { HelperText, MD3LightTheme, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { HelperText } from 'react-native-paper';
 
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { ChangedHelperText } from '../Form/FormField';
+import { appTheme, useAppTheme } from '../Theme/appTheme';
 
 /**
  * The photos of a gallery, display only (C-35): the web-safe counterpart of
@@ -20,10 +21,10 @@ const PhotoGalleryDisplay = ({
     title = localized('photos'),
     emptyLabel = localized('global.noPhotos'),
     highlighted = false,
-    size = MD3LightTheme.spacing.x20,
+    size = appTheme.spacing.x20,
     testID = 'photo-gallery',
 }) => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const photos = Array.isArray(photoUrls) ? photoUrls.filter(Boolean) : [];
 
     return (
@@ -65,7 +66,7 @@ const PhotoGalleryDisplay = ({
 
 const styles = StyleSheet.create({
     photo: {
-        marginRight: MD3LightTheme.spacing.x2,
+        marginRight: appTheme.spacing.x2,
     },
     last: {
         marginRight: 0,

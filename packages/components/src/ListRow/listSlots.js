@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { List } from '@jmstechnologiesinc/react-native-paper';
+import { List } from 'react-native-paper';
 
 // Render props for Paper `List.Item` slots (`left`, `right`, `description`),
 // built outside the component so a row does not define a new component on

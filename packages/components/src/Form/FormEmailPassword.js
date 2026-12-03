@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { TextInput, Button, HelperText, MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { TextInput, Button, HelperText } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 

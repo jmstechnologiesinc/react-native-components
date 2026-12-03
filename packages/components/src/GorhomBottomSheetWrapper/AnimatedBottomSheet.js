@@ -1,8 +1,8 @@
 import React, { forwardRef, useCallback, useMemo } from 'react';
 import BottomSheet, { BottomSheetBackdrop } from '@jmstechnologiesinc/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
 import { Dimensions, Platform, StyleSheet } from 'react-native';
+import { appTheme } from '../Theme/appTheme';
 
 const screenHeight = Dimensions.get('window').height;
 export const MIDDLE_SNAP_POINT = screenHeight * 0.75;
@@ -24,6 +24,13 @@ export const AnimatedBottomSheet = forwardRef(
             isBackDropEnable = false,
             footerComponent,
             onChange,
+            // The sheet's look, as @gorhom/bottom-sheet takes it; each defaults to this wrapper's own (PaneLayout passes
+            // MD3's standard bottom sheet).
+            style,
+            backgroundStyle = styles.backgroundStyle,
+            backgroundComponent,
+            handleComponent,
+            animationConfigs,
             children,
         },
         ref
@@ -66,8 +73,11 @@ export const AnimatedBottomSheet = forwardRef(
                 animatedIndex={animatedIndex}
                 footerComponent={footerComponent}
                 backdropComponent={renderBackdrop}
-                backgroundStyle={styles.backgroundStyle}
-                style={sheetStyle}
+                backgroundStyle={backgroundStyle}
+                backgroundComponent={backgroundComponent}
+                handleComponent={handleComponent}
+                animationConfigs={animationConfigs}
+                style={style ?? sheetStyle}
                 onChange={onChange}
             >
                 {children}
@@ -78,7 +88,7 @@ export const AnimatedBottomSheet = forwardRef(
 
 const styles = StyleSheet.create({
     backgroundStyle: {
-        backgroundColor: MD3LightTheme.colors.background,
+        backgroundColor: appTheme.colors.background,
     },
     sheetContainer: {
         borderTopStartRadius: 24,

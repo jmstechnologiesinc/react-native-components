@@ -5,9 +5,10 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Banner, MD3LightTheme, Provider, TextInput } from '@jmstechnologiesinc/react-native-paper';
+import { Banner, Provider, TextInput } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
+import { appTheme } from '../../Theme/appTheme';
 import DriverInfo from '../FormDriverInfo';
 import { drawnInput } from './__fixtures__/drawnInput';
 
@@ -18,7 +19,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -67,7 +68,7 @@ describe('Form.DriverInfo', () => {
         // Alta y consola plan 2.4 (audit F6): not editable, and not disabled — the enabled colours.
         for (const value of ['D1234567', '01/02/90', '123456789']) {
             const { editable, textColor } = drawnInput(tree, value);
-            expect(`${value}: ${editable}, ${textColor}`).toBe(`${value}: false, ${MD3LightTheme.colors.onSurface}`);
+            expect(`${value}: ${editable}, ${textColor}`).toBe(`${value}: false, ${appTheme.colors.onSurface}`);
         }
         // The secrets stay masked: a read-only input offers no «show» toggle.
         expect(inputWithValue(tree, '123456789').props.secureTextEntry).toBe(true);
@@ -93,7 +94,7 @@ describe('Form.DriverInfo', () => {
         );
         expect((textOf(tree).match(/"Changed"/g) || []).length).toBe(1);
         // A read-only field keeps the «changed» outline (Paper drops it on a disabled one).
-        expect(drawnInput(tree, '123456789').outlineColor).toBe(MD3LightTheme.colors.primary);
+        expect(drawnInput(tree, '123456789').outlineColor).toBe(appTheme.colors.primary);
         expect(hostOf(tree, 'error.licenseNumer')).toBeDefined();
         expect(textOf(tree)).toContain('License expired');
     });

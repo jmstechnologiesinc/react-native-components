@@ -6,7 +6,7 @@ import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { Provider, Switch } from '@jmstechnologiesinc/react-native-paper';
+import { Provider, Switch } from 'react-native-paper';
 
 import DraggablePhotoGallery from '../PhotoGallery/DraggablePhotoGallery';
 import { setI18nConfig } from '../Localization/Localization';

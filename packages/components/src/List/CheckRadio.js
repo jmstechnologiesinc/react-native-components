@@ -2,7 +2,7 @@ import React from 'react';
 
 import { View } from 'react-native';
 
-import { RadioButton, Checkbox } from '@jmstechnologiesinc/react-native-paper';
+import { RadioButton, Checkbox } from 'react-native-paper';
 import * as JMSList from './List';
 
 const CheckRadio = ({
@@ -32,6 +32,7 @@ const CheckRadio = ({
                 <View style={[props.style, leftStyle]}>
                     <RadioButton.Android
                         status={isChecked ? 'checked' : 'unchecked'}
+                        aria-checked={isChecked}
                         disabled={isDisabled}
                         onPress={() => onPress?.(!isChecked)}
                     />
@@ -40,6 +41,7 @@ const CheckRadio = ({
                 <View style={[props.style, leftStyle]}>
                     <Checkbox.Android
                         status={isChecked ? 'checked' : 'unchecked'}
+                        aria-checked={isChecked}
                         disabled={isDisabled}
                         onPress={() => onPress?.(!isChecked)}
                     />

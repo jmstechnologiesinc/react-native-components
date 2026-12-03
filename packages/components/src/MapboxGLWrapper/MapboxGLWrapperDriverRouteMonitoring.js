@@ -2,7 +2,7 @@ import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, use
 
 import Config from 'react-native-config';
 import MapboxGL from '@rnmapbox/maps';
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { appTheme } from '../Theme/appTheme';
 import MapboxGLWrapper from './MapboxGLWrapper';
 
 // Uber-style follow camera: locked on the car at a close driving zoom.
@@ -235,7 +235,7 @@ const MapboxGLWrapperDriverRouteMonitoring = forwardRef(({ originLocation, dropo
                     <MapboxGL.LineLayer
                         id="remaining-route-line"
                         style={{
-                            lineColor: MD3LightTheme.colors.primary,
+                            lineColor: appTheme.colors.primary,
                             lineWidth: 5,
                             lineCap: 'round',
                             lineJoin: 'round',

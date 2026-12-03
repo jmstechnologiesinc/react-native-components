@@ -1,8 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
-import { IconButton } from '@jmstechnologiesinc/react-native-paper';
+import { IconButton } from 'react-native-paper';
 
 const MapboxGLWrapperResetToInitialPositionIcon = ({ altitude, onPress }) => {
     return (
@@ -13,7 +12,7 @@ const MapboxGLWrapperResetToInitialPositionIcon = ({ altitude, onPress }) => {
                 right: 0,
             }}
         >
-            <IconButton icon="crosshairs-gps" size={moderateScale(24)} mode="contained" onPress={onPress} />
+            <IconButton icon="crosshairs-gps" mode="contained" onPress={onPress} />
         </View>
     );
 };

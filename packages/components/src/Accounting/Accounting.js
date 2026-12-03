@@ -1,5 +1,5 @@
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
 import * as JMSList from '../List/List';
+import { appTheme } from '../Theme/appTheme';
 
 import { calculatableAccoutingList } from '@jmstechnologiesinc/cart';
 import { localized } from '../Localization/Localization';
@@ -28,16 +28,16 @@ const Accounting = ({ feeList }) => {
                 ? {
                       titleVariant: 'headlineSmall',
                       metaTitleVariant: 'labelLarge',
-                      titleStyle: { color: MD3LightTheme.colors.onSurfaceVariant },
+                      titleStyle: { color: appTheme.colors.onSurfaceVariant },
                       metaTitleStyle: {
-                          color: MD3LightTheme.colors.onSurface,
-                          lineHeight: MD3LightTheme.fonts.titleLarge.lineHeight,
-                          fontSize: MD3LightTheme.fonts.titleLarge.fontSize,
+                          color: appTheme.colors.onSurface,
+                          lineHeight: appTheme.fonts.titleLarge.lineHeight,
+                          fontSize: appTheme.fonts.titleLarge.fontSize,
                       },
                   }
                 : {
                       style: { paddingVertical: 0 },
-                      titleStyle: { color: MD3LightTheme.colors.onSurface },
+                      titleStyle: { color: appTheme.colors.onSurface },
                   };
 
         results.push(

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Menu, TextInput } from '@jmstechnologiesinc/react-native-paper';
+import { Menu, TextInput } from 'react-native-paper';
 
 import FormField from './FormField';
 

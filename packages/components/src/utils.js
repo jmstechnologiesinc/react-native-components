@@ -4,7 +4,6 @@ import 'react-native-url-polyfill/auto';
 import { Dimensions, Linking, Platform } from 'react-native';
 
 import { getResponsiveImageAttributes } from '@imagekit/javascript';
-import { moderateScale } from '@jmstechnologiesinc/react-native-size-matters';
 
 import { Config } from './Config';
 
@@ -90,10 +89,43 @@ const PLACEHOLDER = Object.freeze({ quality: 10, blur: 90 });
 const GALLERY_ASPECT_RATIO = Object.freeze({ product: 1, store: 16 / 9, vehicle: 16 / 9 });
 
 /** The size the library's list photos and gallery thumbnails are drawn at (Paper's List.Image, PhotoGalleryItem). */
-const LIST_IMAGE_SIZE = moderateScale(76);
+// In dp, unscaled: the library on official Paper draws without size-matters (the web never scaled them either).
+const LIST_IMAGE_SIZE = 76;
 
 /** The size Paper's Avatar.Image is drawn at when given none (the fork's default), as the library's rows use it. */
-const AVATAR_SIZE = moderateScale(64);
+const AVATAR_SIZE = 64;
+
+/**
+ * The MD3 sizes the library's own pieces draw their photos at (the paper-oficial layout, owner 2026-12-02), each
+ * fetched at that same size through the builders below.
+ */
+const IMAGE_SIZE = Object.freeze({
+    /**
+     * A list row's leading photo (ListPhoto): MD3's list item leading image, 56 × 56 dp with square corners in
+     * Baseline (Compose material3 ListTokens ItemLeadingImageWidth/Height, ItemLeadingImageShape CornerNone), Paper's
+     * List.Image size.
+     */
+    listPhoto: 56,
+    /**
+     * A list row's leading avatar (a store's, a driver's): MD3's list item leading avatar, 40 dp (Compose material3
+     * ListTokens LeadingAvatarSize), as the library's own list avatar (Landing/listLeading).
+     */
+    listAvatar: 40,
+    /**
+     * A gallery's thumbnails to pick its photo from (PhotoGallery): MD3 carousel small items, 40–56 dp
+     * (m3.material.io/components/carousel/specs), at its largest, the list photo's size.
+     */
+    galleryThumbnail: 56,
+    /**
+     * A store's editable gallery's thumbnails (DraggablePhotoGallery), larger than a carousel's (listed deviation, owner
+     * 2026-12-02): each carries its remove button, whose 48 dp touch target would cover a 56 dp photo.
+     */
+    editableThumbnail: 76,
+    /** A profile avatar (ImagePickerAvatar). */
+    avatar: 150,
+    /** A gallery's main photo band (PhotoGalleryMainImage). */
+    galleryMain: 195,
+});
 
 /**
  * A product photo is `{ path, kind: 'food' | 'item', removeBackground, cutoutPath }` (the server sends a stored path
@@ -162,7 +194,7 @@ function imageKitListImagelqip() {
  * @param {string} photo
  * @param {number} [size] the avatar's side, in dp
  */
-function imageKitAvatar(photo, size = moderateScale(150)) {
+function imageKitAvatar(photo, size = IMAGE_SIZE.avatar) {
     return imageKitImage(photo, { aspectRatio: 1, fit: FIT.face, quality: DEFAULT_QUALITY }, size);
 }
 
@@ -225,6 +257,7 @@ function imageKitCardLqip(photo, width) {
 
 export {
     AVATAR_SIZE,
+    IMAGE_SIZE,
     GALLERY_ASPECT_RATIO,
     LIST_IMAGE_SIZE,
     imageKitGalleryImage,

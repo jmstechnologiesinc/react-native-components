@@ -1,9 +1,9 @@
 import React from 'react';
 
 import * as JMSList from '../List/List';
-import { AVATAR_SIZE, imageKitAvatar } from '../utils';
+import { IMAGE_SIZE, imageKitAvatar } from '../utils';
 
-import { Avatar } from '@jmstechnologiesinc/react-native-paper';
+import { Avatar } from 'react-native-paper';
 
 // ADR-0017 §5.4 — ONE `chips` CONTRACT, and it is DATA.
 //
@@ -34,6 +34,8 @@ const OrderDriverAvatar = ({
     }
 
     const renderedChips = (chips.length > 0 ? chips : items || []).map(JMSList.Chip);
+    // MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar): the driver's face (a person's avatar, REV 3 §5).
+    const avatarUri = imageKitAvatar(photo, IMAGE_SIZE.listAvatar);
 
     // A driver with no photo is recognised by their initials (Paper's Avatar.Text), the icon only when the name is
     // not known either.
@@ -52,13 +54,13 @@ const OrderDriverAvatar = ({
             descriptionNumberOfLines={0}
             chips={renderedChips}
             left={
-                photo
+                avatarUri
                     ? (props) => (
-                          <Avatar.Image source={{ uri: imageKitAvatar(photo, AVATAR_SIZE) }} style={props.style} />
+                          <Avatar.Image source={{ uri: avatarUri }} size={IMAGE_SIZE.listAvatar} style={props.style} />
                       )
                     : initials
-                    ? (props) => <Avatar.Text label={initials} style={props.style} />
-                    : (props) => <Avatar.Icon icon="car" style={props.style} />
+                    ? (props) => <Avatar.Text label={initials} size={IMAGE_SIZE.listAvatar} style={props.style} />
+                    : (props) => <Avatar.Icon icon="car" size={IMAGE_SIZE.listAvatar} style={props.style} />
             }
         />
     );

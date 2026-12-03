@@ -1,11 +1,11 @@
 import React from 'react';
 
 import * as JMSList from '../List/List';
-import { AVATAR_SIZE, imageKitLogo, imageKitStoreAvatar } from '../utils';
+import { IMAGE_SIZE, imageKitLogo, imageKitStoreAvatar } from '../utils';
 
 import { interpunct, findAccountingItem, ACCOUNTING_ITEMS } from '@jmstechnologiesinc/commons';
 import { formatOrderID } from '@jmstechnologiesinc/order';
-import { Avatar } from '@jmstechnologiesinc/react-native-paper';
+import { Avatar } from 'react-native-paper';
 
 import { statusLabel } from './viewModel';
 
@@ -49,11 +49,14 @@ const OrderHistoryOrderItem = ({
         interpunct([label ?? labelForLegacyStatus(status), formattedTripStatus]),
     ];
 
-    // The store's logo when the order carries one, whole; otherwise the store's photo, cut around its subject.
-    const avatarUri = logo ? imageKitLogo(logo, AVATAR_SIZE) : imageKitStoreAvatar(photo, AVATAR_SIZE);
+    // The store's logo when the order carries one, whole; otherwise the store's photo, cut around its subject. Drawn
+    // as MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar).
+    const avatarUri = logo
+        ? imageKitLogo(logo, IMAGE_SIZE.listAvatar)
+        : imageKitStoreAvatar(photo, IMAGE_SIZE.listAvatar);
     const renderLeft = avatarUri
-        ? (props) => <Avatar.Image source={{ uri: avatarUri }} style={props.style} />
-        : (props) => <Avatar.Icon icon={icon} style={props.style} />;
+        ? (props) => <Avatar.Image source={{ uri: avatarUri }} size={IMAGE_SIZE.listAvatar} style={props.style} />
+        : (props) => <Avatar.Icon icon={icon} size={IMAGE_SIZE.listAvatar} style={props.style} />;
 
     return (
         <JMSList.Item

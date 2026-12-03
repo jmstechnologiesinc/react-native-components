@@ -2,15 +2,16 @@ import React from 'react';
 import { Dimensions } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
+import { appTheme } from '../../Theme/appTheme';
 import { useLandingLayout } from '../landingLayout';
 
 // Characterization (C3): the page geometry useLandingLayout gives on each side of every MD3 breakpoint. The theme's
 // tokens are scaled under jest, so every size is read from the theme.
 
 const INITIAL_WINDOW = Dimensions.get('window');
-const { spacing } = MD3LightTheme;
+const { spacing } = appTheme;
 
 const setWindow = (width) =>
     act(() => {
@@ -28,7 +29,7 @@ const probe = () => {
     act(() => {
         mounted.push(
             renderer.create(
-                <Provider theme={MD3LightTheme}>
+                <Provider theme={appTheme}>
                     <Probe />
                 </Provider>
             )

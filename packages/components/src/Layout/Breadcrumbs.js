@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Button, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 /**
  * Where the person is (WAI-ARIA breadcrumb): the path from the section to the current page, as a `navigation`
@@ -17,7 +18,7 @@ import { localized } from '../Localization/Localization';
  *     style?: any, testID?: string}} props `accessibilityLabel` defaults to `global.breadcrumb`
  */
 const Breadcrumbs = ({ items, accessibilityLabel, style, testID = 'breadcrumbs' }) => {
-    const { colors, spacing } = useTheme();
+    const { colors, spacing } = useAppTheme();
     const last = items.length - 1;
     return (
         <View role="navigation" aria-label={accessibilityLabel ?? localized('global.breadcrumb')} testID={testID}>

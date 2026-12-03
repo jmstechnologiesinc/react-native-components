@@ -1,7 +1,9 @@
 import React from 'react';
-import { Dimensions, ScrollView, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
+import { PaneSurfaceContext } from '../../Layout/Pane';
+import { appTheme } from '../../Theme/appTheme';
 import TabsScrollable from '../TabsScrollable';
 
 const widthOf = (tree) => {
@@ -23,14 +25,9 @@ const render = () => {
 };
 
 describe('Tabs.Scrollable', () => {
-    it('follows the window width instead of freezing it at module load', () => {
+    it('spans its container (a pane), never the window', () => {
         const tree = render();
-        expect(widthOf(tree)).toBe(Dimensions.get('window').width);
-
-        act(() => {
-            Dimensions.set({ window: { ...Dimensions.get('window'), width: 1440 } });
-        });
-        expect(widthOf(tree)).toBe(1440);
+        expect(widthOf(tree)).toBeUndefined();
         act(() => tree.unmount());
     });
 
@@ -45,6 +42,27 @@ describe('Tabs.Scrollable', () => {
         });
         expect(widthOf(tree)).toBe('100%');
         act(() => tree.unmount());
+    });
+
+    it("takes its pane's color, and the theme's surface outside a pane", () => {
+        const backgroundOf = (tree) =>
+            Object.assign({}, ...tree.root.findByType(ScrollView).props.style.filter(Boolean)).backgroundColor;
+        const outside = render();
+        expect(backgroundOf(outside)).toBe(appTheme.colors.surface);
+        act(() => outside.unmount());
+
+        let inPane;
+        act(() => {
+            inPane = renderer.create(
+                <PaneSurfaceContext.Provider value={appTheme.colors.surfaceContainerLowest}>
+                    <TabsScrollable currentIndex={0}>
+                        <Text key="a">A</Text>
+                    </TabsScrollable>
+                </PaneSurfaceContext.Provider>
+            );
+        });
+        expect(backgroundOf(inPane)).toBe(appTheme.colors.surfaceContainerLowest);
+        act(() => inPane.unmount());
     });
 
     it('centres the current tab against the width the bar was laid out at', () => {

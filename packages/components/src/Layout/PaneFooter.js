@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Divider, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Divider, Text } from 'react-native-paper';
 
 import * as ActionGroup from '../ActionGroup/ActionGroup';
+import { useAppTheme } from '../Theme/appTheme';
 
 export const FOOTER_TONES = Object.freeze({ primary: 'primary', danger: 'danger' });
 
@@ -55,7 +56,7 @@ export const footerButtons = (actions, colors) => {
  * @param {{caption?: string, actions?: FooterAction[], busy?: boolean, testID?: string}} props
  */
 const PaneFooter = ({ caption, actions = [], busy = false, testID = 'pane-footer' }) => {
-    const { colors, spacing } = useTheme();
+    const { colors, spacing } = useAppTheme();
     if (!caption && !actions.length) return null;
 
     return (

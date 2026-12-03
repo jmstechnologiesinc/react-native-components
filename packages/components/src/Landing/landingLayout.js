@@ -1,7 +1,6 @@
-import { useTheme } from '@jmstechnologiesinc/react-native-paper';
-
 import { SIZE_CLASS, isExpandedOrWider, paneMetrics, tokenScale, useWindowSizeClass } from '../Layout';
 import { FORM_MAX_WIDTH, READABLE_WIDTH } from '../Layout/metrics';
+import { useAppTheme } from '../Theme/appTheme';
 import { SURFACE_TONES, surfaceToneColor } from '../tones';
 
 // A landing page's editorial values: what every Landing component spaces and shapes itself with, so each one keeps the
@@ -13,8 +12,8 @@ import { SURFACE_TONES, surfaceToneColor } from '../tones';
 // rhythm (`gutter`, `sectionGap`, `heroTop`) still follows the window's size class here. Text keeps a readable width
 // (`textWidth`); photographs, cards and panes fill what holds them.
 
-// A photograph's frame: Material's 16:9 card media, the library's standard (the Paper fork's Card.Cover
-// `MEDIA_ASPECT_RATIO` and utils' ImageKit `CARD_ASPECT_RATIO`). Its height follows its width, so a photograph keeps
+// A photograph's frame: Material's 16:9 card media, the library's standard (`CardCoverImage`'s
+// `CARD_COVER_ASPECT_RATIO` and utils' ImageKit `CARD_ASPECT_RATIO`). Its height follows its width, so a photograph keeps
 // the same framing on every window and scales with its pane.
 export const MEDIA_ASPECT_RATIO = 16 / 9;
 
@@ -39,7 +38,7 @@ export const CARD_MEDIA_ASPECT_RATIO = 2;
  *   shadow): MD3's surface container low, the elevated card's colour (`elevation.level1`, tones.js).
  */
 export const useLandingLayout = () => {
-    const theme = useTheme();
+    const theme = useAppTheme();
     const { sizeClass, height } = useWindowSizeClass();
     const metrics = paneMetrics(theme, sizeClass);
     const wide = isExpandedOrWider(sizeClass);

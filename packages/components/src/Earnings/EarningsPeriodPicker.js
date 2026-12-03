@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 
 import { StyleSheet, View } from 'react-native';
 
-import { Button, MD3LightTheme, Menu } from '@jmstechnologiesinc/react-native-paper';
+import { Button, Menu } from 'react-native-paper';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
+
+import { appTheme } from '../Theme/appTheme';
 
 /**
  * Header of the earnings screen: which period is on screen, and a menu to jump to an earlier one.
@@ -66,7 +68,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row-reverse',
     },
     selected: {
-        color: MD3LightTheme.colors.primary,
+        color: appTheme.colors.primary,
     },
 });
 

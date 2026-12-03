@@ -1,9 +1,11 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
-import { Button, Card, Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Button, Card, Text } from 'react-native-paper';
 
 import { Feed } from '../Layout';
+import CardCoverImage from '../CardCoverImage/CardCoverImage';
+import { useAppTheme } from '../Theme/appTheme';
 import { CARD_MEDIA_ASPECT_RATIO, useLandingLayout } from './landingLayout';
 import { cardIcon } from './listLeading';
 
@@ -16,17 +18,18 @@ import { cardIcon } from './listLeading';
  * m3.material.io's cards' 2:1 frame (`CARD_MEDIA_ASPECT_RATIO`).
  *
  * @param {{items: {key: string, title: string, subtitle: string, text: string, icon: string,
- *     cover: {uri: string, lqipUri: string},
+ *     cover: {uri: string, lqipUri?: string},
  *     action: {label: string, onPress: () => void, testID?: string}}[], testID?: string}} props
  */
 const PromoCards = ({ items, testID }) => {
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     const layout = useLandingLayout();
     return (
-        <Feed gap={layout.gutter} maxColumns={items.length} testID={testID}>
+        // The feed's own gap between cards (MD3: 8 dp at most, Feed).
+        <Feed maxColumns={items.length} testID={testID}>
             {items.map((item) => (
                 <Card key={item.key} mode="contained" style={[styles.fill, { backgroundColor: layout.cardColor }]}>
-                    <Card.Cover source={item.cover} style={styles.cover} />
+                    <CardCoverImage source={item.cover} style={styles.cover} />
                     <Card.Title
                         title={item.title}
                         subtitle={item.subtitle}

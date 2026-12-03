@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { Platform, ScrollView } from 'react-native';
+import { Dimensions, Platform, ScrollView, StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { EN, ES } from '@jmstechnologiesinc/partner';
-import { Card, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Card, Provider } from 'react-native-paper';
 
+import { LayoutContext, NO_LAYOUT } from '../../Layout/LayoutContext';
 import { paneMetrics } from '../../Layout/metrics';
 import { registerFlatCatalog, setI18nConfig } from '../../Localization/Localization';
-import DocumentCaptureCard from '../DocumentCaptureCard';
+import { appTheme } from '../../Theme/appTheme';
+import DocumentUpload from '../DocumentUpload';
+import { isCaptureComplete, pagesWith, pagesWithout } from '../documentCapture';
 import DocumentRequirementCard from '../DocumentRequirementCard';
 import DocumentVersionList from '../DocumentVersionList';
 import { requirementTitle } from '../viewModel';
@@ -39,7 +42,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -106,13 +109,27 @@ const BOTH_SIDES = [
     { uri: 'file:///front.jpg', label: 'Front' },
     { uri: 'file:///back.jpg', label: 'Back' },
 ];
-// The width the covers are laid out in.
-const layOut = (tree, width) =>
+// Both sides' covers in a card whose content is `width` wide. The renderer lays nothing out, so the width the covers
+// read before the first paint (Layout `useLayoutWidth`) is the one their parents give them.
+const coversIn = (width) => (
+    <Provider theme={appTheme}>
+        <LayoutContext.Provider value={{ ...NO_LAYOUT, width }}>
+            <DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />
+        </LayoutContext.Provider>
+    </Provider>
+);
+const renderCovers = (width) => {
+    let tree;
     act(() => {
-        propsOf(tree, 'document-requirement-covers').onLayout({ nativeEvent: { layout: { width } } });
+        tree = renderer.create(coversIn(width));
     });
+    mounted.push(tree);
+    return tree;
+};
+// A new width for the covers (a resized window, a rotated phone).
+const layOut = (tree, width) => act(() => tree.update(coversIn(width)));
 // A column of MD3's feed: the narrowest a cover is shown whole, side by side (the theme's tokens are scaled under jest).
-const { fixedPane: FEED_COLUMN } = paneMetrics(MD3LightTheme);
+const { fixedPane: FEED_COLUMN } = paneMetrics(appTheme);
 
 describe('requirementTitle', () => {
     it("is the rule's own name for the market, in the reader's language", () => {
@@ -183,14 +200,15 @@ describe('DocumentRequirementCard', () => {
         );
         expect(tree.root.findByType(Card.Actions).props.style).toEqual({
             flexWrap: 'wrap',
-            rowGap: MD3LightTheme.spacing.x2,
+            rowGap: appTheme.spacing.x2,
         });
         expect(buttonOf(tree, 'send').props).toEqual(expect.objectContaining({ loading: true, disabled: true }));
     });
 
     it('shows both sides as a carousel that snaps item by item, the next one peeking (Material 3 hero)', () => {
-        const { spacing } = MD3LightTheme;
-        const tree = render(<DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />);
+        const { spacing } = appTheme;
+        // In a card 400 wide: the covers are drawn at that width from the first render, never at 0 first.
+        const tree = renderCovers(400);
         expect(propsOf(tree, 'document-requirement-carousel')).toEqual(
             expect.objectContaining({
                 horizontal: true,
@@ -201,8 +219,8 @@ describe('DocumentRequirementCard', () => {
         );
         expect(propsOf(tree, 'document-requirement-cover-0').accessibilityLabel).toBe('Front');
         expect(propsOf(tree, 'document-requirement-cover-1').accessibilityLabel).toBe('Back');
+        expect(propsOf(tree, 'document-requirement-covers').onLayout).toBeUndefined();
 
-        layOut(tree, 400);
         // The large item is what the width leaves after the small item that peeks (56 dp) and the gap (8 dp).
         const itemWidth = 400 - spacing.x14 - spacing.x2;
         expect(propsOf(tree, 'document-requirement-cover-0').style).toEqual({ width: itemWidth });
@@ -211,9 +229,8 @@ describe('DocumentRequirementCard', () => {
     });
 
     it('scrolls back to the item it rested on when its width changes', () => {
-        const { spacing } = MD3LightTheme;
-        const tree = render(<DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />);
-        layOut(tree, 400);
+        const { spacing } = appTheme;
+        const tree = renderCovers(400);
         // At its end the carousel rests with the back whole and the front peeking.
         const interval = 400 - spacing.x14;
         act(() =>
@@ -230,10 +247,9 @@ describe('DocumentRequirementCard', () => {
     });
 
     it('shows both sides whole, side by side and sharing the width, where each one fits a feed column', () => {
-        const { spacing } = MD3LightTheme;
-        const tree = render(<DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />);
+        const { spacing } = appTheme;
         const width = 2 * FEED_COLUMN + spacing.x2 + 100;
-        layOut(tree, width);
+        const tree = renderCovers(width);
         expect(hasTestID(tree, 'document-requirement-carousel')).toBe(false);
         const share = Math.floor((width - spacing.x2) / 2);
         expect(propsOf(tree, 'document-requirement-cover-0').style).toEqual({ width: share });
@@ -241,9 +257,8 @@ describe('DocumentRequirementCard', () => {
     });
 
     it('keeps the carousel where a side by side cover would be narrower than a feed column', () => {
-        const { spacing } = MD3LightTheme;
-        const tree = render(<DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />);
-        layOut(tree, 2 * FEED_COLUMN + spacing.x2 - 1);
+        const { spacing } = appTheme;
+        const tree = renderCovers(2 * FEED_COLUMN + spacing.x2 - 1);
         expect(hasTestID(tree, 'document-requirement-carousel')).toBe(true);
         layOut(tree, 2 * FEED_COLUMN + spacing.x2);
         expect(hasTestID(tree, 'document-requirement-carousel')).toBe(false);
@@ -251,7 +266,7 @@ describe('DocumentRequirementCard', () => {
 
     it('on the web, shows the scrollbar and makes each photo a button named by its label', () => {
         jest.replaceProperty(Platform, 'OS', 'web');
-        const tree = render(<DocumentRequirementCard item={LICENCE} covers={BOTH_SIDES} />);
+        const tree = renderCovers(400);
         expect(propsOf(tree, 'document-requirement-carousel').showsHorizontalScrollIndicator).toBe(true);
         expect(propsOf(tree, 'document-requirement-cover-1')).toEqual(
             expect.objectContaining({ role: 'button', 'aria-label': 'Back' })
@@ -297,77 +312,134 @@ describe('DocumentVersionList', () => {
     });
 });
 
-// A host as the app is one: it owns the pages, hands them to its send, and clears them only once the send succeeded.
-const host = { clear: null };
-const Host = ({ item, onSend = jest.fn(), isSending = false }) => {
+// A host as the app is one: it owns the pages, and sends them with its own submit button once they are complete.
+const host = { pages: null };
+const Host = ({ item, isSending = false }) => {
     const [pages, setPages] = useState([]);
-    host.clear = () => setPages([]);
-    return (
-        <DocumentCaptureCard
-            item={item}
-            pages={pages}
-            onPagesChange={setPages}
-            onSend={() => onSend(pages)}
-            isSending={isSending}
-        />
-    );
+    host.pages = pages;
+    return <DocumentUpload item={item} pages={pages} onPagesChange={setPages} isSending={isSending} />;
 };
 const NOT_SENT = 'These photos are not sent yet. Tap «Send to review».';
-const BACK_PROMPT = 'Now take a photo of the back of the document.';
-const actionKeysOf = (tree) => tree.root.findByType(Card.Actions).props.children.map((button) => button.key);
+const PAGE = (index) => `document-requirement-page-${index}`;
+// Opens the photo sheet from a page, and takes what the sheet hands back.
+const takeFor = (tree, index, photo) => {
+    press(tree, `${PAGE(index)}-upload`);
+    take(photo);
+};
 
-describe('DocumentCaptureCard', () => {
-    it('takes one photo of a one-page document, shows it, and hands it to the host only on «Send to review»', () => {
-        const onSend = jest.fn();
-        const tree = render(<Host item={INSPECTION} onSend={onSend} />);
-        expect(textsOf(tree)).toEqual(expect.arrayContaining(['Add', 'Send to review']));
-        // No button of its own for a PDF (owner, 2026-11-18): «Upload PDF» is in the photo sheet.
-        expect(textsOf(tree)).not.toContain('Upload a PDF');
-        expect(buttonOf(tree, 'document-requirement-send').props.disabled).toBe(true);
-        // A text button takes the photo; sending is the only one with a border (owner, 2026-11-04).
-        expect(buttonOf(tree, 'document-requirement-add').props.mode).toBe('text');
-        expect(buttonOf(tree, 'document-requirement-send').props.mode).toBe('outlined');
-        press(tree, 'document-requirement-add');
+describe('documentCapture', () => {
+    const FRONT = { uri: 'file:///front.jpg' };
+    const BACK = { uri: 'file:///back.jpg' };
+    const PDF_FILE = { uri: 'file:///doc.pdf', type: 'application/pdf' };
+
+    it('keeps each page in its place, a gap before a later one, and nothing when none is left', () => {
+        expect(pagesWith([], 1, BACK)).toEqual([null, BACK]);
+        expect(pagesWith([null, BACK], 0, FRONT)).toEqual([FRONT, BACK]);
+        expect(pagesWithout([FRONT, BACK], 0)).toEqual([null, BACK]);
+        expect(pagesWithout([FRONT, BACK], 1)).toEqual([FRONT]);
+        expect(pagesWithout([null, BACK], 1)).toEqual([]);
+    });
+
+    it('a PDF is the document alone, and a photo after it starts over', () => {
+        expect(pagesWith([FRONT, BACK], 0, PDF_FILE)).toEqual([PDF_FILE]);
+        expect(pagesWith([PDF_FILE], 1, BACK)).toEqual([null, BACK]);
+    });
+
+    it('is complete with every page the capture asks for, or a PDF', () => {
+        expect(isCaptureComplete({ pages: 2 }, [FRONT])).toBe(false);
+        expect(isCaptureComplete({ pages: 2 }, [null, BACK])).toBe(false);
+        expect(isCaptureComplete({ pages: 2 }, [FRONT, BACK])).toBe(true);
+        expect(isCaptureComplete({ pages: 1 }, [FRONT])).toBe(true);
+        expect(isCaptureComplete({ pages: 2, pdf: true }, [PDF_FILE])).toBe(true);
+        expect(isCaptureComplete({ pages: 1 }, [])).toBe(false);
+    });
+});
+
+describe('DocumentUpload', () => {
+    it('is plain text and its pages, with no card or title of its own (owner, 2026-12-01)', () => {
+        const tree = render(<DocumentUpload item={INSPECTION} subtitle="Honda Accord" onPagesChange={jest.fn()} />);
+        // The title is the screen's app bar's; the subtitle and the rule's explanation are the screen's text.
+        expect(textsOf(tree)).not.toContain('Annual vehicle safety inspection');
+        expect(textsOf(tree)).toEqual(
+            expect.arrayContaining(['Honda Accord', 'The current Massachusetts safety inspection.'])
+        );
+        // One card: the page's own.
+        expect(tree.root.findAllByType(Card)).toHaveLength(1);
+        // The description first, then the upload, then the advice (owner, 2026-12-01).
+        const texts = textsOf(tree);
+        const at = (text) => texts.findIndex((found) => found.startsWith(text));
+        expect(at('Honda Accord')).toBeLessThan(at('The current Massachusetts'));
+        expect(at('The current Massachusetts')).toBeLessThan(at('Upload document'));
+        expect(at('Upload document')).toBeLessThan(at('For optimal quality'));
+        // How to take a good photo: a list item led by the info icon, its headline over the advice.
+        const quality = propsOf(tree, 'document-requirement-quality');
+        expect(quality.title).toBe('Photo tips');
+        expect(quality.description).toMatch(/^For optimal quality/);
+        expect(quality.left({}).props.icon).toBe('information-outline');
+
+        // A read-only session reads the host's note, and is offered no page and no advice.
+        const readOnly = render(<DocumentUpload item={INSPECTION} readOnly note="Not available" />);
+        expect(textsOf(readOnly)).toContain('Not available');
+        expect(hasTestID(readOnly, PAGE(0))).toBe(false);
+        expect(hasTestID(readOnly, 'document-requirement-quality')).toBe(false);
+    });
+
+    it('offers one upload for a one-page document, and never sends by itself (owner, 2026-12-01)', () => {
+        const tree = render(<Host item={INSPECTION} />);
+        // MD3 Baseline: what to upload, the files taken, and one contained button.
+        expect(textsOf(tree)).toEqual(expect.arrayContaining(['Upload document', 'JPEG, PNG, or PDF', 'Upload file']));
+        expect(propsOf(tree, `${PAGE(0)}-upload`).mode).toBe('contained');
+        // The send is the screen's submit button, at the bottom: the card has none.
+        expect(textsOf(tree)).not.toContain('Send to review');
+        expect(hasTestID(tree, PAGE(1))).toBe(false);
+        press(tree, `${PAGE(0)}-upload`);
         expect(mockPicker.shown).toBe(1);
 
         take({ uri: 'file:///page.jpg' });
-        expect(onSend).not.toHaveBeenCalled();
-        expect(propsOf(tree, 'document-requirement-cover-0').accessibilityLabel).toBe('Document');
-        // The way to take a photo stays, and now says it starts again; the note says nothing is sent yet.
-        expect(textsOf(tree)).toEqual(expect.arrayContaining(['Retake', 'Send to review', NOT_SENT]));
-        expect(buttonOf(tree, 'document-requirement-send').props.disabled).toBe(false);
-
-        press(tree, 'document-requirement-send');
-        expect(onSend).toHaveBeenCalledWith([{ uri: 'file:///page.jpg' }]);
-        // The card never clears the pages itself: a send that fails keeps them.
-        expect(hasTestID(tree, 'document-requirement-cover-0')).toBe(true);
-        act(() => host.clear());
-        expect(hasTestID(tree, 'document-requirement-cover-0')).toBe(false);
-        expect(buttonOf(tree, 'document-requirement-send').props.disabled).toBe(true);
+        expect(host.pages).toEqual([{ uri: 'file:///page.jpg' }]);
+        expect(propsOf(tree, `${PAGE(0)}-cover-0`).accessibilityLabel).toBe('Document');
+        // Taken, the preview with «Replace» and «Remove»; no title of its own; the note says nothing is sent yet.
+        expect(textsOf(tree)).not.toContain('Upload document');
+        expect(propsOf(tree, `${PAGE(0)}-replace`).accessibilityLabel).toBe('Replace, Document');
+        expect(propsOf(tree, `${PAGE(0)}-remove`).accessibilityLabel).toBe('Remove, Document');
+        expect(textsOf(tree)).toContain(NOT_SENT);
     });
 
-    it('keeps the front of a two-sided document, then the back, and hands over both on «Send to review»', () => {
-        const onSend = jest.fn();
-        const tree = render(<Host item={LICENCE} onSend={onSend} />);
-        expect(textsOf(tree)).toContain('Add the front');
+    it('stacks the two sides on a compact window, and sets them side by side from medium up', () => {
+        const layoutOf = (width) => {
+            act(() => Dimensions.set({ window: { ...Dimensions.get('window'), width } }));
+            const tree = render(<Host item={LICENCE} />);
+            return StyleSheet.flatten(propsOf(tree, PAGE(0)).style)?.flex;
+        };
+        const initial = Dimensions.get('window');
+        expect(layoutOf(390)).toBeUndefined();
+        expect(layoutOf(700)).toBe(1);
+        act(() => Dimensions.set({ window: initial }));
+    });
 
-        take({ uri: 'file:///front.jpg' });
-        expect(hasTestID(tree, 'document-requirement-cover-0')).toBe(true);
-        expect(textsOf(tree)).toEqual(expect.arrayContaining([BACK_PROMPT, 'Add the back']));
-        expect(buttonOf(tree, 'document-requirement-send').props.disabled).toBe(true);
+    it('offers the front and the back, each uploaded, replaced or removed on its own', () => {
+        const tree = render(<Host item={LICENCE} />);
+        expect(textsOf(tree)).toEqual(
+            expect.arrayContaining(['Upload the front', 'Upload the back', 'JPEG or PNG', 'Upload file'])
+        );
 
-        take({ uri: 'file:///back.jpg' });
-        expect(onSend).not.toHaveBeenCalled();
-        expect(propsOf(tree, 'document-requirement-cover-0').accessibilityLabel).toBe('Front');
-        expect(propsOf(tree, 'document-requirement-cover-1').accessibilityLabel).toBe('Back');
-        expect(textsOf(tree)).not.toContain(BACK_PROMPT);
-        expect(textsOf(tree)).toEqual(expect.arrayContaining([NOT_SENT, 'Retake']));
-        expect(buttonOf(tree, 'document-requirement-send').props.disabled).toBe(false);
+        // The back first: it stays the back.
+        takeFor(tree, 1, { uri: 'file:///back.jpg' });
+        expect(host.pages).toEqual([null, { uri: 'file:///back.jpg' }]);
+        expect(textsOf(tree)).not.toContain(NOT_SENT);
+        takeFor(tree, 0, { uri: 'file:///front.jpg' });
+        expect(host.pages).toEqual([{ uri: 'file:///front.jpg' }, { uri: 'file:///back.jpg' }]);
+        expect(propsOf(tree, `${PAGE(1)}-cover-0`).accessibilityLabel).toBe('Back');
+        // Two previews are named by their side.
+        expect(textsOf(tree)).toEqual(expect.arrayContaining(['Front', 'Back', NOT_SENT]));
 
-        press(tree, 'document-requirement-send');
-        expect(onSend).toHaveBeenCalledWith([{ uri: 'file:///front.jpg' }, { uri: 'file:///back.jpg' }]);
-        act(() => host.clear());
-        expect(textsOf(tree)).toContain('Add the front');
+        // Replaced, a page replaces only itself; removed, it asks to be uploaded again.
+        press(tree, `${PAGE(0)}-replace`);
+        take({ uri: 'file:///front-again.jpg' });
+        expect(host.pages).toEqual([{ uri: 'file:///front-again.jpg' }, { uri: 'file:///back.jpg' }]);
+        press(tree, `${PAGE(0)}-remove`);
+        expect(host.pages).toEqual([null, { uri: 'file:///back.jpg' }]);
+        expect(textsOf(tree)).toContain('Upload the front');
     });
 
     it('offers «Upload PDF» in the photo sheet only where the server says the document takes one (capture.pdf)', () => {
@@ -377,76 +449,41 @@ describe('DocumentCaptureCard', () => {
         expect(mockPicker.pdf).toBe(false);
     });
 
-    it('a PDF is the whole document: shown as the file, sent alone, and it replaces any photo taken', () => {
-        const onSend = jest.fn();
+    it('a PDF is the whole document: one page shows the file, and it replaces any photo taken', () => {
         const PDF = {
             uri: 'file:///caches/inspection.pdf',
             base64: 'JVBERi0=',
             type: 'application/pdf',
             fileName: 'inspection.pdf',
         };
-        const tree = render(<Host item={{ ...INSPECTION, capture: { pages: 2, pdf: true } }} onSend={onSend} />);
-        take({ uri: 'file:///front.jpg' });
-        take(PDF);
-        // No back is asked for: the PDF completes the document.
-        expect(textsOf(tree)).not.toContain(BACK_PROMPT);
-        // A file, not photos: «not sent yet» and «Replace» say so.
+        const tree = render(<Host item={{ ...INSPECTION, capture: { pages: 2, pdf: true } }} />);
+        takeFor(tree, 0, { uri: 'file:///front.jpg' });
+        takeFor(tree, 1, PDF);
+        expect(host.pages).toEqual([PDF]);
+        // One page, the file: «not sent yet» and «Replace» say so.
+        expect(hasTestID(tree, PAGE(1))).toBe(false);
         expect(textsOf(tree)).toEqual(
-            expect.arrayContaining(['inspection.pdf', 'This file is not sent yet. Tap «Send to review».', 'Replace'])
+            expect.arrayContaining(['inspection.pdf', 'This file is not sent yet. Tap «Send to review».'])
         );
-        expect(textsOf(tree)).not.toContain(NOT_SENT);
+        expect(propsOf(tree, `${PAGE(0)}-replace`).accessibilityLabel).toBe('Replace, Document');
         expect(tree.root.findAllByType(Card.Cover)).toHaveLength(0);
-        expect(buttonOf(tree, 'document-requirement-send').props.disabled).toBe(false);
-        press(tree, 'document-requirement-send');
-        expect(onSend).toHaveBeenCalledWith([PDF]);
 
-        // A photo after the PDF starts the document again.
+        // A photo after the PDF starts the document again, front and back.
+        press(tree, `${PAGE(0)}-replace`);
         take({ uri: 'file:///front.jpg' });
-        expect(textsOf(tree)).toContain(BACK_PROMPT);
+        expect(host.pages).toEqual([{ uri: 'file:///front.jpg' }]);
+        expect(textsOf(tree)).toContain('Upload the back');
     });
 
-    it('replaces what was taken with a photo taken once every page is there', () => {
-        const onSend = jest.fn();
-        const single = render(<Host item={INSPECTION} onSend={onSend} />);
-        take({ uri: 'file:///wrong.jpg' });
-        take({ uri: 'file:///right.jpg' });
-        press(single, 'document-requirement-send');
-        expect(onSend).toHaveBeenCalledWith([{ uri: 'file:///right.jpg' }]);
-
-        // The sheet stand-in now hands photos to this card, the last one rendered.
-        const licence = render(<Host item={LICENCE} />);
-        take({ uri: 'file:///front.jpg' });
-        take({ uri: 'file:///back.jpg' });
-        expect(textsOf(licence)).toContain('Retake');
-        take({ uri: 'file:///front-again.jpg' });
-        expect(hasTestID(licence, 'document-requirement-cover-1')).toBe(false);
-        expect(textsOf(licence)).toContain('Add the back');
-        expect(buttonOf(licence, 'document-requirement-send').props.disabled).toBe(true);
-    });
-
-    it('while the host sends, shows the progress on «Send to review», disables every action and keeps the photos', () => {
+    it('while the host sends, disables every page and keeps the photos', () => {
         const tree = render(
-            <DocumentCaptureCard
-                item={INSPECTION}
-                pages={[{ uri: 'file:///page.jpg' }]}
-                onPagesChange={jest.fn()}
-                onSend={jest.fn()}
-                isSending
-            />
+            <DocumentUpload item={LICENCE} pages={[{ uri: 'file:///front.jpg' }]} onPagesChange={jest.fn()} isSending />
         );
-        expect(buttonOf(tree, 'document-requirement-add').props.disabled).toBe(true);
-        expect(buttonOf(tree, 'document-requirement-send').props).toEqual(
-            expect.objectContaining({ disabled: true, loading: true })
-        );
-        expect(hasTestID(tree, 'document-requirement-cover-0')).toBe(true);
+        expect(propsOf(tree, `${PAGE(0)}-replace`).disabled).toBe(true);
+        expect(propsOf(tree, `${PAGE(0)}-remove`).disabled).toBe(true);
+        expect(propsOf(tree, `${PAGE(1)}-upload`).disabled).toBe(true);
+        expect(hasTestID(tree, `${PAGE(0)}-cover-0`)).toBe(true);
         expect(textsOf(tree)).not.toContain(NOT_SENT);
-    });
-
-    it('keys its buttons by position, so a label that changes does not remount the button', () => {
-        const tree = render(<Host item={LICENCE} />);
-        const keys = actionKeysOf(tree);
-        take({ uri: 'file:///front.jpg' });
-        expect(actionKeysOf(tree)).toEqual(keys);
     });
 
     it('takes every document at the resolution its standards need, at full quality, as JPEG', () => {

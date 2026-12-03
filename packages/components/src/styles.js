@@ -1,16 +1,16 @@
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
+import { appTheme } from './Theme/appTheme';
 
 const styles = {
     fba: {
-        marginTop: MD3LightTheme.spacing.x2,
-        marginHorizontal: MD3LightTheme.spacing.x4,
+        marginTop: appTheme.spacing.x2,
+        marginHorizontal: appTheme.spacing.x4,
     },
     button: {
-        marginTop: MD3LightTheme.spacing.x1,
-        marginHorizontal: MD3LightTheme.spacing.x4,
+        marginTop: appTheme.spacing.x1,
+        marginHorizontal: appTheme.spacing.x4,
     },
     buttonWithInset: {
-        marginBottom: MD3LightTheme.spacing.x2,
+        marginBottom: appTheme.spacing.x2,
     },
     activeItem: {
         backgroundColor: '#f0f0f0',

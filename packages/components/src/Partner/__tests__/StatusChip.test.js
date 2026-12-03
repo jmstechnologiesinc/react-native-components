@@ -1,8 +1,9 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Chip, MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Chip, Provider } from 'react-native-paper';
 
+import { appTheme } from '../../Theme/appTheme';
 import StatusChip, { LabelChip, SlaChip } from '../StatusChip';
 
 // Paper animates on timers; fake ones, and unmounting after each test, keep
@@ -14,7 +15,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -50,11 +51,11 @@ describe('StatusChip', () => {
     });
 
     it.each([
-        ['verification', 'verified', MD3LightTheme.colors.successContainer],
-        ['verification', 'unverified', MD3LightTheme.colors.errorContainer],
-        ['verification', 'pending', MD3LightTheme.colors.warningContainer],
-        ['partnership', 'onboarding', MD3LightTheme.colors.primaryContainer],
-        ['task_status', 'closed', MD3LightTheme.colors.surfaceVariant],
+        ['verification', 'verified', appTheme.colors.successContainer],
+        ['verification', 'unverified', appTheme.colors.errorContainer],
+        ['verification', 'pending', appTheme.colors.warningContainer],
+        ['partnership', 'onboarding', appTheme.colors.primaryContainer],
+        ['task_status', 'closed', appTheme.colors.surfaceContainerHighest],
     ])('%s / %s paints the tone container from the theme', (kind, value, color) => {
         const tree = render(<StatusChip kind={kind} value={value} testID="chip" />);
         const container = hostOf(tree, 'chip-container');
@@ -63,8 +64,8 @@ describe('StatusChip', () => {
 
     it('follows the host theme, not a static one', () => {
         const theme = {
-            ...MD3LightTheme,
-            colors: { ...MD3LightTheme.colors, successContainer: 'rgb(1, 2, 3)', onSuccessContainer: 'rgb(4, 5, 6)' },
+            ...appTheme,
+            colors: { ...appTheme.colors, successContainer: 'rgb(1, 2, 3)', onSuccessContainer: 'rgb(4, 5, 6)' },
         };
         let tree;
         act(() => {
@@ -82,10 +83,10 @@ describe('StatusChip', () => {
 
 describe('SlaChip', () => {
     it.each([
-        ['on_time', MD3LightTheme.colors.successContainer],
-        ['due_soon', MD3LightTheme.colors.warningContainer],
-        ['overdue', MD3LightTheme.colors.errorContainer],
-        ['unheard_of', MD3LightTheme.colors.surfaceVariant],
+        ['on_time', appTheme.colors.successContainer],
+        ['due_soon', appTheme.colors.warningContainer],
+        ['overdue', appTheme.colors.errorContainer],
+        ['unheard_of', appTheme.colors.surfaceContainerHighest],
     ])('%s is painted with its tone', (state, color) => {
         const tree = render(<SlaChip state={state} label="Due in 2 h" testID="sla" />);
         const container = hostOf(tree, 'sla-container');
@@ -104,23 +105,21 @@ describe('LabelChip', () => {
         expect(chip.props.accessibilityRole).toBe('text');
         expect(chip.props.accessibilityLabel).toBe('Driver');
         expect(JSON.stringify(hostOf(tree, 'label-container').props.style)).toContain(
-            MD3LightTheme.colors.surfaceVariant
+            appTheme.colors.surfaceContainerHighest
         );
         expect(iconOf(tree)).toBeUndefined();
     });
 
     it('carries the tone icon when toned, so the meaning never rests on colour alone', () => {
         const tree = render(<LabelChip label="In force" tone="success" testID="label" />);
-        expect(JSON.stringify(hostOf(tree, 'label-container').props.style)).toContain(
-            MD3LightTheme.colors.successContainer
-        );
+        expect(JSON.stringify(hostOf(tree, 'label-container').props.style)).toContain(appTheme.colors.successContainer);
         expect(iconOf(tree)).toBe('check-circle-outline');
     });
 
     it('takes the icon it is given, and an unknown tone as neutral', () => {
         const tree = render(<LabelChip label="XL" tone="loud" icon="car-outline" testID="label" />);
         expect(JSON.stringify(hostOf(tree, 'label-container').props.style)).toContain(
-            MD3LightTheme.colors.surfaceVariant
+            appTheme.colors.surfaceContainerHighest
         );
         expect(iconOf(tree)).toBe('car-outline');
     });

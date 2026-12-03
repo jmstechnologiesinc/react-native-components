@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Text, useTheme } from '@jmstechnologiesinc/react-native-paper';
+import { Text } from 'react-native-paper';
 
 import MutedText from '../MutedText/MutedText';
+import { useAppTheme } from '../Theme/appTheme';
 import { useLandingLayout } from './landingLayout';
 
 /**
@@ -15,7 +16,7 @@ import { useLandingLayout } from './landingLayout';
  * @param {{title: string, intro?: string, centred?: boolean}} props
  */
 const SectionHeading = ({ title, intro, centred = false }) => {
-    const { spacing } = useTheme();
+    const { spacing } = useAppTheme();
     const layout = useLandingLayout();
     return (
         <View style={{ gap: spacing.x4 }}>

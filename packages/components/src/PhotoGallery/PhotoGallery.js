@@ -1,43 +1,68 @@
 import React, { useState } from 'react';
 
 import { View, FlatList } from 'react-native';
-import { MD3LightTheme, TouchableRipple } from '@jmstechnologiesinc/react-native-paper';
+import { TouchableRipple } from 'react-native-paper';
 
-import PhotoGalleryMainImage from './PhotoGalleryMainImage';
+import { appTheme } from '../Theme/appTheme';
+import ScreenWrapperContainer from '../ScreenWrapper/ScreenWrapperContainer';
+import PhotoGalleryFrame from './PhotoGalleryFrame';
 import PhotoGalleryItem from './PhotoGalleryItem';
+import { localized } from '../Localization/Localization';
+import { IMAGE_SIZE, imageKitListImage } from '../utils';
 
 export const renderImageSeparator = () => (
     <View
         style={{
-            marginRight: MD3LightTheme.spacing.x2,
+            marginRight: appTheme.spacing.x2,
             height: '100%',
         }}
     />
 );
 
 /**
- * A gallery's photos: the selected one in its kind's frame, the others as thumbnails to pick it from.
+ * A gallery: its selected photo in its frame (PhotoGalleryFrame, in its `kind`'s shape: a product's, the default, a
+ * store's or a vehicle's; utils GALLERY_ASPECT_RATIO) and, with more than one photo, their thumbnails to pick from, cut
+ * the way that kind cuts thumbnails. It is an MD3 hero carousel item
+ * (m3.material.io/components/carousel/specs): 8 dp above and below, and the screen's side margin as every container
+ * has it (ScreenWrapperContainer: 16 dp, none inside a Layout `Body`, which owns the margin), so it lines up with the
+ * page's other content. `frameStyle` and `actions` are the frame's own (PhotoGalleryFrame's `style` and `children`).
+ * `accessibilityLabel` names the main photo (the product's or the store's name, REV 3 §5); without it, it is decorative.
  *
- * @param {{photos: Array<string|object>, showNav?: boolean, kind?: 'product'|'store'|'vehicle', styles?: any}} props
- *     `kind` sets the frame's shape and how photos are cut (utils GALLERY_ASPECT_RATIO): a product's (the default), a
- *     store's or a vehicle's.
+ * A missing photo (a store without one: `[undefined]`) is not drawn, so a gallery without photos draws nothing.
  */
-const PhotoGallery = ({ photos, showNav = true, kind = 'product', styles }) => {
+const PhotoGallery = ({ photos, showNav = true, kind = 'product', frameStyle, actions, styles, accessibilityLabel }) => {
     const [selectedIndex, setSelectedIndex] = useState(0);
-    const shownPhotos = photos?.filter(Boolean);
+    const shown = photos?.filter(Boolean) ?? [];
+    const selected = selectedIndex < shown.length ? selectedIndex : 0;
 
     const renderItem = ({ item, index }) => (
-        <TouchableRipple style={{ marginVertical: MD3LightTheme.spacing.x2 }} onPress={() => setSelectedIndex(index)}>
-            <PhotoGalleryItem photo={item} kind={kind} isActive={selectedIndex === index} />
+        <TouchableRipple
+            style={{ marginVertical: appTheme.spacing.x2 }}
+            onPress={() => setSelectedIndex(index)}
+            accessibilityRole="button"
+            accessibilityLabel={localized('global.photoOf', { index: index + 1, count: shown.length })}
+            accessibilityState={{ selected: selected === index }}
+        >
+            <PhotoGalleryItem
+                isActive={selected === index}
+                uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.galleryThumbnail, kind)}
+            />
         </TouchableRipple>
     );
 
-    return shownPhotos?.length > 0 ? (
-        <View style={styles}>
-            <PhotoGalleryMainImage photo={shownPhotos[selectedIndex] ?? shownPhotos[0]} kind={kind} />
-            {showNav && shownPhotos.length > 1 && (
+    return shown.length > 0 ? (
+        <ScreenWrapperContainer paddingTop={appTheme.spacing.x2} paddingBottom={appTheme.spacing.x2} style={styles}>
+            <PhotoGalleryFrame
+                photo={shown[selected]}
+                kind={kind}
+                style={frameStyle}
+                accessibilityLabel={accessibilityLabel}
+            >
+                {actions}
+            </PhotoGalleryFrame>
+            {showNav && shown.length > 1 && (
                 <FlatList
-                    data={shownPhotos}
+                    data={shown}
                     horizontal
                     ItemSeparatorComponent={renderImageSeparator}
                     renderItem={renderItem}
@@ -45,7 +70,7 @@ const PhotoGallery = ({ photos, showNav = true, kind = 'product', styles }) => {
                     keyExtractor={(_, index) => `photo-gallery-${index}`}
                 />
             )}
-        </View>
+        </ScreenWrapperContainer>
     ) : null;
 };
 

@@ -2,8 +2,9 @@ import React from 'react';
 import { Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { MD3LightTheme, Provider } from '@jmstechnologiesinc/react-native-paper';
+import { Provider } from 'react-native-paper';
 
+import { appTheme } from '../../Theme/appTheme';
 import ChipRow from '../ChipRow';
 
 const mounted = [];
@@ -11,7 +12,7 @@ const mounted = [];
 const render = (element) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={MD3LightTheme}>{element}</Provider>);
+        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
     });
     mounted.push(tree);
     return tree;
@@ -35,7 +36,7 @@ describe('ChipRow', () => {
             </ChipRow>
         );
         const row = rowOf(tree);
-        expect(flatStyle(row)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', gap: MD3LightTheme.spacing.x2 });
+        expect(flatStyle(row)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', gap: appTheme.spacing.x2 });
         expect(row.props.role).toBeUndefined();
         expect(tree.root.findAll((node) => node.type === 'View' && node.props.role === 'listitem')).toHaveLength(0);
     });
@@ -64,7 +65,7 @@ describe('ChipRow', () => {
     });
 
     it('scales its gap with the host theme', () => {
-        const theme = { ...MD3LightTheme, spacing: { ...MD3LightTheme.spacing, x2: 11 } };
+        const theme = { ...appTheme, spacing: { ...appTheme.spacing, x2: 11 } };
         let tree;
         act(() => {
             tree = renderer.create(

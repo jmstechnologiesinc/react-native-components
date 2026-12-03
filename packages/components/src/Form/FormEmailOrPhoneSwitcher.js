@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button } from '@jmstechnologiesinc/react-native-paper';
+import { Button } from 'react-native-paper';
 
 import FormPhoneNumber from './FormPhoneNumber';
 import EmailPassword from './FormEmailPassword';

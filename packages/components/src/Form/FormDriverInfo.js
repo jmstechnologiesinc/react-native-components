@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { TextInput } from '@jmstechnologiesinc/react-native-paper';
+import { TextInput } from 'react-native-paper';
 
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';

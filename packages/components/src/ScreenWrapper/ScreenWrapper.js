@@ -1,8 +1,17 @@
 import * as React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { MD3LightTheme } from '@jmstechnologiesinc/react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LayoutContext, useAvailableWidth, useLayoutContext } from '../Layout/LayoutContext';
+import { usePaneContext } from '../Layout/PaneContext';
+import { useAppTheme } from '../Theme/appTheme';
+
+/**
+ * A screen's frame: the safe-area insets, an optional scroll view, and the screen's background. Inside an MD3 pane
+ * that is not the whole screen (PaneLayout), the container owns the colour (owner, 2026-12-01): the pane's surface, or
+ * the window's surface container under a pane with no surface (a list beside its detail); the frame paints none. A
+ * screen on its own, or a pane that is the whole screen (`fullBleed`), keeps the screen's background as before.
+ */
 export default function ScreenWrapper({
     children,
     withScrollView = true,
@@ -13,21 +22,32 @@ export default function ScreenWrapper({
     ...rest
 }) {
     const insets = useSafeAreaInsets();
-    const isInsetsBottom = insets.bottom === 0 ? MD3LightTheme.spacing.x4 : insets.bottom;
+    const pane = usePaneContext();
+    const theme = useAppTheme();
+    const isInsetsBottom = insets.bottom === 0 ? theme.spacing.x4 : insets.bottom;
+    const inPane = pane.role !== null && !pane.fullBleed;
+    // What it lays out in is its parents' width less the side insets it clears below (`LayoutContext`), so a body or a
+    // feed inside knows its width before the first frame and never measures itself.
+    const parentLayout = useLayoutContext();
+    const parentWidth = useAvailableWidth();
+    const contentWidth = Math.max(0, parentWidth - insets.left - insets.right);
+    const layout = React.useMemo(() => ({ ...parentLayout, width: contentWidth }), [parentLayout, contentWidth]);
 
     const containerStyle = [
         styles.container,
         {
-            backgroundColor: MD3LightTheme.colors.background,
+            backgroundColor: inPane ? undefined : theme.colors.background,
             paddingTop: withTopInset ? insets.top : 0,
             paddingBottom: withBottomInset ? isInsetsBottom : 0,
+            // Each side clears its own edge's inset (a phone on its side has a cutout on one side only). Beside a
+            // navigation rail the host hands its screens the insets the rail left (`useAdaptiveNavigation`).
             paddingLeft: insets.left,
-            paddingRight: insets.left,
+            paddingRight: insets.right,
         },
     ];
 
     return (
-        <>
+        <LayoutContext.Provider value={layout}>
             {withScrollView ? (
                 <View style={containerStyle}>
                     <ScrollView
@@ -43,7 +63,7 @@ export default function ScreenWrapper({
             ) : (
                 <View style={[containerStyle, style]}>{children}</View>
             )}
-        </>
+        </LayoutContext.Provider>
     );
 }
 
