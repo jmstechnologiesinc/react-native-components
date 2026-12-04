@@ -5,7 +5,10 @@ import { createContext, useContext } from 'react';
  * @property {?string} role the PANE this subtree renders (null outside a PaneLayout)
  * @property {boolean} inSheet the pane is shown inside a sheet (L3's side sheet, L2B's compact bottom sheet): it draws
  *     no surface of its own, the sheet's container shows
- * @property {boolean} single the window shows one pane (compact/medium, or too narrow for two)
+ * @property {boolean} single a list-detail (L3, L2A) collapsed to one pane at a time, list ⇄ detail (a compact or
+ *     medium window, or a layout too narrow for both): the detail gets its way back (`onBack`). Not «one pane drawn»:
+ *     L1 and a compact L2B draw one pane and report false, as they never swap one pane for another; a pane that is the
+ *     whole screen is `fullBleed`
  * @property {boolean} fullBleed the pane is the whole screen (the only pane a `flush` layout draws): it draws no
  *     surface of its own
  * @property {boolean} visible this pane is drawn (false: kept mounted while another one shows, `keepMounted`)
@@ -17,14 +20,17 @@ import { createContext, useContext } from 'react';
  *     revision §2.3: its slot's role in the SurfaceConfig, beside two or more columns only), null when it has no color
  *     of its own and shows the window
  * @property {?string} windowSurface the ColorRef of the window the panes stand on (the SurfaceConfig's
- *     `oneColumnWindow` or `window`), null in a layout nested in another's pane, which paints no window
+ *     `oneColumnWindow` or `window`), null in a layout nested in another's pane, which paints no window, and outside
+ *     any layout, where the readers take the theme's `oneColumnWindow` (`usePaneSurfaceColor`, ScreenWrapper)
  */
 
-// V2's two colors of a window and its panes (owner, 2026-12-03), kept for the app's readers: light, the store's product
-// view's (V2's `oneColumnWindow` and `detail`); the theme's default background (V2's `window`). PaneLayout reads the
-// SurfaceConfig (`surfaces.js`), not these.
+/**
+ * V2's light color (owner, 2026-12-03): its `oneColumnWindow` and `detail`, kept for the app's readers (published).
+ *
+ * @deprecated read the theme's SurfaceConfig instead (`appTheme.surfaces.oneColumnWindow`; supplement final revision
+ *     §2.6, CH-59); removed with Rev 6 CH-53 once the app reads it. The layout reads the SurfaceConfig, not this.
+ */
 export const LIGHT_SURFACE = 'surfaceContainerLowest';
-export const DEFAULT_SURFACE = 'background';
 
 /** @type {PaneContextValue} */
 export const NO_PANE = Object.freeze({
@@ -37,10 +43,10 @@ export const NO_PANE = Object.freeze({
     onShowSupporting: null,
     onCloseSheet: null,
     supportingMode: null,
-    // Outside a layout a screen is one column: light. A painted pane there is `surface`. The readers outside a layout
-    // (ScreenWrapper, `usePaneSurfaceColor`) take the SurfaceConfig's `oneColumnWindow` instead of `windowSurface`.
+    // A painted pane outside a layout is `surface`. There is no layout window here: outside a layout a screen is one
+    // column, and its readers (ScreenWrapper, `Pane`, `usePaneSurfaceColor`) take the theme's `oneColumnWindow`.
     paneSurface: 'surface',
-    windowSurface: LIGHT_SURFACE,
+    windowSurface: null,
 });
 
 export const PaneContext = createContext(NO_PANE);

@@ -12,11 +12,13 @@ import { useWindowSize } from './useWindowSize';
 /**
  * An MD3 modal bottom sheet (Paper has none; the app's gorhom sheet is native-only): a Paper `Portal`
  * with a scrim and a `Surface` at most 640dp wide and 85% of the window tall, 28dp top corners and a drag
- * handle (`paneMetrics`). PaneLayout uses it for the supporting pane of L2B on medium and compact windows.
+ * handle (`paneMetrics`). A public export; PaneLayout's compact L2B sheet is `StandardBottomSheet`, not this one.
  * The handle is decorative: the sheet does not drag.
  *
  * Same contract as `SideSheet`: without `title` no header; scrim press dismisses; on the web a modal
- * dialog with `useModalFocus`; on Android the back button dismisses it. Needs Paper's `Provider`.
+ * dialog with `useModalFocus`; on Android the back button dismisses it; on iOS it is VoiceOver's modal view and its
+ * escape gesture dismisses it (`accessibilityViewIsModal`, `onAccessibilityEscape` on its outermost view, as
+ * `SideSheet` and Paper's `Modal`; CH-39, N-5; unverified on a device, Rev 6 §14). Needs Paper's `Provider`.
  *
  * @param {{visible: boolean, onDismiss: () => void, title?: string, accessibilityLabel?: string,
  *     closeLabel?: string, children?: React.ReactNode, testID?: string}} props testIDs: `<testID>`,
@@ -39,7 +41,11 @@ const BottomSheet = ({
 
     return (
         <Portal>
-            <View style={[StyleSheet.absoluteFill, styles.anchor]}>
+            <View
+                style={[StyleSheet.absoluteFill, styles.anchor]}
+                accessibilityViewIsModal
+                onAccessibilityEscape={onDismiss}
+            >
                 <Pressable
                     testID={`${testID}-scrim`}
                     focusable={false}

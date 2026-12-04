@@ -1,6 +1,6 @@
 import { useAppTheme } from '../Theme/appTheme';
 
-import { useWindowSize } from './useWindowSize';
+import { useWindowSnapshot } from './useWindowSize';
 
 // MD3 pane geometry (canvas «MD3 layouts v1»), expressed in the Paper theme's tokens.
 //
@@ -129,10 +129,13 @@ export const paneMetrics = (theme, sizeClass = SIZE_CLASS.COMPACT) => {
     });
 };
 
-/** `paneMetrics` of the theme in use, for the current window's size class (live, as `useWindowSizeClass`). */
+/**
+ * `paneMetrics` of the theme in use, for the current window's size class (live, as `useSizeClass`: it renders when the
+ * class or the theme changes, never on a resize within the class or on a height-only change).
+ */
 export const usePaneMetrics = () => {
-    const { width } = useWindowSize();
-    return paneMetrics(useAppTheme(), sizeClassOf(width));
+    const sizeClass = useWindowSnapshot((window) => sizeClassOf(window.width));
+    return paneMetrics(useAppTheme(), sizeClass);
 };
 
 /**
@@ -186,6 +189,33 @@ export const SIZE_CLASS_BREAKPOINTS = Object.freeze([
  * @returns {string} a SIZE_CLASS
  */
 export const sizeClassOf = (width) => SIZE_CLASS_BREAKPOINTS.find(([min]) => width >= min)?.[1] ?? SIZE_CLASS.COMPACT;
+
+/**
+ * Window height classes, separate from the width's (developer.android.com «Use window size classes»: compact height
+ * `<480` dp, «99.78% of phones in landscape»; medium `480–899`; expanded `>=900`; androidx.window
+ * `WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND` / `HEIGHT_DP_EXPANDED_LOWER_BOUND`). MD3 decides by the width; the
+ * height class only qualifies a decision a short window cannot hold (a phone on its side).
+ */
+export const HEIGHT_CLASS = Object.freeze({
+    COMPACT: 'compact',
+    MEDIUM: 'medium',
+    EXPANDED: 'expanded',
+});
+
+/** The lower bound (inclusive, dp) of each height class, tallest first. */
+const HEIGHT_CLASS_BREAKPOINTS = Object.freeze([
+    Object.freeze([900, HEIGHT_CLASS.EXPANDED]),
+    Object.freeze([480, HEIGHT_CLASS.MEDIUM]),
+]);
+
+/**
+ * The height class of a height in dp: compact `<480`, medium `480–899`, expanded `>=900`.
+ *
+ * @param {number} height
+ * @returns {string} a HEIGHT_CLASS
+ */
+export const heightClassOf = (height) =>
+    HEIGHT_CLASS_BREAKPOINTS.find(([min]) => height >= min)?.[1] ?? HEIGHT_CLASS.COMPACT;
 
 const EXPANDED_OR_WIDER = new Set([SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE]);
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { View } from 'react-native';
 
 import { FAB } from 'react-native-paper';
 
@@ -22,8 +23,18 @@ const menuItems = [
     },
 ];
 
+// The navigation stands at the leading edge of a window exactly the frame's height, as a rail does in an app (a row's
+// child, stretched to the window's height), not at its content's height (layout audit Rev 6 §0, F-52).
+const windowFrame = (Story) => (
+    <View style={{ height: '100vh', flexDirection: 'row' }}>
+        <Story />
+    </View>
+);
+
 export default {
     title: 'packages/SideNav',
+    parameters: { layout: 'fullscreen' },
+    decorators: [windowFrame],
 };
 
 export const Collapsed = () => {

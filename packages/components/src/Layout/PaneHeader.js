@@ -23,7 +23,8 @@ import { usePaneContext } from './PaneContext';
  * From the enclosing PaneLayout it adds by itself the back arrow (single-pane windows, detail pane), the
  * button that opens L3's collapsed supporting pane (detail pane) and the close button of a pane shown in that
  * modal side sheet; L2B's supporting pane is always on screen (beside, below, or in a standard bottom sheet its
- * handle expands), so it needs neither. In a sheet the bar takes the sheet's container color. MD3 small app bar;
+ * handle expands), so it needs neither. The show button exposes the sheet's open state (`aria-expanded`, from the
+ * layout's `supportingOpen`). In a sheet the bar takes the sheet's container color. MD3 small app bar;
  * Paper's `Appbar.Content` drops `subtitle` under MD3, so the subtitle is drawn under the title here.
  *
  * @param {{title: string, subtitle?: string, onBack?: () => void, actions?: PaneAction[],
@@ -84,6 +85,8 @@ const PaneHeader = ({
                 <Appbar.Action
                     icon="dock-right"
                     accessibilityLabel={showSupportingLabel ?? localized('global.showSidePanel')}
+                    // The toggle tells whether the sheet it opens is open (WAI-ARIA disclosure; CH-36, F-34).
+                    aria-expanded={Boolean(pane.supportingOpen)}
                     onPress={pane.onShowSupporting}
                     testID={`${testID}-show-supporting`}
                 />

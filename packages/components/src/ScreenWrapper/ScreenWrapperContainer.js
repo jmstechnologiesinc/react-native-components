@@ -1,7 +1,13 @@
 import * as React from 'react';
 import { View } from 'react-native';
 
-import { LayoutContext, useAvailableWidth, useLayoutContext, useSideInset } from '../Layout/LayoutContext';
+import {
+    LayoutContext,
+    useAvailableWidth,
+    useLayoutContext,
+    useLayoutValue,
+    useSideInset,
+} from '../Layout/LayoutContext';
 
 const containerPaddings = {
     top: 0,
@@ -28,9 +34,10 @@ export const ScreenWrapperContainer = ({
     const right = paddingRight ?? sideInset;
     const padsSides = withPaddingHorizontal && !parentLayout.inBody;
     // Its content lays out in its width less the side padding it adds (`LayoutContext`), so a feed inside knows its
-    // width before the first frame and never runs past the margin.
+    // width before the first frame and never runs past the margin. The value comes from the layout's one constructor
+    // (CH-05, F-05/F-26): every field kept but `paneSlot`, which was its own slot's, not its children's.
     const contentWidth = padsSides ? Math.max(0, parentWidth - left - right) : parentWidth;
-    const layout = React.useMemo(() => ({ ...parentLayout, width: contentWidth }), [parentLayout, contentWidth]);
+    const layout = useLayoutValue(parentLayout, { width: contentWidth });
     return (
         <View
             style={[

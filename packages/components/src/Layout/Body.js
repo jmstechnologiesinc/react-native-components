@@ -1,10 +1,9 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useAppTheme } from '../Theme/appTheme';
-import { LayoutContext, useLayoutContext, useSideInset } from './LayoutContext';
+import { LayoutContext, useAvailableWidth, useLayoutContext, useLayoutValue, useSideInset } from './LayoutContext';
 import { BODY_WIDTH, tokenScale } from './metrics';
-import { useWindowSizeClass } from './useWindowSizeClass';
 
 /**
  * The widest a body of `width` (a `BODY_WIDTH` key) gets in the theme's tokens, or `null` when it spans its parent.
@@ -41,18 +40,14 @@ export const bodyMaxWidth = (theme, width) =>
 const Body = ({ width = 'full', style, testID, children }) => {
     const theme = useAppTheme();
     const parent = useLayoutContext();
-    const { width: windowWidth } = useWindowSizeClass();
     const maxWidth = bodyMaxWidth(theme, width);
     // None when nested, the pane's own inset inside a pane, else the window's margin (`useSideInset`).
     const margin = useSideInset();
-    // The room its parents gave it (beside a navigation rail, a pane's), else the window's.
-    const outer = parent.width ?? windowWidth;
+    // The room its parents gave it (beside a navigation rail, a pane's), else the window's (`useAvailableWidth`).
+    const outer = useAvailableWidth();
     const bodyWidth = maxWidth === null ? outer : Math.min(outer, maxWidth);
     const available = Math.max(0, bodyWidth - 2 * margin);
-    const context = useMemo(
-        () => ({ width: available, inBody: true, inPane: parent.inPane, paneSlot: false }),
-        [available, parent.inPane]
-    );
+    const context = useLayoutValue(parent, { width: available, inBody: true });
     return (
         <View
             testID={testID}

@@ -57,6 +57,19 @@ describe('useLayoutWidth', () => {
         act(() => tree.unmount());
     });
 
+    it('follows a new width from its parents while hidden, less the padding it measured (F-24)', () => {
+        laidOut = 568;
+        let tree;
+        act(() => {
+            tree = renderer.create(given(600), { createNodeMock });
+        });
+        // Hidden under another screen (0 wide on the web) when the window is resized: nothing to measure.
+        laidOut = 0;
+        act(() => tree.update(given(900)));
+        expect(widths[widths.length - 1]).toBe(900 - 32);
+        act(() => tree.unmount());
+    });
+
     it("takes its parents' width where nothing is laid out", () => {
         let tree;
         act(() => {

@@ -3,7 +3,7 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
-import { BackHandler, Dimensions, Platform, StyleSheet, Text } from 'react-native';
+import { BackHandler, Dimensions, Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Provider } from 'react-native-paper';
@@ -12,6 +12,7 @@ import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import { BOTTOM_SHEET_MAX_HEIGHT, BottomSheet, paneMetrics } from '..';
 import SideSheet from '../SideSheet';
+import { restoreWindow, setWindow } from './__fixtures__/window';
 
 // The two MD3 modal sheets: closed they render nothing; open, a labelled modal
 // dialog in a Portal with a scrim and (with a title) a close button. On the web
@@ -39,7 +40,12 @@ const unmountAll = () =>
         jest.runOnlyPendingTimers();
     });
 
-afterEach(unmountAll);
+// Mocks and replaced properties are put back after every test, a failing one included.
+afterEach(() => {
+    unmountAll();
+    jest.restoreAllMocks();
+    restoreWindow();
+});
 
 beforeAll(() => setI18nConfig());
 
@@ -136,7 +142,77 @@ describe.each(SHEETS)('%s', (_name, Sheet) => {
             );
         });
         expect(listeners).toHaveLength(0);
-        jest.restoreAllMocks();
+    });
+
+    it('subscribes the back button once per opening, whatever new onDismiss the host passes (CH-45)', () => {
+        jest.replaceProperty(Platform, 'OS', 'android');
+        const listeners = [];
+        const add = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((event, listener) => {
+            listeners.push(listener);
+            return { remove: () => listeners.splice(listeners.indexOf(listener), 1) };
+        });
+        const first = jest.fn();
+        const latest = jest.fn();
+        const tree = render(<Sheet visible onDismiss={first} title="Validation" testID="sheet" />);
+        act(() => {
+            tree.update(
+                <Provider theme={appTheme}>
+                    <Sheet visible onDismiss={latest} title="Validation" testID="sheet" />
+                </Provider>
+            );
+        });
+
+        expect(add).toHaveBeenCalledTimes(1);
+        expect(listeners[0]()).toBe(true);
+        expect(latest).toHaveBeenCalledTimes(1);
+        expect(first).not.toHaveBeenCalled();
+    });
+
+    it('is VoiceOver’s modal view, its escape gesture dismissing it (CH-39, N-5)', () => {
+        const onDismiss = jest.fn();
+        const tree = render(<Sheet visible onDismiss={onDismiss} testID="sheet" />);
+        const modal = tree.root.findAll((node) => node.props.accessibilityViewIsModal === true)[0];
+        expect(modal).toBeDefined();
+        act(() => modal.props.onAccessibilityEscape());
+        expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('SideSheet', () => {
+    it('holds its content in a plain view the sheet’s height: what it holds scrolls itself (CH-41, F-07)', () => {
+        const tree = render(
+            <SideSheet visible onDismiss={() => {}} title="Validation" testID="sheet">
+                <Text>Inside</Text>
+            </SideSheet>
+        );
+        expect(tree.root.findAllByType(ScrollView)).toHaveLength(0);
+        expect(StyleSheet.flatten(hostOf(tree, 'sheet-body').props.style).flex).toBe(1);
+    });
+
+    // Rev 6 CH-03 (AC1): PaneLayout keeps it mounted, closed, on every window below extra-large.
+    it('closed, renders on no height step and no resize that keeps its width', () => {
+        setWindow(1300, 1000);
+        const onRender = jest.fn();
+        render(
+            <React.Profiler id="side-sheet" onRender={onRender}>
+                <SideSheet visible={false} onDismiss={() => {}} testID="sheet" />
+            </React.Profiler>
+        );
+        // The profiler reports the sheet's commits (its mount here).
+        expect(onRender).toHaveBeenCalled();
+        onRender.mockClear();
+        setWindow(1300, 950);
+        setWindow(1310, 950);
+        expect(onRender).not.toHaveBeenCalled();
+    });
+
+    it('is MDC’s modal side sheet: surfaceContainerLow, with elevation level 1 as its shadow only (CH-64)', () => {
+        const tree = render(<SideSheet visible onDismiss={() => {}} testID="sheet" />);
+        const surface = tree.root.findAll(
+            (node) => node.props.testID === 'sheet' && node.props.elevation !== undefined
+        )[0];
+        expect(surface.props.elevation).toBe(1);
+        expect(surfaceStyleOf(tree, 'sheet').backgroundColor).toBe(appTheme.colors.surfaceContainerLow);
     });
 });
 

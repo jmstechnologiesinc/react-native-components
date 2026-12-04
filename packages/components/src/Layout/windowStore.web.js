@@ -1,5 +1,7 @@
 import { Dimensions } from 'react-native';
 
+import { createWindowStore } from './createWindowStore';
+
 // The browser's viewport as an external store (`useWindowSize`), read in the frame the browser lays it out.
 //
 // A ResizeObserver on the root reports its new size after layout and before paint, in the frame that shows it (the
@@ -22,29 +24,11 @@ const measure = () => {
     return { width: root.clientWidth, height: root.clientHeight };
 };
 
-// One object per size, so React sees a change only when the size changes.
-let current = null;
-const read = () => {
-    const next = measure();
-    if (current === null || next.width !== current.width || next.height !== current.height) {
-        current = Object.freeze({ width: next.width, height: next.height });
-    }
-    return current;
-};
-
-export const getWindow = () => current ?? read();
-
-// One observer for every subscriber, while there is one: a new size is read once and told to all of them.
-const listeners = new Set();
-let stopObserving = null;
-const update = () => {
-    const before = current;
-    if (read() !== before) listeners.forEach((listener) => listener());
-};
-const observe = () => {
-    const subscription = Dimensions.addEventListener('change', update);
+// One observer for every subscriber, while there is one (createWindowStore.js, shared with the native store).
+const observe = (onChange) => {
+    const subscription = Dimensions.addEventListener('change', onChange);
     if (typeof window === 'undefined' || !window.ResizeObserver) return () => subscription.remove();
-    const observer = new window.ResizeObserver(update);
+    const observer = new window.ResizeObserver(onChange);
     observer.observe(document.documentElement);
     return () => {
         observer.disconnect();
@@ -52,14 +36,4 @@ const observe = () => {
     };
 };
 
-export const subscribe = (onChange) => {
-    listeners.add(onChange);
-    if (stopObserving === null) stopObserving = observe();
-    return () => {
-        listeners.delete(onChange);
-        if (listeners.size === 0 && stopObserving !== null) {
-            stopObserving();
-            stopObserving = null;
-        }
-    };
-};
+export const { getWindow, subscribe } = createWindowStore(measure, observe);

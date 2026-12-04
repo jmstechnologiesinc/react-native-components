@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -6,7 +6,6 @@ import { Badge, Icon, IconButton, List, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isWeb } from '../accessibility';
-import { leadingInset } from '../Layout/adaptiveNavigation';
 import { paneMetrics } from '../Layout/metrics';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
@@ -88,8 +87,9 @@ const RailItem = ({ item, active, expanded, rail, onPress }) => {
     const indicatorHeight = expanded ? rail.expandedIndicatorHeight : rail.collapsedIndicatorHeight;
     const shape = { borderRadius: indicatorHeight / 2 };
     // The active indicator grows from the item's centre when it is chosen and shrinks back when another is, on the
-    // Expressive scheme's default spatial spring (NavigationItem's animateIndicatorProgressAsState).
-    const selection = useRef(new Animated.Value(active ? 1 : 0)).current;
+    // Expressive scheme's default spatial spring (NavigationItem's animateIndicatorProgressAsState). Created once, on
+    // the first render (react.dev useState: avoiding recreating the initial state).
+    const [selection] = useState(() => new Animated.Value(active ? 1 : 0));
     useEffect(() => {
         const animation = Animated.spring(selection, {
             toValue: active ? 1 : 0,
@@ -185,14 +185,28 @@ const RailItem = ({ item, active, expanded, rail, onPress }) => {
  * `action: true` (logging out) acts instead of opening a destination and shows only when expanded. `isActive(item, index)`
  * marks the active destination; `onPress(item)` reports a press.
  *
- * The rail stands at the window's leading edge and pads itself clear of the system bars there: the top, the bottom and
- * its own edge (WideNavigationRailDefaults.windowInsets); its container (`useAdaptiveNavigation().railStyle`) is that
- * much wider. It scrolls when it lists more than a short window holds (a phone on its side).
+ * The menu button of the rail on screen is a disclosure: its state is exposed (`aria-expanded`) beside the action its
+ * label names. The modal rail's (`isModal`) closes the rail, and says so.
+ *
+ * The rail stands at the window's leading edge and clears the system bars there (WideNavigationRailDefaults
+ * .windowInsets): it pads its top and bottom; its container (`useAdaptiveNavigation().railStyle`) pads the leading
+ * edge, the one owner of that inset. It scrolls when it lists more than a short window holds (a phone on its side).
  */
-const ExpressiveRail = ({ isExpanded, menuItems, isActive, onPress, onToggle, renderHeader, containerProps }) => {
+const ExpressiveRail = ({
+    isExpanded,
+    isModal,
+    menuItems,
+    isActive,
+    onPress,
+    onToggle,
+    renderHeader,
+    containerProps,
+}) => {
     const theme = useAppTheme();
     const insets = useSafeAreaInsets();
     const rail = paneMetrics(theme).expressiveRail;
+    let toggleLabel = localized(isExpanded ? 'collapseMenu' : 'expandMenu');
+    if (isModal) toggleLabel = localized('closeMenu');
     const renderItem = ({ item: entry, index }) => (
         <RailItem
             key={entry.key ?? index}
@@ -211,7 +225,6 @@ const ExpressiveRail = ({ isExpanded, menuItems, isActive, onPress, onToggle, re
             contentContainerStyle={{
                 paddingTop: insets.top + rail.topSpace,
                 paddingBottom: insets.bottom,
-                paddingStart: leadingInset(insets),
             }}
             showsVerticalScrollIndicator={false}
         >
@@ -220,7 +233,8 @@ const ExpressiveRail = ({ isExpanded, menuItems, isActive, onPress, onToggle, re
                     <IconButton
                         icon={isExpanded ? 'menu-open' : 'menu'}
                         onPress={onToggle}
-                        accessibilityLabel={localized(isExpanded ? 'collapseMenu' : 'expandMenu')}
+                        accessibilityLabel={toggleLabel}
+                        aria-expanded={isModal ? undefined : isExpanded}
                         style={isExpanded ? { marginStart: rail.itemHorizontalPadding } : null}
                         testID="side-nav-rail-toggle"
                     />

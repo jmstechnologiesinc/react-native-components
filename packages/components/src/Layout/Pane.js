@@ -2,10 +2,10 @@ import React, { createContext, useContext } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useAppTheme } from '../Theme/appTheme';
-import { LayoutContext, useLayoutContext } from './LayoutContext';
+import { LayoutContext, useLayoutContext, useLayoutValue } from './LayoutContext';
 import { paneMetrics } from './metrics';
 import { usePaneContext } from './PaneContext';
-import { surfaceColor as surfaceOf, useSurfaceConfig } from './surfaces';
+import { surfaceConfigOf, surfaceColor as surfaceOf } from './surfaces';
 
 /**
  * One MD3 pane: a region with 16dp corners (`paneMetrics.paneRadius`) on its PaneLayout's window. Its color is the one
@@ -26,37 +26,42 @@ import { surfaceColor as surfaceOf, useSurfaceConfig } from './surfaces';
  */
 // The color a pane's content stands on, for what must paint it again over scrolling content (a sticky tab bar: MD3
 // tabs are flat, Level0, one surface with their pane) or stand on it flat (a top app bar: MD3 «initially the same color
-// as the background»). Panes and the layout's sheets provide it (the sheets their container's color, §2.3 rule 5). Null
-// outside them: outside a layout the screen's window (one column, the SurfaceConfig's `oneColumnWindow`), in a sheet
-// that provides none the theme's `surface`.
+// as the background»). Panes and the layout's sheets provide it (the sheets their container's color, §2.3 rule 5;
+// CH-63). Null outside them: then the window's (outside a layout the screen's, one column, the SurfaceConfig's
+// `oneColumnWindow`).
 export const PaneSurfaceContext = createContext(null);
+
+// The ColorRef of the window a pane's context stands on: outside a layout a screen is one column, on the theme's
+// `oneColumnWindow` (supplement final revision §2.6, CH-62); in a layout the window it gives (null in a nested one).
+const windowRefOf = (theme, { role, windowSurface }) =>
+    role === null ? surfaceConfigOf(theme).oneColumnWindow : windowSurface;
+
 export const usePaneSurfaceColor = () => {
     const theme = useAppTheme();
-    const { role, inSheet, windowSurface } = usePaneContext();
-    const config = useSurfaceConfig();
-    // ColorRefs resolve through `surfaceColor` (`elevation.level2` is a path); outside a layout a screen is one column,
-    // on the config's `oneColumnWindow` (§2.6, CH-62), not NO_PANE's constant.
-    let ref = windowSurface;
-    if (inSheet) ref = 'surface';
-    else if (role === null) ref = config.oneColumnWindow;
-    return useContext(PaneSurfaceContext) ?? surfaceOf(theme, ref);
+    const pane = usePaneContext();
+    // ColorRefs resolve through `surfaceColor` (`elevation.level2` is a path). A sheet always provides its color.
+    return useContext(PaneSurfaceContext) ?? surfaceOf(theme, windowRefOf(theme, pane));
 };
 
 const Pane = ({ children, accessibilityLabel, style, testID, surface = true }) => {
     const theme = useAppTheme();
-    const { inSheet, paneSurface, windowSurface } = usePaneContext();
+    const pane = usePaneContext();
+    const { inSheet, paneSurface } = pane;
     const layout = useLayoutContext();
     // What an unpainted pane stands on is the window's color, or, in a sheet or in a nested layout, which paints no
     // window (`windowSurface` null), the surface around it (the sheet's or the outer pane's PaneSurfaceContext),
     // inherited (§2.3 rules 3 and 5).
     const inherited = useContext(PaneSurfaceContext);
+    // Its children are not `Panes`' slots, whatever it is (`paneSlot` stays its own).
+    const childLayout = useLayoutValue(layout);
     // Only a pane the layout gives a color paints one; the others show the window, the screen's where it is the screen.
     const painted = surface && !inSheet && paneSurface !== null;
+    const windowRef = inSheet ? null : windowRefOf(theme, pane);
     let surfaceColor = inherited;
     if (painted) {
         surfaceColor = surfaceOf(theme, paneSurface);
-    } else if (!inSheet && windowSurface !== null) {
-        surfaceColor = surfaceOf(theme, windowSurface);
+    } else if (windowRef !== null) {
+        surfaceColor = surfaceOf(theme, windowRef);
     }
     return (
         <View
@@ -71,11 +76,7 @@ const Pane = ({ children, accessibilityLabel, style, testID, surface = true }) =
             ]}
         >
             <PaneSurfaceContext.Provider value={surfaceColor}>
-                {layout.paneSlot ? (
-                    <LayoutContext.Provider value={{ ...layout, paneSlot: false }}>{children}</LayoutContext.Provider>
-                ) : (
-                    children
-                )}
+                <LayoutContext.Provider value={childLayout}>{children}</LayoutContext.Provider>
             </PaneSurfaceContext.Provider>
         </View>
     );

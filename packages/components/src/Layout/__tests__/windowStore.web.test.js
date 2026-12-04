@@ -65,3 +65,21 @@ it('measures as Dimensions does: the visual viewport at its scale where there is
     global.window.visualViewport = { width: 500, height: 300, scale: 2 };
     expect(freshStore().getWindow()).toEqual({ width: 1000, height: 600 });
 });
+
+it('rounds a fractional viewport to whole dp, as react-native-web Dimensions does (F-57)', () => {
+    global.window.visualViewport = { width: 1023.6, height: 700.4, scale: 1 };
+    expect(freshStore().getWindow()).toEqual({ width: 1024, height: 700 });
+    global.window.visualViewport = { width: 511.7, height: 383.2, scale: 1.5 };
+    expect(freshStore().getWindow()).toEqual({ width: 768, height: 575 });
+});
+
+it('reads the viewport afresh once no one observes it, so a later tree never starts from a size gone (F-23)', () => {
+    const { getWindow, subscribe } = freshStore();
+    const unsubscribe = subscribe(() => {});
+    expect(getWindow()).toEqual({ width: 1000, height: 700 });
+    unsubscribe();
+    expect(disconnected).toBe(true);
+
+    Object.assign(global.document.documentElement, { clientWidth: 600 });
+    expect(getWindow()).toEqual({ width: 600, height: 700 });
+});

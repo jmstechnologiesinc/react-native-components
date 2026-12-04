@@ -25,7 +25,9 @@
       "props": {
        "style": {
         "paddingTop": 32
-       }
+       },
+       "role": "navigation",
+       "accessibilityLabel": "Main"
       },
       "children": [
        {
@@ -526,7 +528,9 @@
       "props": {
        "style": {
         "paddingTop": 32
-       }
+       },
+       "role": "navigation",
+       "accessibilityLabel": "Main"
       },
       "children": [
        {
@@ -1096,7 +1100,9 @@
       "props": {
        "style": {
         "paddingTop": 32
-       }
+       },
+       "role": "navigation",
+       "accessibilityLabel": "Main"
       },
       "children": [
        {
@@ -25827,6 +25833,15 @@
            "x18": 72,
            "x19": 76,
            "x20": 80
+          },
+          "surfaces": {
+           "navigation": "elevation.level2",
+           "window": "background",
+           "oneColumnWindow": "surfaceContainerLowest",
+           "list": null,
+           "detail": "surfaceContainerLowest",
+           "primary": null,
+           "supporting": "surfaceContainerLow"
           }
          },
          "style": [

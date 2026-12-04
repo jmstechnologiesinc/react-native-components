@@ -1,25 +1,81 @@
-import React, { Activity, useCallback, useContext, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, {
+    Activity,
+    createRef,
+    useCallback,
+    useContext,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
+import { isWeb } from '../accessibility';
 import { useAppTheme } from '../Theme/appTheme';
 
-import { LayoutContext, useAvailableWidth, useLayoutContext } from './LayoutContext';
-import { PANE, SUPPORTING_MODE, SUPPORTING_PLACEMENT, paneMetrics } from './metrics';
+import { LayoutContext, sideInsetOf, useAvailableWidth, useLayoutContext, useLayoutValue } from './LayoutContext';
+import { LAYOUT, PANE, SUPPORTING_MODE, SUPPORTING_PLACEMENT, paneMetrics, sizeClassOf } from './metrics';
 import { PaneSurfaceContext } from './Pane';
 import { PaneContext } from './PaneContext';
-import { surfaceColor, useSurfaceConfig } from './surfaces';
-import { fittingArrangement, fixedPanesOf } from './paneArrangement';
-import SideSheet from './SideSheet';
+import { surfaceColor, surfaceConfigOf } from './surfaces';
+import { fittingArrangement, fixedPanesOf, rowWidths } from './paneArrangement';
+import SideSheet, { sideSheetWidthOf } from './SideSheet';
 import StandardBottomSheet from './StandardBottomSheet';
-import { useWindowSizeClass } from './useWindowSizeClass';
+import { useWindowSnapshot } from './useWindowSize';
+import { useSizeClass } from './useWindowSizeClass';
 
 const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
 
-// A `LayoutContext` value for a slot `width` wide, the same object while the width stays the same. `inPane`: the slot
-// is a pane within the window's margins, which the layout has (`useSideInset`).
-const useLayoutValue = (width, inBody, inPane = false) =>
-    useMemo(() => Object.freeze({ width, inBody, inPane, paneSlot: false }), [width, inBody, inPane]);
+// The panes each layout draws (`paneArrangement`), for the notice about a slot it never draws.
+const LAYOUT_PANES = Object.freeze({
+    [LAYOUT.L1]: [PANE.PRIMARY],
+    [LAYOUT.L2A]: [PANE.LIST, PANE.DETAIL],
+    [LAYOUT.L2B]: [PANE.PRIMARY, PANE.SUPPORTING],
+    [LAYOUT.L3]: [PANE.LIST, PANE.DETAIL, PANE.SUPPORTING],
+});
+
+const SINGLE_PANES = [PANE.LIST, PANE.DETAIL];
+
+/**
+ * What in a layout's input it would otherwise ignore or fall back from without a word (an unknown `layout` throws in
+ * `paneArrangement`): read in development only (CH-44, F-31), nothing changes in production.
+ *
+ * @returns {string[]} one notice per problem
+ */
+const invalidInputOf = ({ layout, filledRoles, activePane, supportingPlacement, fixedPane }) => {
+    const notices = [];
+    const roles = LAYOUT_PANES[layout] ?? [];
+    filledRoles
+        .filter((role) => !roles.includes(role))
+        .forEach((role) => notices.push(`the ${role} slot is not a pane of ${layout}: it is never drawn`));
+    if (activePane !== undefined && !SINGLE_PANES.includes(activePane)) {
+        notices.push(`activePane ${activePane} is neither PANE.LIST nor PANE.DETAIL: the list shows`);
+    }
+    if (!Object.values(SUPPORTING_PLACEMENT).includes(supportingPlacement)) {
+        notices.push(`supportingPlacement ${supportingPlacement} is not a SUPPORTING_PLACEMENT: it trails`);
+    }
+    if (!SINGLE_PANES.includes(fixedPane)) {
+        notices.push(`fixedPane ${fixedPane} is neither PANE.LIST nor PANE.DETAIL: the list is fixed`);
+    }
+    return notices;
+};
+
+// The first heading shown in a pane's view on the web (react-native-web draws a heading, Paper's app bar title
+// included, as `role="heading"`). A native stack in the pane keeps its other screens in the DOM with `display: none`
+// (@react-navigation/native-stack NativeStackView), whose headings have no box (`getClientRects`) and take no focus.
+const headingIn = (node) =>
+    Array.from(node?.querySelectorAll?.('[role="heading"]') ?? []).find(
+        (element) => element.getClientRects().length > 0
+    ) ?? null;
+
+// Focus moved by the layout, never a new tab stop: an element that is not focusable gets `tabindex="-1"` (focusable
+// from script only), as `useModalFocus` does for a sheet without a focusable child.
+const focusElement = (element) => {
+    if (!element.hasAttribute('tabindex')) element.setAttribute('tabindex', '-1');
+    element.focus();
+};
 
 /**
  * The MD3 pane scaffold a screen declares: `L3` (list · detail · supporting), `L2A` (list · detail) or
@@ -31,21 +87,32 @@ const useLayoutValue = (width, inBody, inPane = false) =>
  * info the same way); each pane is given its own width in turn (`LayoutContext`), for what lays out inside it.
  *
  * - Single-pane windows show `activePane` (list | detail); the detail pane's `PaneHeader` gets a back
- *   arrow that calls `onBack`.
+ *   arrow that calls `onBack`. When one pane takes the other's place there, focus follows (owner D4, WCAG 2.4.3;
+ *   CH-34, F-10), never on the first render nor on a window change: going to the detail, to the first heading shown
+ *   in it (a native stack's hidden screens skipped); back to the list, to the item that had focus when it was left if
+ *   it is still there (a kept-mounted list), else the list's first heading shown or the layout header's; with no
+ *   heading shown, to the pane itself. On the web through the elements themselves (a heading or the pane gets
+ *   `tabindex="-1"`, no tab stop); on native the shown pane's view gets the screen reader's focus
+ *   (`AccessibilityInfo.sendAccessibilityEvent`), unverified on a device (Rev 6 §14), and native has no way to read
+ *   what had focus, so there is no return to the item.
  * - L3's collapsed supporting pane opens in a modal `SideSheet` from a button that `PaneHeader` adds to the detail
  *   pane. L2B's supporting pane (MD3's canonical supporting pane) stands beside the primary one from expanded windows,
  *   on `supportingPlacement`'s side (a SUPPORTING_PLACEMENT, trailing by default); below it on medium windows, the two
  *   stacked; and on compact windows in a standard bottom sheet over it (`StandardBottomSheet`), collapsed to MD3's peek
  *   or expanded to its content, the primary pane clearing the peek at its bottom. `supportingOpen`/`onToggleSupporting`
  *   control the side sheet's open state and the bottom sheet's expanded one; without `supportingOpen` the layout keeps
- *   its own state (and still reports through the callback).
+ *   its own state (and still reports through the callback). When the window moves the supporting pane to another
+ *   presentation (a sheet to beside, below to a sheet), the sheet is closed (`onToggleSupporting(false)`; owner D5,
+ *   CH-51, F-20): back in sheet mode it does not reappear over the screen. What the panes hold stays theirs.
  * - A slot left empty (`undefined`/`null`) takes no room.
  *
  * Slots are usually `<Pane>`s; the layout sizes them (list and supporting 360dp in the theme's tokens,
  * the rest flex; an L2A with `fixedPane` PANE.DETAIL fixes the detail and lets the list flex, `fixedPanesOf`),
- * spaces them by 24dp, pads the window by 24dp and tells each its role and whether it is the
+ * spaces them by 24dp, pads the window by its margin (MD3's 16 on a compact window, 24 from medium up; in a nested
+ * layout the outer pane's inset, below) and tells each its width (`rowWidths`), its role and whether it is the
  * only pane showing (`usePaneContext`). Its colors are a SurfaceConfig (`surfaces.js`: its `surfaces` prop, a
- * module-level constant, else `theme.surfaces`, else V2; final review revision §2.2), painted by role, never by
+ * module-level constant, else `theme.surfaces`, the product theme's, else the generic V1; final review revision §2.2,
+ * mandate §11), painted by role, never by
  * position (§2.3): under one column (one pane, or panes stacked) the window is `oneColumnWindow` and the panes have no
  * color of their own; beside two or more the window is `window` and each pane its slot's role (`list`, `detail`,
  * `primary`, `supporting`; null: none, it shows the window), so `supportingPlacement` changes the order only (m3 parts
@@ -60,7 +127,9 @@ const useLayoutValue = (width, inBody, inPane = false) =>
  * window's margins.
  * The layout owns the window's margin: a pane within it tells its content so (`LayoutContext.inPane`), and a `Body` or
  * `ScreenWrapper.Container` there adds the pane's own inset, 16, not the margin again (`useSideInset`, owner
- * 2026-12-02); a list item there keeps its own MD3 insets.
+ * 2026-12-02), as does a list item (`useListInsets`). The supporting pane's sheets hold their content the same way (16,
+ * owner D3). A layout inside another's pane (`inPane`) is nested: it pads its window by that pane's inset, 16, not the
+ * window's margin again (`sideInsetOf`), and arranges its panes by its own width's class, not the window's (CN-25).
  * `keepMounted` keeps a list or detail pane that one-pane windows hide mounted (not drawn) once it has been drawn: the
  * list keeps its scroll position, and a detail holding its own navigator keeps its state, as a pushed screen would; a
  * pane never drawn yet mounts only when it shows. A hidden pane is React's hidden `<Activity>` (react.dev/reference/
@@ -76,9 +145,16 @@ const useLayoutValue = (width, inBody, inPane = false) =>
  * while the list or primary pane does; a detail shown alone has its own bar, with its way back to the list. While it
  * shows it clears the top inset, so the panes get none. It stands on the window's color (`usePaneSurfaceColor`), the
  * config's `oneColumnWindow` under one column, its `window` beside two or more, the outer pane's in a nested layout
- * (§2.3 rules 3 and 7). With a `header` the layout keeps
- * one tree whether it shows or not: a hidden header stays mounted (a hidden `<Activity>`, as a hidden pane), so
- * hiding it never remounts it or a pane.
+ * (§2.3 rules 3 and 7). The layout keeps one tree whether it shows or not: a hidden header stays mounted (a hidden
+ * `<Activity>`, as a hidden pane), so hiding it never remounts it or a pane, and the window stands in the same wrapper
+ * with or without a `header`, so giving or taking the prop never remounts a pane either.
+ *
+ * Providers it needs (CH-43, F-30): react-native-paper's `Provider` (the theme; the Portal host the side sheet opens
+ * in, without which Paper's `Portal` throws; and a safe-area context, Paper's own when the app has none); the compact
+ * bottom sheet is @gorhom/bottom-sheet's, which needs react-native-gesture-handler's `GestureHandlerRootView` and
+ * Reanimated. Without any safe-area context the layout clears no insets and says so in development. In development
+ * it also says what in its input it would otherwise ignore (CH-44, F-31: a slot its `layout` never draws, an unknown
+ * `activePane`, `supportingPlacement` or `fixedPane`).
  *
  * @param {{layout: string, list?: React.ReactNode, detail?: React.ReactNode, primary?: React.ReactNode,
  *     supporting?: React.ReactNode, header?: React.ReactNode, activePane?: string, onBack?: () => void,
@@ -106,19 +182,46 @@ const PaneLayout = ({
     keepMounted = false,
     preMount = false,
     testID = 'pane-layout',
-    // A SurfaceConfig (module constant), over the theme's (`theme.surfaces`) and V2 (§2.2 level 1).
+    // A SurfaceConfig (module constant), over the theme's (`theme.surfaces`) and the generic V1 (§2.2 level 1).
     surfaces,
 }) => {
-    const { sizeClass, width: windowWidth } = useWindowSizeClass();
-    const theme = useAppTheme();
-    // Read as the context, not `useSafeAreaInsets`: a layout drawn without a provider has no insets to clear.
-    const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
-    const metrics = paneMetrics(theme, sizeClass);
+    // The class decides the arrangement; the width is the one given (`useAvailableWidth`): neither renders on a height
+    // change.
+    const windowClass = useSizeClass();
     const parentLayout = useLayoutContext();
     const width = useAvailableWidth();
-    const options = useMemo(() => ({ supportingPlacement, fixedPane }), [supportingPlacement, fixedPane]);
+    // A layout inside another's pane (`inPane`) arranges its panes in the room it is given, its own width's class:
+    // that is local, not the window's (CN-25, owner D14); the window's class decides the window's own layout.
+    const sizeClass = parentLayout.inPane ? sizeClassOf(width) : windowClass;
+    const theme = useAppTheme();
+    // Read as the context, not `useSafeAreaInsets` (which throws): a layout drawn without a provider has no insets to
+    // clear, and says so in development (CH-43).
+    const safeArea = useContext(SafeAreaInsetsContext);
+    const hasSafeArea = safeArea !== null;
+    const insets = safeArea ?? NO_INSETS;
+    useEffect(() => {
+        if (__DEV__ && !hasSafeArea) {
+            console.warn(
+                'PaneLayout: no safe-area context above it (react-native-paper’s Provider or ' +
+                    'react-native-safe-area-context’s SafeAreaProvider): its window clears no safe-area insets.'
+            );
+        }
+    }, [hasSafeArea]);
+    const metrics = paneMetrics(theme, sizeClass);
+    // The window's margin, or inside another's pane that pane's own inset (16), as a `Body` there has it: the one side
+    // inset rule (`sideInsetOf`; CH-07, F-67).
+    const margin = sideInsetOf(parentLayout, metrics);
+    const { bottom, left, right } = insets;
+    // The room the panes share inside the margins and the sides' safe-area insets: the width the fit checks and the
+    // panes are told (F-18, N-15; a full-bleed pane, below, is the whole width instead). A full-bleed layout shows one
+    // pane, which always fits, so the fit reads the room within the margins.
+    const room = Math.max(0, width - 2 * margin - left - right);
+    // The side sheet is never wider than the window (`sideSheetWidthOf`, as SideSheet sizes itself).
+    const sideSheetWidth = useWindowSnapshot((window) => sideSheetWidthOf(metrics, window.width));
+    // Read by pure functions only: no identity to keep (CH-15, F-55).
+    const options = { supportingPlacement, fixedPane };
     const fixedPanes = fixedPanesOf(layout, options);
-    const arrangement = fittingArrangement(layout, sizeClass, activePane, width, metrics, options);
+    const arrangement = fittingArrangement(layout, sizeClass, activePane, room, metrics, options);
     const [ownOpen, setOwnOpen] = useState(false);
     const open = supportingOpen ?? ownOpen;
     const setOpen = useCallback(
@@ -130,10 +233,28 @@ const PaneLayout = ({
     );
     const showSupporting = useCallback(() => setOpen(true), [setOpen]);
     const closeSupporting = useCallback(() => setOpen(false), [setOpen]);
+    // Leaving a presentation closes the sheet (owner D5, CH-51): a modal side sheet left open at large does not
+    // reappear after a round trip through extra-large, nor an expanded compact sheet after medium. Only the open state
+    // resets; the panes, and what they hold, are untouched.
+    const supportingMode = arrangement.supporting;
+    const supportingModeRef = useRef(supportingMode);
+    useEffect(() => {
+        if (supportingModeRef.current === supportingMode) return;
+        supportingModeRef.current = supportingMode;
+        if (open) setOpen(false);
+    }, [supportingMode, open, setOpen]);
 
     const slots = { [PANE.LIST]: list, [PANE.DETAIL]: detail, [PANE.PRIMARY]: primary, [PANE.SUPPORTING]: supporting };
     const filled = (role) => slots[role] !== undefined && slots[role] !== null;
     const panes = arrangement.panes.filter(filled);
+    const filledRoles = Object.keys(slots).filter(filled).join(',');
+    useEffect(() => {
+        if (!__DEV__) return;
+        const roles = filledRoles.split(',').filter(Boolean);
+        invalidInputOf({ layout, filledRoles: roles, activePane, supportingPlacement, fixedPane }).forEach((notice) =>
+            console.warn(`PaneLayout: ${notice}`)
+        );
+    }, [layout, filledRoles, activePane, supportingPlacement, fixedPane]);
     // The panes the window has drawn so far (React's state from previous renders, set while rendering): only those
     // stay mounted once hidden (`keepMounted`), so a pane never shown (a link opening a detail on a phone) mounts
     // nothing — no reads, no subscriptions — until it shows; with `preMount` the list and the detail count as drawn
@@ -158,7 +279,7 @@ const PaneLayout = ({
     // paints no window and inherits: its panes are unpainted, standing on the outer pane, unless it is given its own
     // `surfaces` prop (the prop alone, not `theme.surfaces`; §2.3 rule 3). The config's `navigation` is never read
     // here: it belongs to the navigation host (§2.2).
-    const config = useSurfaceConfig(surfaces);
+    const config = surfaceConfigOf(theme, surfaces);
     const oneColumn = panes.length === 1 || arrangement.stacked;
     const nested = parentLayout.inPane && surfaces === undefined;
     let windowSurface = oneColumn ? config.oneColumnWindow : config.window;
@@ -167,36 +288,50 @@ const PaneLayout = ({
     // What a nested layout stands on (the outer pane's or sheet's color), for its header, as its panes inherit it.
     const outerSurface = useContext(PaneSurfaceContext);
 
-    const contextOf = useMemo(
-        () =>
-            (role, inSheet, visible = true) => ({
-                paneSurface: rolesPainted ? (config[role] ?? null) : null,
-                windowSurface,
-                role,
-                inSheet,
-                single: arrangement.single,
-                fullBleed,
-                visible,
-                onBack: arrangement.single && role === PANE.DETAIL && onBack ? onBack : null,
-                onShowSupporting: sideSheet && role === PANE.DETAIL ? showSupporting : null,
-                onCloseSheet: inSheet && sideSheet ? closeSupporting : null,
-                supportingMode: arrangement.supporting,
-            }),
-        [
-            arrangement.single,
-            arrangement.supporting,
-            closeSupporting,
-            config,
-            fullBleed,
-            rolesPainted,
-            onBack,
-            showSupporting,
-            sideSheet,
-            windowSurface,
-        ]
-    );
+    // Each pane's PaneContext value, one frozen object per `role|inSheet|visible` kept until a dependency changes, so a
+    // consumer re-renders only when what it reads changes (react.dev `useContext`: memoize the value, compared by
+    // `Object.is`), not on every render of the layout (a window step, a sheet toggle). `config` is the SurfaceConfig's
+    // identity (a module constant or the theme's), so a new config gives new values. `supportingOpen`, the side sheet's
+    // open state for the detail's show button (`PaneHeader`'s `aria-expanded`, CH-36), is an argument and part of the
+    // key, so a sheet toggle gives the detail its other value and leaves every other pane's alone.
+    const contextOf = useMemo(() => {
+        const values = new Map();
+        return (role, inSheet, visible = true, sheetOpen = false) => {
+            const key = `${role}|${inSheet}|${visible}|${sheetOpen}`;
+            if (!values.has(key)) {
+                values.set(
+                    key,
+                    Object.freeze({
+                        paneSurface: rolesPainted ? config[role] ?? null : null,
+                        windowSurface,
+                        role,
+                        inSheet,
+                        single: arrangement.single,
+                        fullBleed,
+                        visible,
+                        onBack: arrangement.single && role === PANE.DETAIL && onBack ? onBack : null,
+                        onShowSupporting: sideSheet && role === PANE.DETAIL ? showSupporting : null,
+                        supportingOpen: sheetOpen,
+                        onCloseSheet: inSheet && sideSheet ? closeSupporting : null,
+                        supportingMode: arrangement.supporting,
+                    })
+                );
+            }
+            return values.get(key);
+        };
+    }, [
+        arrangement.single,
+        arrangement.supporting,
+        closeSupporting,
+        config,
+        fullBleed,
+        rolesPainted,
+        onBack,
+        showSupporting,
+        sideSheet,
+        windowSurface,
+    ]);
 
-    const { bottom, left, right } = insets;
     // The header, while it shows, is the one that clears the top inset.
     const top = headerShown ? 0 : insets.top;
     // The peek a compact bottom sheet keeps on screen: MD3's, above the bottom inset the sheet clears itself.
@@ -216,38 +351,38 @@ const PaneLayout = ({
     // In the bottom sheet the sheet clears the bottom inset, and its top is nowhere near the window's.
     const sheetInsets = useMemo(() => Object.freeze({ top: 0, bottom: 0, left, right }), [left, right]);
 
-    // Each pane's width, as the styles below lay it out (paneArrangement's rule, `paneSplit`'s arithmetic): inside the
-    // window's padding, a fixed pane beside others at `fixedPane`, the flexible ones sharing the rest after the spacers
-    // equally; a single or stacked pane, and a hidden one, the whole room.
-    const inner = Math.max(0, fullBleed ? width : width - 2 * metrics.margin - left - right);
-    // The same rule the slots' styles below follow: in a row, a fixed pane is `fixedPane` wide whatever stands beside
-    // it, and the flexible ones share what is left after the spacers.
+    // Each pane's width, as the styles below draw it: in a row, `rowWidths` (a fixed pane `fixedPane` wide whatever
+    // stands beside it, the flexible ones sharing the rest after the spacers); one pane, panes stacked (each the whole
+    // width: F-03), and a hidden pane, the whole room; a full-bleed pane the whole width.
+    const inner = fullBleed ? width : room;
     const inRow = !arrangement.single && !arrangement.stacked;
     const isFixed = (role) => inRow && fixedPanes.has(role);
-    const fixedShown = panes.filter(isFixed).length;
-    const flexibleShown = panes.length - fixedShown;
-    const flexibleWidth = Math.max(
-        0,
-        flexibleShown > 0
-            ? (inner - (panes.length - 1) * metrics.spacer - fixedShown * metrics.fixedPane) / flexibleShown
-            : inner
-    );
+    const sizes = panes.map((role) => ({ fixed: isFixed(role) }));
+    const widths = inRow ? rowWidths(inner, sizes, metrics) : panes.map(() => inner);
+    // PaneLayout's flexible panes are weight 1: those in a row are equally wide.
+    const flexibleWidth = widths.find((_, index) => !sizes[index].fixed) ?? inner;
     // One context value per kind of slot, kept across renders, so a pane's subtree re-renders only when its width
     // changes. A pane within the window's margins tells its content the margin is taken (its own inset instead); a
     // full-bleed pane is the screen, whose content keeps the window's margin.
-    const fixedLayout = useLayoutValue(metrics.fixedPane, parentLayout.inBody, !fullBleed);
-    const flexibleLayout = useLayoutValue(flexibleWidth, parentLayout.inBody, !fullBleed);
-    const innerLayout = useLayoutValue(inner, parentLayout.inBody, !fullBleed);
-    const sideSheetLayout = useLayoutValue(Math.min(metrics.sideSheetWidth, windowWidth), parentLayout.inBody);
-    // What spans the layout: the compact bottom sheet, the header.
-    const spanningLayout = useLayoutValue(width, parentLayout.inBody);
+    // (`useLayoutValue`: the parent's `inBody`, no `paneSlot`.)
+    const fixedLayout = useLayoutValue(parentLayout, { width: metrics.fixedPane, inPane: !fullBleed });
+    const flexibleLayout = useLayoutValue(parentLayout, { width: flexibleWidth, inPane: !fullBleed });
+    const innerLayout = useLayoutValue(parentLayout, { width: inner, inPane: !fullBleed });
+    // A sheet holds the supporting pane: its content takes the pane's own inset, 16, as the inline pane's does (owner
+    // D3; CH-09, F-66), whatever the window's margin. A component's own sheet padding (SheetHeader's) is its own.
+    const sideSheetLayout = useLayoutValue(parentLayout, { width: sideSheetWidth, inPane: true });
+    // The compact bottom sheet spans the layout.
+    const bottomSheetLayout = useLayoutValue(parentLayout, { width, inPane: true });
+    // The header spans the layout, on the window's side inset: the window's margin, or in a nested layout the outer
+    // pane's inset, as the layout's own margin (CH-07).
+    const headerLayout = useLayoutValue(parentLayout, { width });
     const layoutOf = (role, visible) => {
         if (!visible) return innerLayout;
         return isFixed(role) ? fixedLayout : flexibleLayout;
     };
 
     const inPane = (role, visible, content) => (
-        <PaneContext.Provider value={contextOf(role, false, visible)}>
+        <PaneContext.Provider value={contextOf(role, false, visible, sideSheet && role === PANE.DETAIL && open)}>
             <LayoutContext.Provider value={layoutOf(role, visible)}>
                 <SafeAreaInsetsContext.Provider value={role === PANE.PRIMARY ? primaryInsets : paneInsets}>
                     {content}
@@ -261,6 +396,57 @@ const PaneLayout = ({
             ? [PANE.LIST, PANE.DETAIL].filter((role) => filled(role) && !panes.includes(role) && drawn.has(role))
             : [];
 
+    // Focus on a single-pane swap (owner D4; CH-34). The list's and the detail's views (one instance each, shown or
+    // hidden) and the header's, where their headings are; what had focus in a pane when it was left, to go back to.
+    const [paneRefs] = useState(() => ({ [PANE.LIST]: createRef(), [PANE.DETAIL]: createRef() }));
+    const headerRef = useRef(null);
+    const focusOrigins = useRef({});
+    // The element that last took focus on the web. By the time the commit that hides the pane left runs its layout
+    // effects, the browser can already have moved that pane's focus to the body (HTML's focus fixup for an element no
+    // longer rendered): seen in Chrome from a list's second swap on, where React's own focus restoration in that
+    // commit already found the body focused (F-10).
+    const lastFocused = useRef(null);
+    useEffect(() => {
+        if (!isWeb() || typeof document === 'undefined') return undefined;
+        const remember = (event) => {
+            lastFocused.current = event.target;
+        };
+        const subscribed = document;
+        subscribed.addEventListener('focusin', remember, true);
+        return () => subscribed.removeEventListener('focusin', remember, true);
+    }, []);
+    const shownPane = arrangement.single ? panes[0] ?? null : null;
+    const shownPaneRef = useRef(shownPane);
+    // A layout effect: it runs in the commit that hides the pane left, so what had focus there can still be found.
+    useLayoutEffect(() => {
+        const previous = shownPaneRef.current;
+        shownPaneRef.current = shownPane;
+        // Only a swap of the one pane shown: not the first render, not a window change to or from several panes.
+        if (previous === null || shownPane === null || previous === shownPane) return;
+        const node = paneRefs[shownPane]?.current;
+        if (!isWeb()) {
+            if (node) AccessibilityInfo.sendAccessibilityEvent(node, 'focus');
+            return;
+        }
+        if (typeof document === 'undefined') return;
+        const leftNode = paneRefs[previous]?.current;
+        // What has focus, or, once the browser has moved it to the body, what last took it.
+        const active = document.activeElement;
+        const focused = active && active !== document.body ? active : lastFocused.current;
+        focusOrigins.current[previous] = leftNode?.contains?.(focused) ? focused : null;
+        const origin = focusOrigins.current[shownPane];
+        focusOrigins.current[shownPane] = null;
+        if (origin && node?.contains?.(origin)) {
+            origin.focus();
+            return;
+        }
+        // The list's own heading, or the layout header's above it (shown with the list, hidden with a detail); with no
+        // heading shown, the pane itself, so focus never stays on what the swap hid.
+        const heading = headingIn(node) ?? (shownPane === PANE.DETAIL ? null : headingIn(headerRef.current));
+        if (heading) focusElement(heading);
+        else if (node) focusElement(node);
+    }, [shownPane, paneRefs]);
+
     // A full-bleed single pane is the screen itself; otherwise the panes stand on the window, within its margins. The
     // window has its color either way (`windowSurface`), except inside another layout's pane, where it has none.
     const windowView = (
@@ -268,13 +454,12 @@ const PaneLayout = ({
             style={[
                 styles.window,
                 arrangement.stacked && styles.stacked,
-                fullBleed
-                    ? styles.fullBleed
-                    : {
-                          padding: metrics.margin,
-                          paddingLeft: left + metrics.margin,
-                          paddingRight: right + metrics.margin,
-                      },
+                // A full-bleed pane is the screen: no padding at all.
+                !fullBleed && {
+                    padding: margin,
+                    paddingLeft: left + margin,
+                    paddingRight: right + margin,
+                },
                 // A nested layout paints no window (null: no background).
                 windowSurface !== null && { backgroundColor: surfaceColor(theme, windowSurface) },
             ]}
@@ -287,6 +472,9 @@ const PaneLayout = ({
                 index < panes.length ? (
                     <View
                         key={role}
+                        ref={paneRefs[role]}
+                        // A native view of its own, the screen reader's focus target on a swap (CH-34).
+                        collapsable={false}
                         testID={`${testID}-${role}`}
                         style={[
                             // Stacked panes are flexible (MD3: the supporting pane below is «flexible»), sharing the
@@ -300,7 +488,7 @@ const PaneLayout = ({
                     </View>
                 ) : (
                     // The hidden pane takes no room (its own view), and React hides what it holds (the Activity).
-                    <View key={role} testID={`${testID}-${role}-hidden`} style={styles.hidden}>
+                    <View key={role} ref={paneRefs[role]} testID={`${testID}-${role}-hidden`} style={styles.hidden}>
                         <Activity mode="hidden">{inPane(role, false, slots[role])}</Activity>
                     </View>
                 )
@@ -324,12 +512,15 @@ const PaneLayout = ({
                     onExpandedChange={setOpen}
                     peekHeight={peekHeight}
                     bottomInset={bottom}
+                    // Expanded, it stays below the window's top inset (the inset gorhom's wrapper used to read
+                    // itself, through a hook that throws without a provider; CH-40, F-30).
+                    topInset={insets.top}
                     accessibilityLabel={supportingLabel}
                     testID={`${testID}-${PANE.SUPPORTING}-sheet`}
                 >
                     <PaneContext.Provider value={contextOf(PANE.SUPPORTING, true)}>
                         {/* The bottom sheet spans the layout. */}
-                        <LayoutContext.Provider value={spanningLayout}>
+                        <LayoutContext.Provider value={bottomSheetLayout}>
                             <SafeAreaInsetsContext.Provider value={sheetInsets}>
                                 {supporting}
                             </SafeAreaInsetsContext.Provider>
@@ -339,24 +530,28 @@ const PaneLayout = ({
             ) : null}
         </View>
     );
-    if (!hasHeader) return windowView;
     // The header stays mounted when it hides, as a hidden pane does (React's hidden `<Activity>`, taking no room): a
-    // detail shown alone and back never mount its bar again, and the window after it stays the same element.
+    // detail shown alone and back never mount its bar again. The wrapper is drawn with or without a `header`, its slot
+    // left empty without one, so the window after it stays the same element at the same place whether a host gives
+    // the prop or not (F-22).
     return (
         <View style={styles.screen}>
-            <View
-                testID={headerShown ? `${testID}-header` : `${testID}-header-hidden`}
-                style={headerShown ? null : styles.hidden}
-            >
-                <Activity mode={headerShown ? 'visible' : 'hidden'}>
-                    <PaneSurfaceContext.Provider
-                        value={windowSurface === null ? outerSurface : surfaceColor(theme, windowSurface)}
-                    >
-                        {/* The header spans the layout. */}
-                        <LayoutContext.Provider value={spanningLayout}>{header}</LayoutContext.Provider>
-                    </PaneSurfaceContext.Provider>
-                </Activity>
-            </View>
+            {hasHeader ? (
+                <View
+                    ref={headerRef}
+                    testID={headerShown ? `${testID}-header` : `${testID}-header-hidden`}
+                    style={headerShown ? null : styles.hidden}
+                >
+                    <Activity mode={headerShown ? 'visible' : 'hidden'}>
+                        <PaneSurfaceContext.Provider
+                            value={windowSurface === null ? outerSurface : surfaceColor(theme, windowSurface)}
+                        >
+                            {/* The header spans the layout. */}
+                            <LayoutContext.Provider value={headerLayout}>{header}</LayoutContext.Provider>
+                        </PaneSurfaceContext.Provider>
+                    </Activity>
+                </View>
+            ) : null}
             {windowView}
         </View>
     );
@@ -384,9 +579,6 @@ const styles = StyleSheet.create({
     },
     hidden: {
         display: 'none',
-    },
-    fullBleed: {
-        padding: 0,
     },
 });
 

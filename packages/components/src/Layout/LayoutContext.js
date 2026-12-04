@@ -1,8 +1,9 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 
 import { useAppTheme } from '../Theme/appTheme';
 import { paneMetrics } from './metrics';
-import { useWindowSizeClass } from './useWindowSizeClass';
+import { useWindowSnapshot } from './useWindowSize';
+import { useSizeClass } from './useWindowSizeClass';
 
 /**
  * The width a subtree may lay itself out in, given top-down from the window as Compose's adaptive scaffolds give their
@@ -11,8 +12,9 @@ import { useWindowSizeClass } from './useWindowSizeClass';
  * - `width`: the room beside a host's navigation rail (`AdaptiveNavigationContent`), a pane's own width (`PaneLayout`,
  *   `Panes`) or the room inside the nearest `Body`'s margins; `null` outside any (then the window's width stands in);
  * - `inBody`: a `Body` holds this subtree, so a nested `Body` adds no margins and takes this width;
- * - `inPane`: a `PaneLayout` pane inside the window's margins holds this subtree, so the window's margin is taken and
- *   its content takes the pane's own inset (`useSideInset`);
+ * - `inPane`: a `PaneLayout` pane inside the window's margins, or one of its sheets, holds this subtree, so the
+ *   window's margin is taken and its content takes the pane's own inset (`useSideInset`); a `PaneLayout` here is
+ *   nested and takes that inset as its own margin;
  * - `paneSlot`: the subtree is one of `Panes`' children (a `Pane` there grows into its slot, never `flex: 1`).
  *
  * Internal until the console round (not exported from `Layout/index.js`).
@@ -24,32 +26,65 @@ export const LayoutContext = createContext(NO_LAYOUT);
 export const useLayoutContext = () => useContext(LayoutContext);
 
 /**
- * The side inset the outermost content container here adds (`Body`, `ScreenWrapper.Container`), one rule for the
- * whole system so the window's margin has one owner (owner, 2026-12-02, spacing audit §7):
+ * The `LayoutContext` value a provider gives its subtree: its `parent`'s with `overrides`, every field set, frozen, and
+ * the same object while the four fields stay the same, so a consumer re-renders only when one changes (react.dev
+ * `useContext`: a provider's value is compared by `Object.is`). One constructor for every provider of the layout, so
+ * none drops a field (`inPane`) or passes one on that is only its own children's (`paneSlot`, false unless given).
+ *
+ * @param {{width: ?number, inBody: boolean, inPane: boolean}} parent the value the provider stands in
+ * @param {{width?: ?number, inBody?: boolean, inPane?: boolean, paneSlot?: boolean}} [overrides]
+ * @returns {{width: ?number, inBody: boolean, inPane: boolean, paneSlot: boolean}}
+ */
+export const useLayoutValue = (
+    parent,
+    { width = parent.width, inBody = parent.inBody, inPane = parent.inPane, paneSlot = false } = {}
+) => useMemo(() => Object.freeze({ width, inBody, inPane, paneSlot }), [width, inBody, inPane, paneSlot]);
+
+/**
+ * The side inset the outermost content container in `layout` (a LayoutContext value) adds, one rule for the whole
+ * system so the window's margin has one owner (owner, 2026-12-02, spacing audit §7):
  * - inside a `Body`: 0, the body has it;
- * - inside a `PaneLayout` pane within the window's margins: the pane's own inset (`paneMetrics.paneInset`, 16), the
- *   layout has the window's margin;
+ * - inside a `PaneLayout` pane within the window's margins, or one of its sheets: the pane's own inset
+ *   (`paneMetrics.paneInset`, 16), the layout has the window's margin;
  * - anywhere else: the window's margin, MD3's 16 on a compact window and 24 from medium up (`paneMetrics.margin`).
  *
+ * The pure rule, for a reader that already holds `metrics` (`PaneLayout`'s margin); content reads `useSideInset`.
+ *
+ * @param {{inBody: boolean, inPane: boolean}} layout
+ * @param {ReturnType<typeof paneMetrics>} metrics
  * @returns {number} dp
  */
-export const useSideInset = () => {
-    const { inBody, inPane } = useLayoutContext();
-    const theme = useAppTheme();
-    const { sizeClass } = useWindowSizeClass();
+export const sideInsetOf = ({ inBody, inPane }, metrics) => {
     if (inBody) return 0;
-    const metrics = paneMetrics(theme, sizeClass);
     return inPane ? metrics.paneInset : metrics.margin;
 };
 
 /**
- * The width this subtree may use: the one its parents gave it, else the window's, read before the paint as
- * `useWindowSizeClass` reads it.
+ * The side inset the outermost content container here adds (`Body`, `ScreenWrapper.Container`, a list's items):
+ * `sideInsetOf` for this subtree and the window's size class.
+ *
+ * Of the window it reads only the size class (`useSizeClass`): no height step and no resize within the class renders
+ * it through the window. It also reads the `LayoutContext` above it, so it renders whenever that value changes, a
+ * width step included: under a provider whose width follows the window (`AdaptiveNavigationContent`, a flexible
+ * `PaneLayout` pane) that is every resize, within the class too (react.dev `useContext`; Rev 6 AC2, open).
+ *
+ * @returns {number} dp
+ */
+export const useSideInset = () => {
+    const layout = useLayoutContext();
+    const theme = useAppTheme();
+    const sizeClass = useSizeClass();
+    return sideInsetOf(layout, paneMetrics(theme, sizeClass));
+};
+
+/**
+ * The width this subtree may use: the one its parents gave it, else the window's, read before the paint as the window
+ * store is. A subtree given a width renders on none of the window's changes; one that falls back to the window's
+ * renders on a change of its width only, never of its height (`useWindowSnapshot`).
  *
  * @returns {number}
  */
 export const useAvailableWidth = () => {
     const { width } = useLayoutContext();
-    const window = useWindowSizeClass();
-    return width ?? window.width;
+    return useWindowSnapshot((window) => width ?? window.width);
 };
