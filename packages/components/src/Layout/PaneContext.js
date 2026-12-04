@@ -13,7 +13,18 @@ import { createContext, useContext } from 'react';
  * @property {?(() => void)} onShowSupporting opens L3's collapsed supporting pane (detail pane only)
  * @property {?(() => void)} onCloseSheet closes the modal side sheet this pane lives in
  * @property {?string} supportingMode a SUPPORTING_MODE
+ * @property {?string} paneSurface the ColorRef this pane paints (`surfaces.js`; PaneLayout's rule, final review
+ *     revision §2.3: its slot's role in the SurfaceConfig, beside two or more columns only), null when it has no color
+ *     of its own and shows the window
+ * @property {?string} windowSurface the ColorRef of the window the panes stand on (the SurfaceConfig's
+ *     `oneColumnWindow` or `window`), null in a layout nested in another's pane, which paints no window
  */
+
+// V2's two colors of a window and its panes (owner, 2026-12-03), kept for the app's readers: light, the store's product
+// view's (V2's `oneColumnWindow` and `detail`); the theme's default background (V2's `window`). PaneLayout reads the
+// SurfaceConfig (`surfaces.js`), not these.
+export const LIGHT_SURFACE = 'surfaceContainerLowest';
+export const DEFAULT_SURFACE = 'background';
 
 /** @type {PaneContextValue} */
 export const NO_PANE = Object.freeze({
@@ -26,6 +37,10 @@ export const NO_PANE = Object.freeze({
     onShowSupporting: null,
     onCloseSheet: null,
     supportingMode: null,
+    // Outside a layout a screen is one column: light. A painted pane there is `surface`. The readers outside a layout
+    // (ScreenWrapper, `usePaneSurfaceColor`) take the SurfaceConfig's `oneColumnWindow` instead of `windowSurface`.
+    paneSurface: 'surface',
+    windowSurface: LIGHT_SURFACE,
 });
 
 export const PaneContext = createContext(NO_PANE);

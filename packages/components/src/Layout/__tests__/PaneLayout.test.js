@@ -31,6 +31,7 @@ import {
     usePaneContext,
     usePaneSurfaceColor,
 } from '..';
+import { SURFACES } from '../surfaces';
 
 // The pane scaffold per window size: which panes show, how wide, and the
 // buttons PaneHeader adds from the layout (back, show supporting, close).
@@ -241,14 +242,13 @@ describe('PaneLayout', () => {
         expect(StyleSheet.flatten(hostOf(tree, 'pane-layout-supporting').props.style).marginTop).toBe(METRICS.spacer);
         expect(hostOf(tree, 'pane-layout-supporting-sheet')).toBeUndefined();
         expect(hostOf(tree, 'header-Primary-show-supporting')).toBeUndefined();
-        // A pane, not a sheet: it paints its role's surface (the lower one, beside the primary) and has no close
-        // button; the primary pane is the lowest (m3 list-detail's pair; owner, 2026-12-02).
-        expect(StyleSheet.flatten(hostOf(tree, 'pane-Support').props.style).backgroundColor).toBe(
-            appTheme.colors.surfaceContainerLow
-        );
-        expect(StyleSheet.flatten(hostOf(tree, 'pane-Primary').props.style).backgroundColor).toBe(
+        // A pane, not a sheet, with no close button. Stacked, the panes are one column: the window is light and
+        // neither pane has a color of its own (owner, 2026-12-03).
+        expect(StyleSheet.flatten(hostOf(tree, 'pane-layout').props.style).backgroundColor).toBe(
             appTheme.colors.surfaceContainerLowest
         );
+        expect(StyleSheet.flatten(hostOf(tree, 'pane-Support').props.style).backgroundColor).toBeUndefined();
+        expect(StyleSheet.flatten(hostOf(tree, 'pane-Primary').props.style).backgroundColor).toBeUndefined();
         expect(hostOf(tree, 'header-Support-close')).toBeUndefined();
     });
 
@@ -453,7 +453,7 @@ describe('PaneLayout', () => {
     });
 
     // A phone app keeps its full-bleed screen when the layout shows one pane, and knows it is alone.
-    it('tells a pane it shows alone, and a flush layout drops the window padding and colour only then', () => {
+    it('tells a pane it shows alone, and a flush layout drops the window padding only then; one column is light', () => {
         const Single = ({ name }) => {
             const { single, fullBleed } = usePaneContext();
             return <Text testID={name}>{`${single}/${fullBleed}`}</Text>;
@@ -473,13 +473,14 @@ describe('PaneLayout', () => {
         const flush = render(listDetail({ flush: true }));
         expect(hostOf(flush, 'a').props.children).toBe('true/true');
         expect(windowOf(flush).padding).toBe(0);
-        expect(windowOf(flush).backgroundColor).toBeUndefined();
+        // One column is light, the whole screen too (owner, 2026-12-03).
+        expect(windowOf(flush).backgroundColor).toBe(appTheme.colors.surfaceContainerLowest);
 
-        // Not flush, a single pane keeps the window's margins on its background.
+        // Not flush, a single pane keeps the window's margins, light too.
         const framed = render(listDetail({}));
         expect(hostOf(framed, 'a').props.children).toBe('true/false');
         expect(windowOf(framed).padding).toBe(paneMetrics(appTheme, SIZE_CLASS.MEDIUM).margin);
-        expect(windowOf(framed).backgroundColor).toBe(appTheme.colors.background);
+        expect(windowOf(framed).backgroundColor).toBe(appTheme.colors.surfaceContainerLowest);
 
         // A single-pane layout's pane is the only one too.
         const single = render(<PaneLayout layout={LAYOUT.L1} primary={<Single name="p" />} flush />);
@@ -490,8 +491,137 @@ describe('PaneLayout', () => {
         const wide = render(listDetail({ flush: true }));
         expect(hostOf(wide, 'a').props.children).toBe('false/false');
         expect(windowOf(wide).padding).toBe(paneMetrics(appTheme, SIZE_CLASS.LARGE).margin);
-        // The window is the theme's background, as in staging (owner, 2026-12-02).
+        // Two columns: the window is V2's `window`, the default background (final review revision §2.4).
         expect(windowOf(wide).backgroundColor).toBe(appTheme.colors.background);
+    });
+
+    // Panes are painted by their slot's role in the SurfaceConfig, never by their position (final review revision
+    // §2.3; V2, owner D-F1: detail `surfaceContainerLowest`, supporting `surfaceContainerLow`, list and primary none).
+    const Colored = ({ name }) => <Text testID={name}>{usePaneSurfaceColor()}</Text>;
+    const painted = (tree, testID) => StyleSheet.flatten(hostOf(tree, testID).props.style).backgroundColor;
+
+    it('paints L3 by role: the detail lowest, the supporting pane low, the list showing the default window', () => {
+        setWindow(1700);
+        const three = render(
+            <PaneLayout
+                layout={LAYOUT.L3}
+                list={
+                    <Pane testID="pane-l">
+                        <Colored name="l" />
+                    </Pane>
+                }
+                detail={
+                    <Pane testID="pane-d">
+                        <Colored name="d" />
+                    </Pane>
+                }
+                supporting={
+                    <Pane testID="pane-s">
+                        <Colored name="s" />
+                    </Pane>
+                }
+            />
+        );
+        expect(painted(three, 'pane-layout')).toBe(appTheme.colors.background);
+        expect(painted(three, 'pane-l')).toBeUndefined();
+        expect(painted(three, 'pane-d')).toBe(appTheme.colors.surfaceContainerLowest);
+        expect(painted(three, 'pane-s')).toBe(appTheme.colors.surfaceContainerLow);
+        expect(hostOf(three, 'l').props.children).toBe(appTheme.colors.background);
+        expect(hostOf(three, 'd').props.children).toBe(appTheme.colors.surfaceContainerLowest);
+        expect(hostOf(three, 's').props.children).toBe(appTheme.colors.surfaceContainerLow);
+    });
+
+    it('paints L2B by role: the supporting pane low on either side, the primary showing the default window', () => {
+        setWindow(1000);
+        [SUPPORTING_PLACEMENT.TRAILING, SUPPORTING_PLACEMENT.LEADING].forEach((supportingPlacement) => {
+            const tree = render(<PaneLayout {...L2B} supportingPlacement={supportingPlacement} />);
+            expect(painted(tree, 'pane-layout')).toBe(appTheme.colors.background);
+            expect(painted(tree, 'pane-Primary')).toBeUndefined();
+            expect(painted(tree, 'pane-Support')).toBe(appTheme.colors.surfaceContainerLow);
+        });
+    });
+
+    it('paints L2A by role as the store has it: the detail lowest, the list showing the default window', () => {
+        setWindow(1400);
+        const tree = render(<PaneLayout {...L2A} fixedPane={PANE.DETAIL} activePane={PANE.DETAIL} />);
+        expect(painted(tree, 'pane-layout')).toBe(appTheme.colors.background);
+        expect(painted(tree, 'pane-List')).toBeUndefined();
+        expect(painted(tree, 'pane-Detail')).toBe(appTheme.colors.surfaceContainerLowest);
+    });
+
+    it('paints no window for a layout nested in a pane: its panes stand on the outer pane', () => {
+        setWindow(1400);
+        const tree = render(
+            <PaneLayout
+                {...L2A}
+                activePane={PANE.DETAIL}
+                detail={
+                    <Pane testID="pane-outer">
+                        <PaneLayout
+                            layout={LAYOUT.L2A}
+                            activePane={PANE.LIST}
+                            testID="inner"
+                            list={
+                                <Pane testID="pane-inner">
+                                    <Colored name="inner-color" />
+                                </Pane>
+                            }
+                        />
+                    </Pane>
+                }
+            />
+        );
+        expect(painted(tree, 'pane-outer')).toBe(appTheme.colors.surfaceContainerLowest);
+        expect(painted(tree, 'inner')).toBeUndefined();
+        expect(painted(tree, 'pane-inner')).toBeUndefined();
+        expect(hostOf(tree, 'inner-color').props.children).toBe(appTheme.colors.surfaceContainerLowest);
+    });
+
+    it("stands a nested layout's header on the outer pane, as its panes", () => {
+        setWindow(1400);
+        const tree = render(
+            <PaneLayout
+                {...L2A}
+                activePane={PANE.DETAIL}
+                detail={
+                    <Pane testID="pane-outer">
+                        <PaneLayout
+                            layout={LAYOUT.L2A}
+                            activePane={PANE.LIST}
+                            testID="inner"
+                            header={<Colored name="inner-header-color" />}
+                            list={<Pane testID="pane-inner" />}
+                        />
+                    </Pane>
+                }
+            />
+        );
+        expect(painted(tree, 'pane-outer')).toBe(appTheme.colors.surfaceContainerLowest);
+        expect(hostOf(tree, 'inner-header-color').props.children).toBe(appTheme.colors.surfaceContainerLowest);
+    });
+
+    it('paints a nested layout given its own surfaces prop by that config', () => {
+        setWindow(1400);
+        const tree = render(
+            <PaneLayout
+                {...L2A}
+                activePane={PANE.DETAIL}
+                detail={
+                    <Pane testID="pane-outer">
+                        <PaneLayout
+                            layout={LAYOUT.L2A}
+                            surfaces={SURFACES.V3}
+                            testID="inner"
+                            list={<Pane testID="pane-inner-list" />}
+                            detail={<Pane testID="pane-inner-detail" />}
+                        />
+                    </Pane>
+                }
+            />
+        );
+        expect(painted(tree, 'inner')).toBe(appTheme.colors.surface);
+        expect(painted(tree, 'pane-inner-list')).toBe(appTheme.colors.surfaceContainerLow);
+        expect(painted(tree, 'pane-inner-detail')).toBe(appTheme.colors.surfaceContainerLow);
     });
 
     it("clears each side's own safe-area inset at the window, the panes inside getting none; full bleed keeps them", () => {
@@ -551,6 +681,45 @@ describe('PaneLayout', () => {
         expect(hostOf(tree, 'list').props.children).toBe('true');
     });
 
+    // A detail that must be ready before its first row (the store's product, owner 2026-12-03): mounted hidden from the
+    // first frame, its state kept, its effects only while it shows (React's Activity).
+    it('pre-mounts the hidden detail from the first frame, its effects only while it shows, when asked', () => {
+        setWindow(700);
+        const mounts = { detail: 0 };
+        const effects = [];
+        const Detail = () => {
+            const [instance] = React.useState(() => ++mounts.detail);
+            React.useEffect(() => {
+                effects.push('on');
+                return () => effects.push('off');
+            }, []);
+            return <Text testID="detail">{`${instance}/${usePaneContext().visible}`}</Text>;
+        };
+        const at = (activePane) => (
+            <PaneLayout
+                layout={LAYOUT.L2A}
+                activePane={activePane}
+                list={<Text testID="list">list</Text>}
+                detail={<Detail />}
+                keepMounted
+                preMount
+            />
+        );
+        const tree = render(at(PANE.LIST));
+        expect(inlinePanes(tree)).toEqual(['list']);
+        expect(hostOf(tree, 'detail').props.children).toBe('1/false');
+        expect(effects).toEqual([]);
+
+        act(() => tree.update(<Provider theme={appTheme}>{at(PANE.DETAIL)}</Provider>));
+        expect(hostOf(tree, 'detail').props.children).toBe('1/true');
+        expect(effects).toEqual(['on']);
+
+        act(() => tree.update(<Provider theme={appTheme}>{at(PANE.LIST)}</Provider>));
+        expect(hostOf(tree, 'detail').props.children).toBe('1/false');
+        expect(effects).toEqual(['on', 'off']);
+        expect(mounts.detail).toBe(1);
+    });
+
     // A phone opening a row and coming back must not remount either pane: their state (and a nested navigator's
     // scroll) lives in that instance.
     it('keeps each pane instance across a list → detail → list round trip on one pane', () => {
@@ -581,16 +750,20 @@ describe('PaneLayout', () => {
     });
 
     // The screen's top app bar above the panes (owner, 2026-12-02): shown with the list, gone when the detail shows
-    // alone (it has its own bar), the top inset its own while it shows, and never a pane remounted for it.
+    // alone (it has its own bar), the top inset its own while it shows, and never a pane, nor the header itself (kept
+    // mounted, hidden, 2026-12-03), remounted for it.
     it('draws the header above the panes while the list shows, clearing the top inset, on the window color', () => {
         const { SafeAreaInsetsContext, useSafeAreaInsets } = jest.requireActual('react-native-safe-area-context');
-        const mounts = { list: 0, detail: 0 };
+        const mounts = { list: 0, detail: 0, header: 0 };
         const Instance = ({ name }) => {
             const [instance] = React.useState(() => ++mounts[name]);
             const { top } = useSafeAreaInsets();
             return <Text testID={name}>{`${instance}/${top}`}</Text>;
         };
-        const Header = () => <Text testID="header-color">{usePaneSurfaceColor()}</Text>;
+        const Header = () => {
+            React.useState(() => ++mounts.header);
+            return <Text testID="header-color">{usePaneSurfaceColor()}</Text>;
+        };
         const at = (activePane) => (
             <SafeAreaInsetsContext.Provider value={{ top: 20, bottom: 0, left: 0, right: 0 }}>
                 <PaneLayout
@@ -614,17 +787,18 @@ describe('PaneLayout', () => {
         expect([hostOf(wide, 'list').props.children, hostOf(wide, 'detail').props.children]).toEqual(['1/0', '1/0']);
 
         setWindow(700);
-        mounts.list = 0;
-        mounts.detail = 0;
+        Object.assign(mounts, { list: 0, detail: 0, header: 0 });
         const phone = render(at(PANE.LIST));
-        expect(hostOf(phone, 'header-color').props.children).toBe(appTheme.colors.surface);
+        // One column: the header stands on the light window (owner, 2026-12-03).
+        expect(hostOf(phone, 'header-color').props.children).toBe(appTheme.colors.surfaceContainerLowest);
         expect(hostOf(phone, 'list').props.children).toBe('1/0');
         show(phone, PANE.DETAIL);
         expect(hostOf(phone, 'pane-layout-header')).toBeUndefined();
+        expect(hostOf(phone, 'pane-layout-header-hidden')).toBeDefined();
         expect(hostOf(phone, 'detail').props.children).toBe('1/20');
         show(phone, PANE.LIST);
         expect(hostOf(phone, 'pane-layout-header')).toBeDefined();
-        expect(mounts).toEqual({ list: 1, detail: 1 });
+        expect(mounts).toEqual({ list: 1, detail: 1, header: 1 });
     });
 
     // One owner of the window's margin (owner, 2026-12-02, spacing audit §7): the layout pads the window, and a Body

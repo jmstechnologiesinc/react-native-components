@@ -3,7 +3,7 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
-import { Dimensions, I18nManager } from 'react-native';
+import { Dimensions, I18nManager, StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Provider } from 'react-native-paper';
@@ -12,12 +12,16 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { appTheme } from '../../Theme/appTheme';
 import {
     AdaptiveNavigationContent,
+    LAYOUT,
     NAVIGATION_PRESENTATION,
+    Pane,
+    PaneLayout,
     SIZE_CLASS,
     navigationPresentation,
     useAdaptiveNavigation,
 } from '..';
 import { useAvailableWidth } from '../LayoutContext';
+import { SURFACES } from '../surfaces';
 
 // How an app's navigation shows per window size class (owner N-1/N-2/N-3, 2026-12-01), and what of the safe area the
 // navigation takes from the content beside it.
@@ -33,7 +37,7 @@ const setWindow = (width) =>
 let mounted = null;
 
 /** Renders the hook at `width` and returns a reader of its latest value. */
-const renderAt = (width, options) => {
+const renderAt = (width, options, theme = appTheme) => {
     setWindow(width);
     const latest = { current: null };
     const Probe = () => {
@@ -42,7 +46,7 @@ const renderAt = (width, options) => {
     };
     act(() => {
         mounted = renderer.create(
-            <Provider theme={appTheme}>
+            <Provider theme={theme}>
                 <SafeAreaInsetsContext.Provider value={INSETS}>
                     <Probe />
                 </SafeAreaInsetsContext.Provider>
@@ -84,7 +88,8 @@ describe('useAdaptiveNavigation', () => {
             railExpanded: true,
             railStyle: {
                 width: 220 + INSETS.left,
-                backgroundColor: appTheme.colors.surfaceContainer,
+                // The navigation bar's color (Paper's BottomNavigation.Bar default; owner, 2026-12-03).
+                backgroundColor: appTheme.colors.elevation.level2,
                 borderTopEndRadius: 16,
                 borderBottomEndRadius: 16,
             },
@@ -108,8 +113,8 @@ describe('useAdaptiveNavigation', () => {
         expect(navigation()).toMatchObject({
             presentation: NAVIGATION_PRESENTATION.RAIL,
             railExpanded: false,
-            // MD3's standard rail is `surface`, one color with the window around the panes (owner, 2026-12-02).
-            railStyle: { width: 96 + INSETS.left, backgroundColor: appTheme.colors.surface },
+            // The navigation bar's color, as the modal rail's (owner, 2026-12-03).
+            railStyle: { width: 96 + INSETS.left, backgroundColor: appTheme.colors.elevation.level2 },
             contentInsets: { ...INSETS, left: 0 },
         });
         expect(navigation().railStyle.borderTopEndRadius).toBeUndefined();
@@ -128,6 +133,49 @@ describe('useAdaptiveNavigation', () => {
 
         setWindow(1300);
         expect(navigation().railExpanded).toBe(true);
+    });
+
+    // The host is the only reader of the SurfaceConfig's `navigation`, through `theme.surfaces` (final review
+    // revision §2.2).
+    it("paints the rail, modal or on screen, with the theme's SurfaceConfig navigation", () => {
+        const theme = { ...appTheme, surfaces: SURFACES.V1 };
+        const navigation = renderAt(400, undefined, theme);
+        expect(navigation().presentation).toBe(NAVIGATION_PRESENTATION.MODAL_RAIL);
+        expect(navigation().railStyle.backgroundColor).toBe(appTheme.colors.surfaceContainer);
+        setWindow(1000);
+        expect(navigation().presentation).toBe(NAVIGATION_PRESENTATION.RAIL);
+        expect(navigation().railStyle.backgroundColor).toBe(appTheme.colors.surfaceContainer);
+    });
+
+    it("keeps the rail's color whatever SurfaceConfig a screen's PaneLayout is given", () => {
+        setWindow(1400);
+        const latest = { current: null };
+        const Host = () => {
+            latest.current = useAdaptiveNavigation();
+            return (
+                <AdaptiveNavigationContent adaptive={latest.current}>
+                    <PaneLayout
+                        layout={LAYOUT.L2A}
+                        surfaces={SURFACES.V3}
+                        list={<Pane testID="pane-list" />}
+                        detail={<Pane testID="pane-detail" />}
+                    />
+                </AdaptiveNavigationContent>
+            );
+        };
+        act(() => {
+            mounted = renderer.create(
+                <Provider theme={appTheme}>
+                    <SafeAreaInsetsContext.Provider value={INSETS}>
+                        <Host />
+                    </SafeAreaInsetsContext.Provider>
+                </Provider>
+            );
+        });
+        // The layout takes its own config (V3's list is `surfaceContainerLow`), the rail stays V2's navigation.
+        const list = mounted.root.findAll((node) => typeof node.type === 'string' && node.props.testID === 'pane-list');
+        expect(StyleSheet.flatten(list[0].props.style).backgroundColor).toBe(appTheme.colors.surfaceContainerLow);
+        expect(latest.current.railStyle.backgroundColor).toBe(appTheme.colors.elevation.level2);
     });
 
     it('takes the right edge in a right-to-left layout', () => {

@@ -5,7 +5,10 @@ import { Divider } from 'react-native-paper';
 
 import * as Tabs from '../Tabs/Tabs';
 import { TABS_ITEM_VARIANTS } from '../Tabs/TabsItem';
+import Feed, { useFeedColumns } from '../Layout/Feed';
 import { usePaneSurfaceColor } from '../Layout/Pane';
+import ScreenWrapperContainer from '../ScreenWrapper/ScreenWrapperContainer';
+import { useAppTheme } from '../Theme/appTheme';
 
 // This used to be a SectionList driven by getItemLayout, but rows wrap to a
 // variable number of lines so every height was an estimate: tapping a tab landed
@@ -29,6 +32,45 @@ const TAB_SCROLL_TIMEOUT = 1500;
 // "the section has not reached the top yet" and select the previous tab.
 const SECTION_SELECTION_TOLERANCE = SCROLL_SETTLED_THRESHOLD + 2;
 
+/**
+ * A section's items as MD3's feed (Layout `Feed`): the system's columns (`useFeedColumns`), at least `minWidth` wide,
+ * inside the system's side inset (`ScreenWrapperContainer`: a pane's 16, else the window's margin) and with the feed's
+ * gap under the last row. `renderItem` also gets `width`, the column's, which a card fetches its photo at.
+ */
+const SectionFeed = ({ section, sectionIndex, minWidth, renderItem, keyExtractor }) => {
+    const { spacing } = useAppTheme();
+    return (
+        <ScreenWrapperContainer paddingBottom={spacing.x2}>
+            <SectionFeedCells
+                section={section}
+                sectionIndex={sectionIndex}
+                minWidth={minWidth}
+                renderItem={renderItem}
+                keyExtractor={keyExtractor}
+            />
+        </ScreenWrapperContainer>
+    );
+};
+
+// Inside the container, so its columns and the Feed's are taken from the same width.
+const SectionFeedCells = ({ section, sectionIndex, minWidth, renderItem, keyExtractor }) => {
+    const { itemWidth } = useFeedColumns(0, { minWidth });
+    return (
+        <Feed minWidth={minWidth}>
+            {(section.data || []).map((item, index) => (
+                <React.Fragment key={keyExtractor ? keyExtractor(item, index) : `${sectionIndex}-${index}`}>
+                    {renderItem({ item, index, section, width: itemWidth })}
+                </React.Fragment>
+            ))}
+        </Feed>
+    );
+};
+
+/**
+ * The catalog in sections, the section tabs sticking at the top once the header scrolls away. Each section's items
+ * are a list (`renderItem`, `ItemSeparatorComponent`), or with `columnMinWidth` a feed of cards (SectionFeed:
+ * columns at least that wide, `renderItem` given the column's `width`).
+ */
 const StickyList = ({
     title,
     sections,
@@ -38,6 +80,7 @@ const StickyList = ({
     renderSectionFooter,
     ItemSeparatorComponent,
     keyExtractor,
+    columnMinWidth,
     onItemPress,
     onContentOffsetYScroll,
     contentOffsetY,
@@ -217,14 +260,24 @@ const StickyList = ({
                     >
                         {renderSectionHeader ? renderSectionHeader({ section }) : null}
 
-                        {(section.data || []).map((item, index) => (
-                            <React.Fragment
-                                key={keyExtractor ? keyExtractor(item, index) : `${sectionIndex}-${index}`}
-                            >
-                                {index > 0 && ItemSeparatorComponent ? <ItemSeparatorComponent /> : null}
-                                {renderItem({ item, index, section })}
-                            </React.Fragment>
-                        ))}
+                        {columnMinWidth ? (
+                            <SectionFeed
+                                section={section}
+                                sectionIndex={sectionIndex}
+                                minWidth={columnMinWidth}
+                                renderItem={renderItem}
+                                keyExtractor={keyExtractor}
+                            />
+                        ) : (
+                            (section.data || []).map((item, index) => (
+                                <React.Fragment
+                                    key={keyExtractor ? keyExtractor(item, index) : `${sectionIndex}-${index}`}
+                                >
+                                    {index > 0 && ItemSeparatorComponent ? <ItemSeparatorComponent /> : null}
+                                    {renderItem({ item, index, section })}
+                                </React.Fragment>
+                            ))
+                        )}
 
                         {renderSectionFooter ? renderSectionFooter({ section }) : null}
                     </View>

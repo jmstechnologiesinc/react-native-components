@@ -5,7 +5,7 @@ import { Card, Text } from 'react-native-paper';
 
 import { VENDOR_INDUSTRIES_MAPPING } from '@jmstechnologiesinc/vendor';
 import { interpunct, getMainPhoto } from '@jmstechnologiesinc/commons';
-import { imageKitCard, imageKitCardLqip } from '../utils';
+import { imageKitGallerySource } from '../utils';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
 import CardCoverImage from '../CardCoverImage/CardCoverImage';
@@ -33,10 +33,7 @@ const VendorListItem = ({ item, photoWidth, style, onPress }) => {
             <CardCoverImage
                 source={
                     photoWidth
-                        ? {
-                              lqipUri: imageKitCardLqip(mainPhoto, photoWidth, CARD_MEDIA_ASPECT_RATIO),
-                              uri: imageKitCard(mainPhoto, photoWidth, CARD_MEDIA_ASPECT_RATIO),
-                          }
+                        ? imageKitGallerySource(mainPhoto, photoWidth, 'store', CARD_MEDIA_ASPECT_RATIO)
                         : undefined
                 }
                 style={styles.cover}

@@ -31,7 +31,7 @@ export {
     useAdaptiveNavigation,
 } from './adaptiveNavigation';
 export { paneArrangement } from './paneArrangement';
-export { usePaneContext } from './PaneContext';
+export { LIGHT_SURFACE, usePaneContext } from './PaneContext';
 export { default as PaneLayout } from './PaneLayout';
 export { default as Feed, feedColumns, useFeedColumns } from './Feed';
 export { default as Breadcrumbs } from './Breadcrumbs';

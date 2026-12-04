@@ -175,6 +175,8 @@ const imageKitEndpoint = () => `https://ik.imagekit.io/${Config.IMAGEKIT_URL}`;
 const ASPECT_RATIO_PARAMS = new Map([
     [1, '1-1'],
     [4 / 3, '4-3'],
+    // A horizontal media card's photo (MediaCard): the Android ratio nearest the samples' 158 × 108.
+    [3 / 2, '3-2'],
     [16 / 9, '16-9'],
     [2, '2-1'],
 ]);
@@ -185,11 +187,20 @@ const aspectRatioParam = (ratio) => {
     return param;
 };
 
+// A profile's cut to its shape, its quality and (in an app) its format: the first step of every photo's URL, the same
+// for the URL an app loads and the srcset ImageKit's React Image builds on the web.
+const profileStep = ({ aspectRatio, fit, quality }) => ({
+    aspectRatio: aspectRatioParam(aspectRatio),
+    ...fit,
+    quality,
+    ...(FORMAT ? { format: FORMAT } : {}),
+});
+
 /**
  * A photo cut to `aspectRatio` with `fit` at `quality`, for a slot `width` dp wide. Nothing without a photo; a public
  * URL (a photo not in ImageKit, a signed URL) as it is, with no placeholder.
  */
-function imageKitImage(photo, { aspectRatio, fit, quality }, width, { placeholder = false } = {}) {
+function imageKitImage(photo, profile, width, { placeholder = false } = {}) {
     const path = photoPath(photo);
     if (typeof path !== 'string' || path.length === 0 || !(width > 0)) return undefined;
     if (isPublicUrl(path)) return placeholder ? undefined : path;
@@ -198,11 +209,32 @@ function imageKitImage(photo, { aspectRatio, fit, quality }, width, { placeholde
         src: path,
         urlEndpoint: imageKitEndpoint(),
         width: Math.round(width),
-        transformation: [
-            { aspectRatio: aspectRatioParam(aspectRatio), ...fit, quality, ...(FORMAT ? { format: FORMAT } : {}) },
-            ...(placeholder ? [PLACEHOLDER] : []),
-        ],
+        transformation: [profileStep(profile), ...(placeholder ? [PLACEHOLDER] : [])],
     }).src;
+}
+
+/**
+ * A photo for a slot `width` dp wide as each platform loads it (ImageKitPlaceholderImage): the URL an app loads
+ * (`uri`), its loading placeholder (`lqipUri`), and for the web what ImageKit's React Image builds its responsive
+ * srcset and lazy loading from (`imageKit`: the photo's path, the account's endpoint, the profile's step and the slot's
+ * width; the Image adds each candidate's `{ width, crop: 'at_max' }` itself: imagekit.io/docs/integration/react).
+ * A public URL (not in ImageKit) is `{ uri }` alone; no photo, nothing.
+ */
+function imageKitSource(photo, profile, width) {
+    const uri = imageKitImage(photo, profile, width);
+    if (!uri) return undefined;
+    const path = photoPath(photo);
+    if (isPublicUrl(path)) return { uri };
+    return {
+        uri,
+        lqipUri: imageKitImage(photo, profile, width, { placeholder: true }),
+        imageKit: {
+            src: path,
+            urlEndpoint: imageKitEndpoint(),
+            transformation: [profileStep(profile)],
+            width: Math.round(width),
+        },
+    };
 }
 
 /**
@@ -261,6 +293,11 @@ function imageKitGalleryImage(photo, width, kind = 'product', aspectRatio = GALL
     return imageKitImage(photo, galleryProfile(photo, kind, aspectRatio), width);
 }
 
+/** imageKitGalleryImage as each platform loads it (imageKitSource): a card's or a gallery frame's photo. */
+function imageKitGallerySource(photo, width, kind = 'product', aspectRatio = GALLERY_ASPECT_RATIO[kind]) {
+    return imageKitSource(photo, galleryProfile(photo, kind, aspectRatio), width);
+}
+
 /** imageKitGalleryImage's placeholder: a gallery's main photo is a large image. */
 function imageKitGalleryImageLqip(photo, width, kind = 'product', aspectRatio = GALLERY_ASPECT_RATIO[kind]) {
     return imageKitImage(photo, galleryProfile(photo, kind, aspectRatio), width, { placeholder: true });
@@ -301,6 +338,7 @@ export {
     LIST_IMAGE_SIZE,
     imageKitGalleryImage,
     imageKitGalleryImageLqip,
+    imageKitGallerySource,
     imageKitStoreAvatar,
     imageKitLogo,
     itemSeparator,

@@ -9,6 +9,7 @@ import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
 import { STANDARD_SPRINGS, springConfig } from '../Theme/motion';
 import { paneMetrics } from './metrics';
+import { PaneSurfaceContext } from './Pane';
 
 // The sheet's state, for its handle: gorhom renders the handle as a component of its own.
 const SheetStateContext = createContext({ expanded: false, onToggle: null, testID: null });
@@ -117,7 +118,10 @@ const StandardBottomSheet = ({
                         aria-label={accessibilityLabel}
                         testID={testID}
                     >
-                        {children}
+                        {/* What stands in the sheet stands on its container (final review revision §2.3 rule 5). */}
+                        <PaneSurfaceContext.Provider value={theme.colors.surfaceContainerLow}>
+                            {children}
+                        </PaneSurfaceContext.Provider>
                     </View>
                 </BottomSheetView>
             </AnimatedBottomSheet>

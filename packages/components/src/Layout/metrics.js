@@ -1,6 +1,6 @@
-import { useWindowDimensions } from 'react-native';
-
 import { useAppTheme } from '../Theme/appTheme';
+
+import { useWindowSize } from './useWindowSize';
 
 // MD3 pane geometry (canvas «MD3 layouts v1»), expressed in the Paper theme's tokens.
 //
@@ -131,7 +131,7 @@ export const paneMetrics = (theme, sizeClass = SIZE_CLASS.COMPACT) => {
 
 /** `paneMetrics` of the theme in use, for the current window's size class (live, as `useWindowSizeClass`). */
 export const usePaneMetrics = () => {
-    const { width } = useWindowDimensions();
+    const { width } = useWindowSize();
     return paneMetrics(useAppTheme(), sizeClassOf(width));
 };
 

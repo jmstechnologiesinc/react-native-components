@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useMemo, useState } from 'react';
+import React, { Activity, useCallback, useContext, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
@@ -8,6 +8,7 @@ import { LayoutContext, useAvailableWidth, useLayoutContext } from './LayoutCont
 import { PANE, SUPPORTING_MODE, SUPPORTING_PLACEMENT, paneMetrics } from './metrics';
 import { PaneSurfaceContext } from './Pane';
 import { PaneContext } from './PaneContext';
+import { surfaceColor, useSurfaceConfig } from './surfaces';
 import { fittingArrangement, fixedPanesOf } from './paneArrangement';
 import SideSheet from './SideSheet';
 import StandardBottomSheet from './StandardBottomSheet';
@@ -43,9 +44,15 @@ const useLayoutValue = (width, inBody, inPane = false) =>
  * Slots are usually `<Pane>`s; the layout sizes them (list and supporting 360dp in the theme's tokens,
  * the rest flex; an L2A with `fixedPane` PANE.DETAIL fixes the detail and lets the list flex, `fixedPanesOf`),
  * spaces them by 24dp, pads the window by 24dp and tells each its role and whether it is the
- * only pane showing (`usePaneContext`). It paints the window behind the panes the theme's `background`, one color with
- * the navigation rail, the panes their roles' surface containers on it (`Pane`; m3 parts of layout, containment:
- * explicit grouping by «distinct colors», as m3's list-detail example; the window as in staging, owner 2026-12-02). The window's sides clear their own safe-area insets before the margin (a
+ * only pane showing (`usePaneContext`). Its colors are a SurfaceConfig (`surfaces.js`: its `surfaces` prop, a
+ * module-level constant, else `theme.surfaces`, else V2; final review revision §2.2), painted by role, never by
+ * position (§2.3): under one column (one pane, or panes stacked) the window is `oneColumnWindow` and the panes have no
+ * color of their own; beside two or more the window is `window` and each pane its slot's role (`list`, `detail`,
+ * `primary`, `supporting`; null: none, it shows the window), so `supportingPlacement` changes the order only (m3 parts
+ * of layout, containment: explicit grouping by «distinct colors»). A layout inside another's pane
+ * (`LayoutContext.inPane`) paints no window and leaves its panes unpainted: they, and its `header`, stand on the outer
+ * pane's color (`Pane`'s PaneSurfaceContext), unless it is given its own `surfaces` prop (§2.3 rule 3). The config's `navigation` is not the layout's: only the navigation host reads it
+ * (`useAdaptiveNavigation`, through `theme.surfaces`), as a screen's layout cannot reach the host above it (§2.2). The window's sides clear their own safe-area insets before the margin (a
  * phone on its side), and the panes, inside them, get no side inset of their own; a full-bleed pane keeps the screen's.
  * `flush` drops the window padding while one pane shows, for a host whose single pane is then a full-bleed screen (a
  * phone app keeping its edge-to-edge look, a destination beside a collapsed navigation rail); each pane learns it from
@@ -56,22 +63,29 @@ const useLayoutValue = (width, inBody, inPane = false) =>
  * 2026-12-02); a list item there keeps its own MD3 insets.
  * `keepMounted` keeps a list or detail pane that one-pane windows hide mounted (not drawn) once it has been drawn: the
  * list keeps its scroll position, and a detail holding its own navigator keeps its state, as a pushed screen would; a
- * pane never drawn yet mounts only when it shows.
+ * pane never drawn yet mounts only when it shows. A hidden pane is React's hidden `<Activity>` (react.dev/reference/
+ * react/Activity): its state stays, its effects are cleaned up until it shows again (no subscriptions, no reads while
+ * hidden), and it renders after what shows. `preMount` (with `keepMounted`) mounts the list and the detail from the
+ * first frame, the hidden one pre-rendered (react.dev, Activity › Pre-rendering content that's likely to become
+ * visible): a detail that must be ready before its first row is chosen (the store's product, owner 2026-12-03).
  * The primary pane is one keyed element through every window size, so what it holds (a map, a form) keeps its instance
  * and state; the supporting pane keeps its own while it stays a pane (beside or below), and mounts again inside the
  * compact bottom sheet, so a host keeps the state it must not lose above it.
  * `header` is the screen's top app bar, at the top of the screen above the panes, the window's width (m3 bars «frame
  * the main content»; owner 2026-12-02: the top app bar on every page, at the top as a single-pane feed's). It shows
  * while the list or primary pane does; a detail shown alone has its own bar, with its way back to the list. While it
- * shows it clears the top inset, so the panes get none. It stands on the window's color where the panes keep the
- * window's margins, the screen's where the pane is full-bleed (`usePaneSurfaceColor`). With a `header` the layout keeps
- * one tree whether it shows or not, so hiding it never remounts a pane.
+ * shows it clears the top inset, so the panes get none. It stands on the window's color (`usePaneSurfaceColor`), the
+ * config's `oneColumnWindow` under one column, its `window` beside two or more, the outer pane's in a nested layout
+ * (§2.3 rules 3 and 7). With a `header` the layout keeps
+ * one tree whether it shows or not: a hidden header stays mounted (a hidden `<Activity>`, as a hidden pane), so
+ * hiding it never remounts it or a pane.
  *
  * @param {{layout: string, list?: React.ReactNode, detail?: React.ReactNode, primary?: React.ReactNode,
  *     supporting?: React.ReactNode, header?: React.ReactNode, activePane?: string, onBack?: () => void,
  *     supportingOpen?: boolean, onToggleSupporting?: (open: boolean) => void, supportingLabel?: string,
- *     supportingPlacement?: string, fixedPane?: string, flush?: boolean, keepMounted?: boolean, testID?: string}}
- *     props `supportingLabel` names the sheet; testIDs `<testID>`, `<testID>-<pane>`, `<testID>-supporting-sheet`,
+ *     supportingPlacement?: string, fixedPane?: string, flush?: boolean, keepMounted?: boolean, preMount?: boolean,
+ *     testID?: string, surfaces?: object}}
+ *     props `supportingLabel` names the sheet; `surfaces` a SurfaceConfig (`SURFACES`, `surfaces.js`); testIDs `<testID>`, `<testID>-<pane>`, `<testID>-supporting-sheet`,
  *     `<testID>-header` (default `pane-layout`)
  */
 const PaneLayout = ({
@@ -90,7 +104,10 @@ const PaneLayout = ({
     fixedPane = PANE.LIST,
     flush = false,
     keepMounted = false,
+    preMount = false,
     testID = 'pane-layout',
+    // A SurfaceConfig (module constant), over the theme's (`theme.surfaces`) and V2 (§2.2 level 1).
+    surfaces,
 }) => {
     const { sizeClass, width: windowWidth } = useWindowSizeClass();
     const theme = useAppTheme();
@@ -119,8 +136,11 @@ const PaneLayout = ({
     const panes = arrangement.panes.filter(filled);
     // The panes the window has drawn so far (React's state from previous renders, set while rendering): only those
     // stay mounted once hidden (`keepMounted`), so a pane never shown (a link opening a detail on a phone) mounts
-    // nothing — no reads, no subscriptions — until it shows.
-    const [drawn, setDrawn] = useState(() => new Set(panes));
+    // nothing — no reads, no subscriptions — until it shows; with `preMount` the list and the detail count as drawn
+    // from the start.
+    const [drawn, setDrawn] = useState(
+        () => new Set(preMount && keepMounted ? [...panes, PANE.LIST, PANE.DETAIL].filter(filled) : panes)
+    );
     if (panes.some((role) => !drawn.has(role))) setDrawn(new Set([...drawn, ...panes]));
     // A flush layout's pane is the whole screen while it is the only one the window draws (a list-detail collapsed to
     // one, or a single-pane layout); the host decides when it is flush (beside what navigation, on what window).
@@ -132,10 +152,26 @@ const PaneLayout = ({
     const bottomSheet = hasSupporting && arrangement.supporting === SUPPORTING_MODE.BOTTOM_SHEET;
     const hasHeader = header !== undefined && header !== null;
     const headerShown = hasHeader && panes.some((role) => role !== PANE.DETAIL);
+    // Panes are painted by their slot's role, never their position (final review revision §2.3). One column (one pane,
+    // or panes stacked): the window is `oneColumnWindow`, the panes unpainted. Two or more: the window is `window`, each
+    // pane its role's ColorRef (null: unpainted, it shows the window). A layout inside a pane of another (`inPane`)
+    // paints no window and inherits: its panes are unpainted, standing on the outer pane, unless it is given its own
+    // `surfaces` prop (the prop alone, not `theme.surfaces`; §2.3 rule 3). The config's `navigation` is never read
+    // here: it belongs to the navigation host (§2.2).
+    const config = useSurfaceConfig(surfaces);
+    const oneColumn = panes.length === 1 || arrangement.stacked;
+    const nested = parentLayout.inPane && surfaces === undefined;
+    let windowSurface = oneColumn ? config.oneColumnWindow : config.window;
+    if (nested) windowSurface = null;
+    const rolesPainted = !oneColumn && !nested;
+    // What a nested layout stands on (the outer pane's or sheet's color), for its header, as its panes inherit it.
+    const outerSurface = useContext(PaneSurfaceContext);
 
     const contextOf = useMemo(
         () =>
             (role, inSheet, visible = true) => ({
+                paneSurface: rolesPainted ? (config[role] ?? null) : null,
+                windowSurface,
                 role,
                 inSheet,
                 single: arrangement.single,
@@ -146,7 +182,18 @@ const PaneLayout = ({
                 onCloseSheet: inSheet && sideSheet ? closeSupporting : null,
                 supportingMode: arrangement.supporting,
             }),
-        [arrangement.single, arrangement.supporting, closeSupporting, fullBleed, onBack, showSupporting, sideSheet]
+        [
+            arrangement.single,
+            arrangement.supporting,
+            closeSupporting,
+            config,
+            fullBleed,
+            rolesPainted,
+            onBack,
+            showSupporting,
+            sideSheet,
+            windowSurface,
+        ]
     );
 
     const { bottom, left, right } = insets;
@@ -214,7 +261,8 @@ const PaneLayout = ({
             ? [PANE.LIST, PANE.DETAIL].filter((role) => filled(role) && !panes.includes(role) && drawn.has(role))
             : [];
 
-    // A full-bleed single pane is the screen itself; otherwise the panes stand on the window, the theme's background.
+    // A full-bleed single pane is the screen itself; otherwise the panes stand on the window, within its margins. The
+    // window has its color either way (`windowSurface`), except inside another layout's pane, where it has none.
     const windowView = (
         <View
             style={[
@@ -226,13 +274,15 @@ const PaneLayout = ({
                           padding: metrics.margin,
                           paddingLeft: left + metrics.margin,
                           paddingRight: right + metrics.margin,
-                          backgroundColor: theme.colors.background,
                       },
+                // A nested layout paints no window (null: no background).
+                windowSurface !== null && { backgroundColor: surfaceColor(theme, windowSurface) },
             ]}
             testID={testID}
         >
             {/* Shown and hidden panes are one keyed list: React matches keys only among siblings of one array, so a
-                pane moving between drawn and hidden (a phone opening a row, then going back) keeps its instance. */}
+                pane moving between drawn and hidden (a phone opening a row, then going back) keeps its instance; each
+                is an Activity, visible or hidden, so the same tree only changes its mode. */}
             {[...panes, ...hidden].map((role, index) =>
                 index < panes.length ? (
                     <View
@@ -246,11 +296,12 @@ const PaneLayout = ({
                                 (arrangement.stacked ? { marginTop: metrics.spacer } : { marginLeft: metrics.spacer }),
                         ]}
                     >
-                        {inPane(role, true, slots[role])}
+                        <Activity mode="visible">{inPane(role, true, slots[role])}</Activity>
                     </View>
                 ) : (
+                    // The hidden pane takes no room (its own view), and React hides what it holds (the Activity).
                     <View key={role} testID={`${testID}-${role}-hidden`} style={styles.hidden}>
-                        {inPane(role, false, slots[role])}
+                        <Activity mode="hidden">{inPane(role, false, slots[role])}</Activity>
                     </View>
                 )
             )}
@@ -289,17 +340,23 @@ const PaneLayout = ({
         </View>
     );
     if (!hasHeader) return windowView;
-    // The header's slot keeps its place when it hides, so the window after it stays the same element.
+    // The header stays mounted when it hides, as a hidden pane does (React's hidden `<Activity>`, taking no room): a
+    // detail shown alone and back never mount its bar again, and the window after it stays the same element.
     return (
         <View style={styles.screen}>
-            {headerShown ? (
-                <View testID={`${testID}-header`}>
-                    <PaneSurfaceContext.Provider value={fullBleed ? null : theme.colors.background}>
+            <View
+                testID={headerShown ? `${testID}-header` : `${testID}-header-hidden`}
+                style={headerShown ? null : styles.hidden}
+            >
+                <Activity mode={headerShown ? 'visible' : 'hidden'}>
+                    <PaneSurfaceContext.Provider
+                        value={windowSurface === null ? outerSurface : surfaceColor(theme, windowSurface)}
+                    >
                         {/* The header spans the layout. */}
                         <LayoutContext.Provider value={spanningLayout}>{header}</LayoutContext.Provider>
                     </PaneSurfaceContext.Provider>
-                </View>
-            ) : null}
+                </Activity>
+            </View>
             {windowView}
         </View>
     );

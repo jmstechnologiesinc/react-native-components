@@ -269,6 +269,8 @@
         "photoOf": "Photo %{index} of %{count}",
         "removePhotoOf": "Remove photo %{index} of %{count}",
         "noPhotos": "No photos",
+        "favorite": "Favorite",
+        "ratingOf": "Rated %{rating} out of 5, %{count} reviews",
         "back": "Back",
         "breadcrumb": "Breadcrumb",
         "close": "Close",

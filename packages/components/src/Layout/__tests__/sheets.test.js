@@ -153,7 +153,8 @@ describe('the sheets’ geometry comes from the theme', () => {
                 height: window.height,
                 borderTopLeftRadius: METRICS.sideSheetRadius,
                 borderBottomLeftRadius: METRICS.sideSheetRadius,
-                backgroundColor: appTheme.colors.elevation.level1,
+                // MDC's modal side sheet container color (sidesheet tokens.xml, Version 34.0.0).
+                backgroundColor: appTheme.colors.surfaceContainerLow,
             })
         );
     });

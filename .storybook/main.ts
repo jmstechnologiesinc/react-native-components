@@ -37,6 +37,8 @@ module.exports = {
     '../packages/components/src/Tabs/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/Timeline/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/VendorList/*.stories.?(ts|tsx|js|jsx)',
+    // The Card and adaptive collection system (Google's Shopping and Media samples, 2026-12-02).
+    '../packages/components/src/MediaCard/*.stories.?(ts|tsx|js|jsx)',
     // The generic UI of a web host (the console's, moved here in 0.4.0-dev).
     '../packages/components/src/Layout/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/SectionCard/*.stories.?(ts|tsx|js|jsx)',

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LayoutContext, useAvailableWidth, useLayoutContext } from '../Layout/LayoutContext';
 import { usePaneContext } from '../Layout/PaneContext';
+import { surfaceColor, useSurfaceConfig } from '../Layout/surfaces';
 import { useAppTheme } from '../Theme/appTheme';
 
 /**
@@ -22,10 +23,14 @@ export default function ScreenWrapper({
     ...rest
 }) {
     const insets = useSafeAreaInsets();
+    const surfaces = useSurfaceConfig();
     const pane = usePaneContext();
     const theme = useAppTheme();
     const isInsetsBottom = insets.bottom === 0 ? theme.spacing.x4 : insets.bottom;
-    const inPane = pane.role !== null && !pane.fullBleed;
+    // In any PaneLayout pane, the whole screen's included, the layout gives the color (its window or the pane's, by the
+    // SurfaceConfig, `surfaces.js`); outside one the screen is one column and paints the config's `oneColumnWindow`
+    // itself (theme's, else V2's light; final review revision §2.6, CH-62).
+    const inLayout = pane.role !== null;
     // What it lays out in is its parents' width less the side insets it clears below (`LayoutContext`), so a body or a
     // feed inside knows its width before the first frame and never measures itself.
     const parentLayout = useLayoutContext();
@@ -36,7 +41,7 @@ export default function ScreenWrapper({
     const containerStyle = [
         styles.container,
         {
-            backgroundColor: inPane ? undefined : theme.colors.background,
+            backgroundColor: inLayout ? undefined : surfaceColor(theme, surfaces.oneColumnWindow),
             paddingTop: withTopInset ? insets.top : 0,
             paddingBottom: withBottomInset ? isInsetsBottom : 0,
             // Each side clears its own edge's inset (a phone on its side has a cutout on one side only). Beside a

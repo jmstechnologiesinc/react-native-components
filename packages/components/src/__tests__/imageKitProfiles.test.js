@@ -18,6 +18,7 @@ import {
     imageKitCardLqip,
     imageKitGalleryImage,
     imageKitGalleryImageLqip,
+    imageKitGallerySource,
     imageKitListImage,
     imageKitListImagelqip,
     imageKitLogo,
@@ -105,6 +106,21 @@ describe('ImageKit profiles', () => {
         expect(imageKitAvatar('https://example.com/a.jpg', 100)).toBe('https://example.com/a.jpg');
         expect(imageKitListImage(undefined, 100)).toBeUndefined();
         expect(imageKitGalleryImage('vendors/v/photos/s.png', 0, 'store')).toBeUndefined();
+    });
+
+    it("hands each platform the same photo: the app's URL, its placeholder, and the web Image's srcset source", () => {
+        const photo = { path: 'vendors/v/products/a.png', kind: 'food', removeBackground: false };
+        const source = imageKitGallerySource(photo, 186, 'product', 1);
+        expect(source.uri).toBe(imageKitGalleryImage(photo, 186, 'product', 1));
+        expect(source.lqipUri).toBe(imageKitGalleryImageLqip(photo, 186, 'product', 1));
+        expect(source.imageKit).toEqual({
+            src: 'vendors/v/products/a.png',
+            urlEndpoint: expect.stringMatching(/^https:\/\/ik\.imagekit\.io\//),
+            transformation: [{ aspectRatio: '1-1', focus: 'auto', quality: 85, format: 'jpg' }],
+            width: 186,
+        });
+        expect(imageKitGallerySource('https://example.com/a.jpg', 186)).toEqual({ uri: 'https://example.com/a.jpg' });
+        expect(imageKitGallerySource(undefined, 186)).toBeUndefined();
     });
 });
 

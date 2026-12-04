@@ -6,6 +6,7 @@ import { useAppTheme } from '../Theme/appTheme';
 
 import { LayoutContext, useAvailableWidth, useLayoutContext } from './LayoutContext';
 import { SIZE_CLASS, isLargeOrWider, paneMetrics } from './metrics';
+import { SURFACES, surfaceColor } from './surfaces';
 import { useWindowSizeClass } from './useWindowSizeClass';
 
 /**
@@ -56,11 +57,9 @@ export const leadingInset = (insets) => insets[leadingEdge()];
  *   where the panes still have their room, collapsed below, and `toggleRail` (its menu button) flips it. The person's
  *   choice holds for the window class it was made in; another class starts from its own default;
  * - `railStyle`: the rail's container (none for the bar): the Expressive rail's width plus the leading edge's inset
- *   (the rail pads itself clear of it, as WideNavigationRail does), the window's surface container (on screen: one
- *   color with the window around the panes, m3 parts of layout: rails fill «the perimeter space surrounding panes»,
- *   the panes grouped explicitly by «distinct colors», as m3's Feed example; owner 2026-12-02; modal:
- *   md.comp.nav-rail.expanded.modal.container.color), and, modal,
- *   MD3's large corner on its open side (md.comp.nav-rail.expanded.modal.container.shape);
+ *   (the rail pads itself clear of it, as WideNavigationRail does), the navigation bar's color (the bar a compact
+ *   window shows, Paper's BottomNavigation.Bar default; owner 2026-12-03), and, modal, MD3's large corner on its open
+ *   side (md.comp.nav-rail.expanded.modal.container.shape);
  * - `contentInsets`: the safe-area insets left for the content beside the navigation, which a host hands its screens
  *   (react-native-safe-area-context's `SafeAreaInsetsContext`): the rail on screen has taken the leading edge, the bar
  *   the bottom (androidx NavigationBarDefaults.windowInsets: horizontal and bottom); a modal rail takes none of the
@@ -92,16 +91,22 @@ export const useAdaptiveNavigation = ({ compactPresentation = NAVIGATION_PRESENT
         const width =
             (railExpanded ? expressiveRail.expandedWidth : expressiveRail.collapsedWidth) +
             leadingInset({ top, right, bottom, left });
+        // The rail, modal or on screen, has the color of the navigation bar it replaces from medium up: the bar's own,
+        // Paper's MD3 BottomNavigation.Bar default (`elevation.level2`), so the navigation keeps one color across
+        // window sizes (owner, 2026-12-03). MD3 deviation: m3 gives the standard rail `surface` (Compose
+        // NavigationRailCollapsedTokens.ContainerColor) and the modal one `surfaceContainer`, and Compose
+        // NavigationBarTokens the bar ContainerColor = SurfaceContainer at ContainerElevation = Level2 (owner D-F2).
+        // The host is the only reader of the SurfaceConfig's `navigation` (`theme.surfaces`, else V2's
+        // `elevation.level2`; final review revision §2.2): a screen's PaneLayout cannot reach the host above it.
+        const backgroundColor = surfaceColor(theme, (theme.surfaces ?? SURFACES.V2).navigation);
         return presentation === NAVIGATION_PRESENTATION.MODAL_RAIL
             ? Object.freeze({
                   width,
-                  backgroundColor: theme.colors.surfaceContainer,
+                  backgroundColor,
                   borderTopEndRadius: paneRadius,
                   borderBottomEndRadius: paneRadius,
               })
-            : // The standard rail is `surface` (Compose NavigationRailCollapsedTokens.ContainerColor), the window's color
-              // in this theme; only the modal one is a `surfaceContainer` sheet.
-              Object.freeze({ width, backgroundColor: theme.colors.surface });
+            : Object.freeze({ width, backgroundColor });
     }, [presentation, railExpanded, theme, top, right, bottom, left]);
 
     const contentInsets = useMemo(() => {

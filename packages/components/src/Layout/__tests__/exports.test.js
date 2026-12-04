@@ -15,6 +15,7 @@ const LAYOUT_EXPORTS = [
     'Breadcrumbs',
     'Feed',
     'LAYOUT',
+    'LIGHT_SURFACE',
     'NAVIGATION_PRESENTATION',
     'PANE',
     'Pane',

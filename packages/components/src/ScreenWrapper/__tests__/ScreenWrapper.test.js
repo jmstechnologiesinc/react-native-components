@@ -26,11 +26,11 @@ const backgroundOf = (pane) => {
 };
 
 describe('ScreenWrapper', () => {
-    it("paints the screen's background on its own, and in a pane that is the whole screen", () => {
-        expect(backgroundOf(NO_PANE)).toBe(appTheme.colors.background);
-        expect(backgroundOf({ ...NO_PANE, role: 'list', single: true, fullBleed: true })).toBe(
-            appTheme.colors.background
-        );
+    it('paints the light single column on its own, and none in a pane that is the whole screen', () => {
+        // Outside a layout a screen is one column: light (owner, 2026-12-03).
+        expect(backgroundOf(NO_PANE)).toBe(appTheme.colors.surfaceContainerLowest);
+        // The layout's light window shows under one column (owner, 2026-12-03).
+        expect(backgroundOf({ ...NO_PANE, role: 'list', single: true, fullBleed: true })).toBeUndefined();
     });
 
     it("clears each side's own inset, never the left one on the right", () => {

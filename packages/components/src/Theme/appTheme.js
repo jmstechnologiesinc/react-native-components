@@ -109,13 +109,17 @@ export const appTheme = Object.freeze({
 });
 
 /**
- * The dark counterpart: Paper's MD3 dark theme with the dark tones (80/20/30/90) of the custom roles and the same
+ * The dark counterpart: Paper's MD3 dark theme with the dark tones (80/20/30/90) of the custom roles, the surface
+ * roles Paper lacks at their dark tones (surfaceContainers.js: a selected card's surfaceContainerHigh), and the same
  * spacing. No host uses it yet; it keeps the custom roles defined wherever a dark provider is used.
  */
 export const appDarkTheme = Object.freeze({
     ...MD3DarkTheme,
     colors: Object.freeze({
         ...MD3DarkTheme.colors,
+        // Paper's dark scheme comes from the palette its light one does; the key is that palette's tone 40 (the light
+        // primary), whose chroma carries the hue exactly, as surfaceContainersOf needs.
+        ...surfaceContainersOf(MD3LightTheme.colors.primary, { dark: true }),
         success: 'rgb(156, 214, 125)',
         onSuccess: 'rgb(12, 57, 0)',
         successContainer: 'rgb(32, 81, 7)',

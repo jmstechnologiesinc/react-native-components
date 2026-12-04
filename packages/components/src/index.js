@@ -136,6 +136,7 @@ export {
     useAdaptiveNavigation,
     paneArrangement,
     usePaneContext,
+    LIGHT_SURFACE,
     PaneLayout,
     Feed,
     feedColumns,
@@ -180,6 +181,7 @@ export { default as Body } from './Layout/Body';
 export { appDarkTheme, appTheme, useAppTheme } from './Theme/appTheme';
 // A Paper card's photo with its blurred placeholder while it loads (in place of `Card.Cover`).
 export { default as CardCoverImage, CARD_COVER_ASPECT_RATIO } from './CardCoverImage/CardCoverImage';
+export { default as MediaCard, MEDIA_ASPECT_RATIO } from './MediaCard/MediaCard';
 export { default as SectionCard } from './SectionCard/SectionCard';
 export { default as KeyValueList } from './KeyValueList/KeyValueList';
 export { default as ListRow } from './ListRow/ListRow';

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useWindowSizeClass } from '../Layout/useWindowSizeClass';
 import { appTheme } from '../Theme/appTheme';
-import { galleryAspectRatio, imageKitGalleryImage, imageKitGalleryImageLqip } from '../utils';
+import { galleryAspectRatio, imageKitGallerySource } from '../utils';
 import PhotoGalleryMainImage from './PhotoGalleryMainImage';
 
 /**
@@ -37,10 +37,7 @@ const PhotoGalleryFrame = ({ photo, kind = 'product', style, children, accessibi
     const source = isPicked
         ? { uri: photo.uri }
         : width
-        ? {
-              uri: imageKitGalleryImage(photo, width, kind, aspectRatio),
-              lqipUri: imageKitGalleryImageLqip(photo, width, kind, aspectRatio),
-          }
+        ? imageKitGallerySource(photo, width, kind, aspectRatio)
         : undefined;
 
     return (
@@ -49,6 +46,7 @@ const PhotoGalleryFrame = ({ photo, kind = 'product', style, children, accessibi
                 <PhotoGalleryMainImage
                     uri={source?.uri}
                     lqipUri={source?.lqipUri}
+                    imageKit={source?.imageKit}
                     resizeMode={isPicked && kind === 'product' && photo.kind !== 'food' ? 'contain' : 'cover'}
                     style={{ height: width / aspectRatio }}
                     accessibilityLabel={accessibilityLabel}

@@ -20,7 +20,7 @@ const PHOTO_KINDS = Object.freeze(['item', 'food']);
  * A product photo's options, as the plan stores them (`{ kind, removeBackground }`, owner decisions O3 and O11): a
  * stored path (a photo saved before the options existed) gets the defaults it is shown with today.
  */
-const withPhotoOptions = (photo, options) =>
+export const withPhotoOptions = (photo, options) =>
     typeof photo === 'string'
         ? { path: photo, kind: 'item', removeBackground: false, ...options }
         : { kind: 'item', removeBackground: false, ...photo, ...options };

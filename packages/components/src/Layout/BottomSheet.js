@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Portal, Surface } from 'react-native-paper';
 
@@ -7,6 +7,7 @@ import { useAppTheme } from '../Theme/appTheme';
 import { BOTTOM_SHEET_MAX_HEIGHT, paneMetrics } from './metrics';
 import SheetHeader from './SheetHeader';
 import { useSheetDismiss } from './useSheetDismiss';
+import { useWindowSize } from './useWindowSize';
 
 /**
  * An MD3 modal bottom sheet (Paper has none; the app's gorhom sheet is native-only): a Paper `Portal`
@@ -32,7 +33,7 @@ const BottomSheet = ({
 }) => {
     const theme = useAppTheme();
     const metrics = paneMetrics(theme);
-    const window = useWindowDimensions();
+    const window = useWindowSize();
     const containerRef = useSheetDismiss({ visible, onDismiss });
     if (!visible) return null;
 
