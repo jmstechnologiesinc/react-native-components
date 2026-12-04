@@ -21,11 +21,12 @@ import PhotoGalleryMainImage from './PhotoGalleryMainImage';
  *
  * `style` restyles the frame (a kind's own corner, border and surface: ProductView's); `children` are drawn over the
  * photo, filling the frame (its actions). `accessibilityLabel` names the photo; without it, it is decorative.
+ * `priority` loads the photo at once and first (PhotoGalleryMainImage): the page's main photo.
  *
  * @param {{photo: string|object, kind?: 'product'|'store'|'vehicle', style?: any, children?: React.ReactNode,
- *     accessibilityLabel?: string}} props
+ *     accessibilityLabel?: string, priority?: boolean}} props
  */
-const PhotoGalleryFrame = ({ photo, kind = 'product', style, children, accessibilityLabel }) => {
+const PhotoGalleryFrame = ({ photo, kind = 'product', style, children, accessibilityLabel, priority }) => {
     const [width, setWidth] = useState(null);
     const onLayout = useCallback((event) => {
         const measured = event.nativeEvent.layout.width;
@@ -43,13 +44,19 @@ const PhotoGalleryFrame = ({ photo, kind = 'product', style, children, accessibi
     return (
         <View style={[styles.frame, { aspectRatio }, style]} onLayout={onLayout} testID="photo-gallery-band">
             {width ? (
+                // One image per photo (react.dev «Resetting state with a key»): a frame showing another photo (the
+                // next product in a reused pane) draws its own, so the browser does not keep painting the previous
+                // photo over the placeholder until the new one loads (owner, 2026-12-04). Keyed by the photo's path,
+                // not its URL, so a resized frame keeps its photo on screen while the new size loads.
                 <PhotoGalleryMainImage
+                    key={source?.imageKit?.src ?? source?.uri}
                     uri={source?.uri}
                     lqipUri={source?.lqipUri}
                     imageKit={source?.imageKit}
                     resizeMode={isPicked && kind === 'product' && photo.kind !== 'food' ? 'contain' : 'cover'}
                     style={{ height: width / aspectRatio }}
                     accessibilityLabel={accessibilityLabel}
+                    priority={priority}
                 />
             ) : null}
             {children ? <View style={StyleSheet.absoluteFill}>{children}</View> : null}

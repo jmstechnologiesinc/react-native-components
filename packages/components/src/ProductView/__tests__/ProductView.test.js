@@ -52,7 +52,7 @@ describe('ProductView', () => {
             borderRadius: appTheme.roundness * 4,
             borderWidth: 1,
             borderColor: appTheme.colors.outlineVariant,
-            backgroundColor: appTheme.colors.surfaceContainerHigh,
+            backgroundColor: appTheme.colors.secondaryContainer,
         });
 
         act(() => closeOf(tree)[0].props.onPress());
@@ -64,5 +64,22 @@ describe('ProductView', () => {
 
         expect(tree.root.findAllByType(PhotoGallery)).toHaveLength(0);
         expect(closeOf(tree)).toHaveLength(0);
+    });
+
+    // The host puts the title in its app bar once the content scrolls past it (owner, 2026-12-04), as the store does:
+    // the view reports the title's distance from its top, the content's place under a banner included.
+    it("reports its title's distance from the view's top", () => {
+        const onLayoutTitleOffsetY = jest.fn();
+        const tree = render(
+            <ProductView title="Soup" formattedPrice="$7.00" photos={[]} onLayoutTitleOffsetY={onLayoutTitleOffsetY} />
+        );
+        const layout = (y) => ({ nativeEvent: { layout: { x: 0, y, width: 360, height: 40 } } });
+        const withLayout = tree.root.findAll((node) => typeof node.type === 'string' && node.props.onLayout);
+        const [content, titleBlock] = withLayout;
+
+        act(() => titleBlock.props.onLayout(layout(240)));
+        expect(onLayoutTitleOffsetY).toHaveBeenLastCalledWith(240);
+        act(() => content.props.onLayout(layout(56)));
+        expect(onLayoutTitleOffsetY).toHaveBeenLastCalledWith(296);
     });
 });

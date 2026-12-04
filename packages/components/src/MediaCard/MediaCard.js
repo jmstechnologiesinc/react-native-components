@@ -24,7 +24,8 @@ const HORIZONTAL_MEDIA_WIDTH = 158;
  * - Horizontal (45:6006): the photo 158 wide at the leading side, the text beside it, 12 apart (`spacing.x3`); the
  *   text's blocks pushed to its top and bottom, 8 inside them (`spacing.x2`), and 12 from the card's edges, with or
  *   without the photo (the episode card's text, 160:11276: the video card's has none);
- * - both: corner 8 (`roundness × 2`), no fill; the photo corner 8, `secondaryContainer` until it loads; the title
+ * - both: corner 8 (`roundness × 2`), no fill; the photo corner 8, `secondaryContainer` until it loads (the
+ *   sample's, and every photo's: m3.material.io's thumbnails, owner 2026-12-04); the title
  *   `titleSmall` and the subtitle `bodyMedium`, `onSurface`, nothing between them; the metadata line `labelMedium`
  *   `onSurfaceVariant`, its items 8 apart, at the layer's 80 % opacity.
  *

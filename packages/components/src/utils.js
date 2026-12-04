@@ -3,7 +3,7 @@
 import 'react-native-url-polyfill/auto';
 import { Dimensions, Linking, Platform } from 'react-native';
 
-import { getResponsiveImageAttributes } from '@imagekit/javascript';
+import { buildSrc, getResponsiveImageAttributes } from '@imagekit/javascript';
 
 import { Config } from './Config';
 import { SIZE_CLASS } from './Layout/metrics';
@@ -82,16 +82,18 @@ const FIT = Object.freeze({
 const PRODUCT_QUALITY = 85;
 const DEFAULT_QUALITY = 80;
 
-// ImageKit's placeholder: the same image at quality 10, blurred (imagekit.io/docs/integration/react, «Lazy loading
-// with placeholder»). Only a large photo takes one (plan §5): a thumbnail's would arrive no sooner than the thumbnail.
-const PLACEHOLDER = Object.freeze({ quality: 10, blur: 90 });
+// The loading placeholder's width: the same photo, cut the same, 40 px wide, as Material Design's site loads its
+// thumbnails (m3.material.io, the photo's `=s40` behind it while it loads, measured 2026-12-04; owner: identical
+// replica). It is blurred where it is drawn (BlurPlaceholder), not by ImageKit.
+const PLACEHOLDER_WIDTH = 40;
 
 /**
- * The shape of a gallery's main photo on a compact window, by what the gallery shows (owner, 2026-12-02). A product is
- * 4:3, as the product preview panel of Google's Android Adaptive UI Samples (Shopping) draws it (372 × 280); a store
- * and a vehicle are 16:9 (owner decision O2).
+ * The shape of a gallery's main photo on a compact window, by what the gallery shows. A product is 3:2, the shape of
+ * its menu card's photo (MediaCard), so the product shows the photo the customer tapped, uncut: a product's photos
+ * are taken 3:2 (owner, 2026-12-04, replacing the Android Adaptive UI Samples' 4:3 of 2026-12-02); a store and a
+ * vehicle are 16:9 (owner decision O2).
  */
-const GALLERY_ASPECT_RATIO = Object.freeze({ product: 4 / 3, store: 16 / 9, vehicle: 16 / 9 });
+const GALLERY_ASPECT_RATIO = Object.freeze({ product: 3 / 2, store: 16 / 9, vehicle: 16 / 9 });
 
 /**
  * From MD3's medium window up, a store's photo is 2:1, the shape of the samples' featured block at medium, expanded and
@@ -146,6 +148,13 @@ const IMAGE_SIZE = Object.freeze({
     avatar: 150,
     /** A gallery's main photo band (PhotoGalleryMainImage). */
     galleryMain: 195,
+    /**
+     * A detail header's image (a store's in the cart and the review): the Material 3 Design Kit's «Examples/Detailed
+     * view-Web» › Header › Image, 216 × 216 dp, Corner/Extra-large (28 dp).
+     */
+    detailHeaderImage: 216,
+    /** The same header's image on a compact window: «Examples/Detailed view-Mobile» › Header › Image, 136 × 136 dp. */
+    detailHeaderImageCompact: 136,
 });
 
 /**
@@ -197,19 +206,27 @@ const profileStep = ({ aspectRatio, fit, quality }) => ({
 });
 
 /**
- * A photo cut to `aspectRatio` with `fit` at `quality`, for a slot `width` dp wide. Nothing without a photo; a public
- * URL (a photo not in ImageKit, a signed URL) as it is, with no placeholder.
+ * A photo cut to `aspectRatio` with `fit` at `quality`, for a slot `width` dp wide; with `placeholder`, the same cut
+ * PLACEHOLDER_WIDTH px wide, whatever the slot. Nothing without a photo; a public URL (a photo not in ImageKit, a signed
+ * URL) as it is, with no placeholder.
  */
 function imageKitImage(photo, profile, width, { placeholder = false } = {}) {
     const path = photoPath(photo);
     if (typeof path !== 'string' || path.length === 0 || !(width > 0)) return undefined;
     if (isPublicUrl(path)) return placeholder ? undefined : path;
 
+    if (placeholder) {
+        return buildSrc({
+            src: path,
+            urlEndpoint: imageKitEndpoint(),
+            transformation: [profileStep(profile), { width: PLACEHOLDER_WIDTH }],
+        });
+    }
     return getResponsiveImageAttributes({
         src: path,
         urlEndpoint: imageKitEndpoint(),
         width: Math.round(width),
-        transformation: [profileStep(profile), ...(placeholder ? [PLACEHOLDER] : [])],
+        transformation: [profileStep(profile)],
     }).src;
 }
 

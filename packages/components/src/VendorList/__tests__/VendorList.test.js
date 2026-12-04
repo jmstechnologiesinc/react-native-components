@@ -159,8 +159,8 @@ describe('VendorList', () => {
         // rounded up to the SDK's next breakpoint, 750, and never enlarged.
         expect(PHONE_CARD).toBe(358);
         expect(ownPhoto.uri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,fo-auto,q-80(,f-\w+)?:w-750,c-at_max$/);
-        // ImageKit's placeholder: the same cut, at quality 10 and blurred.
-        expect(ownPhoto.lqipUri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,fo-auto,q-80(,f-\w+)?:q-10,bl-90:w-750,c-at_max$/);
+        // Its placeholder: the same cut, 40 px wide (m3.material.io's thumbnails').
+        expect(ownPhoto.lqipUri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,fo-auto,q-80(,f-\w+)?:w-40$/);
         // A public photo is shown as it is, without a placeholder.
         expect(publicPhoto.uri).toBe('https://example.com/b.jpg');
         expect(publicPhoto.lqipUri).toBeUndefined();
