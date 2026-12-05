@@ -5,11 +5,13 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Provider } from 'react-native-paper';
+import { StyleSheet } from 'react-native';
+import { Provider, Text } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import PhotoGallery from '../../PhotoGallery/PhotoGallery';
+import PhotoGalleryFrame from '../../PhotoGallery/PhotoGalleryFrame';
 import ProductView from '../ProductView';
 
 // The Figma product preview panel (owner, 2026-12-02): its gallery card square (Android's 1:1), its close only
@@ -81,5 +83,22 @@ describe('ProductView', () => {
         expect(onLayoutTitleOffsetY).toHaveBeenLastCalledWith(240);
         act(() => content.props.onLayout(layout(56)));
         expect(onLayoutTitleOffsetY).toHaveBeenLastCalledWith(296);
+    });
+
+    // Before any product is chosen (owner, 2026-12-05): the photo's frame alone, empty, on a neutral surface.
+    it('draws only the empty photo frame, on a neutral surface, before a product is chosen', () => {
+        const tree = render(<ProductView isPlaceholder />);
+
+        const [frame] = tree.root.findAllByType(PhotoGalleryFrame);
+        expect(frame.props.photo).toBeUndefined();
+        expect(frame.props.kind).toBe('product');
+        expect(frame.props.children).toBeUndefined();
+        expect(StyleSheet.flatten(frame.props.style)).toMatchObject({
+            borderRadius: appTheme.roundness * 4,
+            borderWidth: 1,
+            borderColor: appTheme.colors.outlineVariant,
+            backgroundColor: appTheme.colors.surfaceContainerHigh,
+        });
+        expect(tree.root.findAllByType(Text)).toHaveLength(0);
     });
 });
