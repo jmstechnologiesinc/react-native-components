@@ -24,13 +24,6 @@ const render = (element) => {
     mounted.push(tree);
     return tree;
 };
-const measureFrame = (tree, width) =>
-    act(() =>
-        tree.root
-            .findAll((node) => node.props.testID === 'photo-gallery-band' && node.props.onLayout)[0]
-            .props.onLayout({ nativeEvent: { layout: { width } } })
-    );
-
 beforeAll(() => setI18nConfig());
 afterEach(() => act(() => mounted.splice(0).forEach((tree) => tree.unmount())));
 
@@ -42,7 +35,7 @@ describe('VendorView', () => {
             photos: ['vendors/a.jpg', 'vendors/b.jpg'],
             kind: 'store',
         });
-        measureFrame(tree, 400);
+        // The frame takes its width before the first paint (PhotoGalleryFrame), here its parents' (the window's).
         // Jest's window is 750 wide, a medium one: a store's frame there is 2:1 (owner, 2026-12-02).
         expect(tree.root.findByType(PhotoGalleryMainImage).props.uri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,/);
     });

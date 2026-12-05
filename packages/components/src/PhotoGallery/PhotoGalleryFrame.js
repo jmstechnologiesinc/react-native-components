@@ -1,7 +1,8 @@
-import React, { useCallback, useState } from 'react';
+import React from 'react';
 
 import { StyleSheet, View } from 'react-native';
 
+import { useLayoutWidth } from '../Layout/useLayoutWidth';
 import { useWindowSizeClass } from '../Layout/useWindowSizeClass';
 import { appTheme } from '../Theme/appTheme';
 import { galleryAspectRatio, imageKitGallerySource } from '../utils';
@@ -13,9 +14,11 @@ import PhotoGalleryMainImage from './PhotoGalleryMainImage';
  * carousel item (m3.material.io/components/carousel/specs): its kind's shape for the window's size class (utils
  * galleryAspectRatio: a store's widens to 2:1 from a medium window up), an
  * extra-large 28 dp corner (roundness × 7, as Layout/metrics' bottom sheet), and the photo cut to it the way its kind
- * cuts photos (imageKitGalleryImage), at the frame's own width, measured. Until the frame is measured it keeps its
- * shape empty, so the photo is fetched once, at its size. A hidden frame measures 0 (a pane kept mounted while another
- * shows, a screen under the one pushed over it): it keeps the width it had, and its photo.
+ * cuts photos (imageKitGalleryImage), at the frame's own width, read before the first paint (Layout `useLayoutWidth`:
+ * a host may restyle the padding around it, which the layout does not hand down), so the photo is drawn in the frame
+ * that shows the frame, never a frame later (2026-12-05, measured: the store's photo came 2 frames after its page). A
+ * hidden frame (a pane kept mounted while another shows, a screen under the one pushed over it) keeps following the
+ * width its parents give, and its photo.
  *
  * A photo just picked (`{ uri }`, not uploaded yet) shows as it is, fitted the way its kind will be once uploaded.
  *
@@ -27,22 +30,14 @@ import PhotoGalleryMainImage from './PhotoGalleryMainImage';
  *     accessibilityLabel?: string, priority?: boolean}} props
  */
 const PhotoGalleryFrame = ({ photo, kind = 'product', style, children, accessibilityLabel, priority }) => {
-    const [width, setWidth] = useState(null);
-    const onLayout = useCallback((event) => {
-        const measured = event.nativeEvent.layout.width;
-        if (measured > 0) setWidth(measured);
-    }, []);
+    const [frameRef, width] = useLayoutWidth();
     const { sizeClass } = useWindowSizeClass();
     const aspectRatio = galleryAspectRatio(kind, sizeClass);
     const isPicked = Boolean(photo?.uri);
-    const source = isPicked
-        ? { uri: photo.uri }
-        : width
-        ? imageKitGallerySource(photo, width, kind, aspectRatio)
-        : undefined;
+    const source = isPicked ? { uri: photo.uri } : imageKitGallerySource(photo, width, kind, aspectRatio);
 
     return (
-        <View style={[styles.frame, { aspectRatio }, style]} onLayout={onLayout} testID="photo-gallery-band">
+        <View ref={frameRef} style={[styles.frame, { aspectRatio }, style]} testID="photo-gallery-band">
             {width ? (
                 // One image per photo (react.dev «Resetting state with a key»): a frame showing another photo (the
                 // next product in a reused pane) draws its own, so the browser does not keep painting the previous

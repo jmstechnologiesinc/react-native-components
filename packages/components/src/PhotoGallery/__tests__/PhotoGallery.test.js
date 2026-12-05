@@ -8,6 +8,7 @@ import renderer, { act } from 'react-test-renderer';
 
 import { Provider } from 'react-native-paper';
 
+import { LayoutContext, NO_LAYOUT } from '../../Layout/LayoutContext';
 import { localized, setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import PhotoGallery from '../PhotoGallery';
@@ -32,13 +33,29 @@ const setWindow = (width) =>
 
 const mounted = [];
 
-const render = (element) => {
+// The frame takes its width before the first paint (Layout `useLayoutWidth`); a renderer with no layout, as this one,
+// gives it its parents' width, which the tests set (as StateFlow's and DocumentCovers'). Inside a body, so the gallery's
+// container adds no margin and the frame is exactly that width.
+const withWidth = (element, width) => (
+    <Provider theme={appTheme}>
+        <LayoutContext.Provider value={{ ...NO_LAYOUT, width, inBody: true }}>{element}</LayoutContext.Provider>
+    </Provider>
+);
+
+const render = (element, width = null) => {
     let tree;
     act(() => {
-        tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
+        tree = renderer.create(withWidth(element, width));
     });
+    tree.shown = { element, width };
     mounted.push(tree);
     return tree;
+};
+
+// Another element in the same tree, at the width its parents give now.
+const show = (tree, element) => {
+    tree.shown = { ...tree.shown, element };
+    act(() => tree.update(withWidth(element, tree.shown.width)));
 };
 
 afterEach(() => {
@@ -53,16 +70,18 @@ beforeAll(() => setI18nConfig());
 const bandOf = (tree) =>
     tree.root.findAll((node) => typeof node.type === 'string' && node.props.testID === 'photo-gallery-band')[0];
 
-const measure = (tree, width) =>
-    act(() => bandOf(tree).props.onLayout({ nativeEvent: { layout: { width, height: 195 } } }));
+// The frame's parents give it `width` (a pane's, a resized window's).
+const measure = (tree, width) => {
+    tree.shown = { ...tree.shown, width };
+    act(() => tree.update(withWidth(tree.shown.element, width)));
+};
 
 describe('PhotoGallery', () => {
-    it('fetches nothing until its frame is measured, then the photo at the frame width', () => {
+    // Drawn with its page, never a frame later (2026-12-05: the store's photo came 2 frames after it, waiting for its
+    // frame's onLayout).
+    it('draws the photo in its first render, at the width its frame is given', () => {
         setWindow(412);
-        const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} kind="store" />);
-        expect(tree.root.findAllByType(PhotoGalleryMainImage)).toHaveLength(0);
-
-        measure(tree, 412);
+        const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} kind="store" />, 412);
         const [image] = tree.root.findAllByType(PhotoGalleryMainImage);
         // 412 dp × 2 = 824 px, ImageKit's 828: the store's shape first, then scaled down, never up.
         expect(image.props.uri).toMatch(/\/stores\/a\.jpg\?tr=ar-16-9,fo-auto,q-80,f-\w+:w-828,c-at_max$/);
@@ -114,11 +133,7 @@ describe('PhotoGallery', () => {
     // A reused gallery (the product pane showing the next product) opens another product's photos on the first one;
     // the same photos sent again (the product's answer after its row) keep the customer's choice (owner, 2026-12-04).
     it("opens another product's photos on the first, and keeps the choice for the same photos", () => {
-        const gallery = (photos) => (
-            <Provider theme={appTheme}>
-                <PhotoGallery photos={photos} kind="product" />
-            </Provider>
-        );
+        const gallery = (photos) => <PhotoGallery photos={photos} kind="product" />;
         const productA = [{ path: 'products/a1.jpg' }, { path: 'products/a2.jpg' }, { path: 'products/a3.jpg' }];
         const tree = render(<PhotoGallery photos={productA} kind="product" />);
         measure(tree, 360);
@@ -134,21 +149,12 @@ describe('PhotoGallery', () => {
         act(() => thumbnail(3).props.onPress());
         expect(mainUri()).toContain('/products/a3.jpg?');
 
-        act(() => tree.update(gallery(productA.map((photo) => ({ ...photo })))));
+        show(tree, gallery(productA.map((photo) => ({ ...photo }))));
         expect(mainUri()).toContain('/products/a3.jpg?');
 
         const productB = [{ path: 'products/b1.jpg' }, { path: 'products/b2.jpg' }, { path: 'products/b3.jpg' }];
-        act(() => tree.update(gallery(productB)));
+        show(tree, gallery(productB));
         expect(mainUri()).toContain('/products/b1.jpg?');
-    });
-
-    it('keeps its photo while hidden, its frame measured at 0', () => {
-        const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} kind="store" />);
-        measure(tree, 412);
-        measure(tree, 0);
-
-        const [image] = tree.root.findAllByType(PhotoGalleryMainImage);
-        expect(image.props.uri).toContain(':w-828,');
     });
 
     // A product's photo whole in the frame's shape, padded white (contain: owner decision O1), at 85.
@@ -177,11 +183,7 @@ describe('PhotoGallery', () => {
     // A reused frame (the product pane showing the next product) draws a new image for another photo, so the previous
     // photo is not left on screen until the new one loads; a resized frame keeps its image (owner, 2026-12-04).
     it('draws a new image for another photo and keeps it when the frame resizes', () => {
-        const frame = (photo) => (
-            <Provider theme={appTheme}>
-                <PhotoGalleryFrame photo={photo} kind="product" />
-            </Provider>
-        );
+        const frame = (photo) => <PhotoGalleryFrame photo={photo} kind="product" />;
         const tree = render(<PhotoGalleryFrame photo="products/a.jpg" kind="product" />);
         measure(tree, 360);
         const first = tree.root.findByType(PhotoGalleryMainImage);
@@ -189,7 +191,7 @@ describe('PhotoGallery', () => {
         measure(tree, 400);
         expect(tree.root.findByType(PhotoGalleryMainImage)).toBe(first);
 
-        act(() => tree.update(frame('products/b.jpg')));
+        show(tree, frame('products/b.jpg'));
         const next = tree.root.findByType(PhotoGalleryMainImage);
         expect(next).not.toBe(first);
         expect(next.props.uri).toContain('/products/b.jpg?');
