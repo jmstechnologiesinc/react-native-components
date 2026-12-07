@@ -6,7 +6,11 @@ import { TextInput } from 'react-native-paper';
 import { localized } from '../Localization/Localization';
 import ScreenWrapper from '../ScreenWrapper';
 
-const DriverInstructionForm = ({ state, onChange }) => (
+/**
+ * The driver's instructions for a delivery address. `isDisabled` greys the fields out while the app saves them (as
+ * Form.BusinessInfo and Form.VehicleInfo), so nothing typed meanwhile is taken for saved.
+ */
+const DriverInstructionForm = ({ state, onChange, isDisabled = false }) => (
     <ScreenWrapper.Container>
         <ScreenWrapper.Section>
             <TextInput
@@ -15,6 +19,7 @@ const DriverInstructionForm = ({ state, onChange }) => (
                 value={state.floorNumber}
                 autoCapitalize="characters"
                 autoCorrect={false}
+                disabled={isDisabled}
                 onChangeText={(text) => onChange('floorNumber', text)}
             />
         </ScreenWrapper.Section>
@@ -24,6 +29,7 @@ const DriverInstructionForm = ({ state, onChange }) => (
                 label={localized('buildingBusinessName')}
                 value={state.buildingName}
                 autoCapitalize="words"
+                disabled={isDisabled}
                 onChangeText={(text) => onChange('buildingName', text)}
             />
         </ScreenWrapper.Section>
@@ -34,6 +40,7 @@ const DriverInstructionForm = ({ state, onChange }) => (
                 label={localized('note')}
                 multiline
                 value={state.note}
+                disabled={isDisabled}
                 onChangeText={(text) => onChange('note', text)}
             />
         </ScreenWrapper.Section>
