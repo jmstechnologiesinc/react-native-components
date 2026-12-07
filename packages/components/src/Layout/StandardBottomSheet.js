@@ -52,7 +52,7 @@ const Background = ({ style }) => <Surface elevation={1} style={style} pointerEv
  * covers, between two heights — `peekHeight` collapsed (MD3's 56 plus the bottom inset the sheet clears) and its
  * content's height expanded — by drag or by its handle. Container `surfaceContainerLow` with the «extra large» top
  * corners and level 1 shadow, motion the standard scheme's default spatial spring. It is the library's draggable
- * sheet, the bottom-sheet fork's `BottomSheet` used directly (@gorhom/bottom-sheet; as `AddressSelectionSheet` does)
+ * sheet, the bottom-sheet fork's `BottomSheet` used directly (@gorhom/bottom-sheet)
  * and dressed in MD3's values, its height controlled by its `index` prop alone (the library snaps when it changes;
  * CH-40, F-28, F-76): `GorhomBottomSheetWrapper` stays the map sheets' own. PaneLayout draws L2B's supporting pane
  * in it on compact windows.

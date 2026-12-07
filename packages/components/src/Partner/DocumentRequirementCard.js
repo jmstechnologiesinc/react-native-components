@@ -5,8 +5,22 @@ import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 import { Avatar, Button, Card, Text } from 'react-native-paper';
 
 import { useAppTheme } from '../Theme/appTheme';
+import { useInstantWait } from '../useInstantWait';
 import DocumentCovers from './DocumentCovers';
 import { requirementTitle, ruleText } from './viewModel';
+
+// One action, so each counts its own wait: Paper's wait is drawn only past MD3's instant wait (`useInstantWait`;
+// m3.material.io, Loading indicator › Usage: «Instant (under 200ms) No indicator»), and the wait blocks its button from
+// the first frame, so it is never pressed twice. The rest of its props (Card.Actions' `mode`, `compact`, `style` among
+// them) go to Paper's Button as they are.
+const RequirementAction = ({ loading, disabled, children, ...rest }) => {
+    const isPastInstant = useInstantWait(loading);
+    return (
+        <Button {...rest} disabled={disabled || Boolean(loading)} loading={isPastInstant}>
+            {children}
+        </Button>
+    );
+};
 
 /**
  * Contract request #117: one requirement of the partner as the server states it (a `getMyStatus` checklist item), in
@@ -82,7 +96,7 @@ const DocumentRequirementCard = ({
                 // button would remount.
                 <Card.Actions style={{ flexWrap: 'wrap', rowGap: spacing.x2 }}>
                     {actions.map(({ label, onPress, isDisabled, mode, loading, testID: actionTestID }, index) => (
-                        <Button
+                        <RequirementAction
                             key={String(index)}
                             mode={mode}
                             onPress={onPress}
@@ -91,7 +105,7 @@ const DocumentRequirementCard = ({
                             testID={actionTestID}
                         >
                             {label}
-                        </Button>
+                        </RequirementAction>
                     ))}
                 </Card.Actions>
             ) : null}

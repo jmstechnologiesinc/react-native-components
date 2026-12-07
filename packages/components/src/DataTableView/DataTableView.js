@@ -5,6 +5,7 @@ import { Button, DataTable, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
+import { useInstantWait } from '../useInstantWait';
 
 import { isBlank, TableHeader, TableRow, webTableProps } from './tableParts';
 
@@ -104,6 +105,9 @@ const DataTableView = ({
 }) => {
     const { colors, spacing } = useAppTheme();
     const [ownSort, setOwnSort] = useState(defaultSort);
+    // The next page's wait is drawn in its button only past MD3's instant wait (m3.material.io, Loading indicator ›
+    // Usage: «Instant (under 200ms) No indicator»); the button is disabled from its first frame.
+    const isLoadingMorePastInstant = useInstantWait(loadingMore);
     const activeSort = sort === undefined ? ownSort : sort;
     const keyOf = typeof rowKey === 'function' ? rowKey : (row) => row[rowKey];
     const shown = sortMode === SORT_MODE.CLIENT ? sortRows(rows, activeSort, columns) : rows;
@@ -152,7 +156,7 @@ const DataTableView = ({
                 <Button
                     mode="text"
                     icon="chevron-down"
-                    loading={loadingMore}
+                    loading={isLoadingMorePastInstant}
                     disabled={loadingMore}
                     onPress={onLoadMore}
                     style={[styles.more, { margin: spacing.x2 }]}

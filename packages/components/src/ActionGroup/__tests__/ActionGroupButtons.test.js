@@ -3,6 +3,7 @@ import renderer, { act } from 'react-test-renderer';
 import { Button, FAB, Provider } from 'react-native-paper';
 
 import { appTheme } from '../../Theme/appTheme';
+import { INSTANT_WAIT_MS } from '../../useInstantWait';
 import ActionGroupButtons from '../ActionGroupButtons';
 
 // Paper animates on timers; fake ones, and unmounting after each test, keep them from firing after teardown.
@@ -35,13 +36,17 @@ describe('ActionGroupButtons', () => {
     const buttons = [{ title: 'Decline' }, { title: 'Accept', isLoading: true }];
 
     it('draws the indicator only in the button whose action is on its way, and disables the group', () => {
-        const [decline, accept] = render({ buttons, isLoading: true }).root.findAllByType(Button);
+        const tree = render({ buttons, isLoading: true });
+        act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS));
+        const [decline, accept] = tree.root.findAllByType(Button);
         expect(decline.props).toMatchObject({ loading: undefined, disabled: true });
         expect(accept.props).toMatchObject({ loading: true, disabled: true });
     });
 
     it('does the same for floating action buttons', () => {
-        const [decline, accept] = render({ buttons, isLoading: true, variant: 'fab' }).root.findAllByType(FAB);
+        const tree = render({ buttons, isLoading: true, variant: 'fab' });
+        act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS));
+        const [decline, accept] = tree.root.findAllByType(FAB);
         expect(decline.props).toMatchObject({ loading: undefined, disabled: true });
         expect(accept.props).toMatchObject({ loading: true, disabled: true });
     });

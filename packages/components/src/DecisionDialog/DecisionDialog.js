@@ -7,6 +7,7 @@ import { isWeb } from '../accessibility';
 import { PaneSurfaceProvider } from '../Layout/Pane';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
+import { useInstantWait } from '../useInstantWait';
 import { useModalFocus } from '../useModalFocus';
 
 export const CONFIRM_TONES = Object.freeze({ primary: 'primary', danger: 'danger' });
@@ -77,6 +78,9 @@ const DecisionDialog = ({
     const titleId = `decision-dialog-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
     const dismiss = busy ? undefined : onDismiss;
     const frameRef = useModalFocus({ visible: Boolean(visible) && web, onDismiss: dismiss });
+    // The confirm button's wait is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage:
+    // «Instant (under 200ms) No indicator»); `busy` locks the dialog from its first frame.
+    const isPastInstant = useInstantWait(busy);
 
     const content = [
         <Dialog.Title key="title" nativeID={web ? titleId : undefined} testID={testID ? `${testID}-title` : undefined}>
@@ -164,7 +168,7 @@ const DecisionDialog = ({
                 mode="contained"
                 buttonColor={isDanger ? theme.colors.error : undefined}
                 textColor={isDanger ? theme.colors.onError : undefined}
-                loading={busy}
+                loading={isPastInstant}
                 disabled={busy || missingChoice || missingNote}
                 onPress={() => onConfirm?.(currentOption)}
                 testID={testID ? `${testID}-confirm` : undefined}

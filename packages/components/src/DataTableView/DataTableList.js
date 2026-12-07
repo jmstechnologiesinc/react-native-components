@@ -5,6 +5,7 @@ import { ActivityIndicator, Button, DataTable, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
+import { useInstantWait } from '../useInstantWait';
 
 import { nextSort, SORT_MODE, sortRows } from './DataTableView';
 import { TableHeader, TableRow, webTableProps } from './tableParts';
@@ -65,6 +66,9 @@ const DataTableList = ({
     const { colors, spacing } = useAppTheme();
     const height = rowHeight ?? spacing.x12;
     const [ownSort, setOwnSort] = useState(defaultSort);
+    // The next page's indicator is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage:
+    // «Instant (under 200ms) No indicator»); no page is asked for meanwhile (`onEndReached`).
+    const isLoadingMorePastInstant = useInstantWait(loadingMore);
     const activeSort = sort === undefined ? ownSort : sort;
     const keyOf = typeof rowKey === 'function' ? rowKey : (row) => row[rowKey];
     const shown = sortMode === SORT_MODE.CLIENT ? sortRows(rows, activeSort, columns) : rows;
@@ -103,7 +107,9 @@ const DataTableList = ({
     if (loadingMore) {
         footer = (
             <View style={{ padding: spacing.x4 }} testID={`${testID}-loading-more`}>
-                <ActivityIndicator animating accessibilityLabel={localized('global.loading')} />
+                {isLoadingMorePastInstant ? (
+                    <ActivityIndicator animating accessibilityLabel={localized('global.loading')} />
+                ) : null}
             </View>
         );
     } else if (loadMoreFailed) {
@@ -144,8 +150,11 @@ const DataTableList = ({
                     />
                 }
                 stickyHeaderIndices={[0]}
+                // An empty list that is still loading is not empty yet: its footer's wait is the one thing shown
+                // (m3.material.io, Loading indicator › Accessibility: one indicator per wait), and «empty» only once
+                // nothing more is coming.
                 ListEmptyComponent={
-                    emptyLabel ? (
+                    emptyLabel && !loadingMore ? (
                         <Text
                             variant="bodyMedium"
                             style={[styles.center, { padding: spacing.x4, color: colors.onSurfaceVariant }]}

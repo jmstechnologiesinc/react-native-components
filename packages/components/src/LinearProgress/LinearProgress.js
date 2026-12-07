@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { ProgressBar } from 'react-native-paper';
 
 import { appTheme } from '../Theme/appTheme';
+import { useInstantWait } from '../useInstantWait';
 
 // The MD3 linear progress indicator's track height: 4 dp, the spacing grid's first step (Paper draws its track at it).
 const TRACK_HEIGHT = appTheme.spacing.x1;
@@ -13,13 +14,24 @@ const TRACK_HEIGHT = appTheme.spacing.x1;
  * ProgressBar fills its parent (`height: '100%'`); in a container that takes the height of its content, the bar takes
  * the whole container and covers what stands above it (a section's title). The box gives it the height it is drawn at.
  *
- * @param {object} props Paper ProgressBar's (`progress`, `indeterminate`, `color`, `accessibilityLabel`, `testID`, …);
- *     `style` lays out the indicator (its margins, its position) and goes on the box
+ * An indeterminate one is a wait of unknown length: it is drawn only past MD3's instant wait (m3.material.io, Loading
+ * indicator › Usage: «Instant (under 200ms) No indicator»), through Paper's own `visible`, so its box keeps its place
+ * meanwhile. A determinate one shows its progress at once.
+ *
+ * @param {object} props Paper ProgressBar's (`progress`, `indeterminate`, `visible`, `color`, `accessibilityLabel`,
+ *     `testID`, …); `style` lays out the indicator (its margins, its position) and goes on the box
  */
-const LinearProgress = ({ style, ...rest }) => (
-    <View style={[{ height: TRACK_HEIGHT }, style]}>
-        <ProgressBar {...rest} />
-    </View>
-);
+const LinearProgress = ({ style, indeterminate, visible = true, ...rest }) => {
+    const isPastInstant = useInstantWait(indeterminate && visible);
+    return (
+        <View style={[{ height: TRACK_HEIGHT }, style]}>
+            <ProgressBar
+                {...rest}
+                indeterminate={indeterminate}
+                visible={visible && (!indeterminate || isPastInstant)}
+            />
+        </View>
+    );
+};
 
 export default LinearProgress;

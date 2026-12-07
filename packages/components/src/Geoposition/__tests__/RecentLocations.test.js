@@ -4,6 +4,7 @@ import { ActivityIndicator, List, Provider } from 'react-native-paper';
 
 import ListSection from '../../List/ListSection';
 import { appTheme } from '../../Theme/appTheme';
+import { INSTANT_WAIT_MS } from '../../useInstantWait';
 import RecentLocations from '../RecentLocations';
 
 const location = (id) => ({ id, formattedAddress: `${id} Main St`, vicinity: 'Boston' });
@@ -30,6 +31,8 @@ describe('RecentLocations', () => {
 
     // The pressed address's save waits in its own row (its leading slot), never over the screen.
     it('draws the pending address’s wait in its row and keeps every row unpressable meanwhile', () => {
+        // The wait is drawn past MD3's instant wait.
+        jest.useFakeTimers();
         let tree;
         act(() => {
             tree = renderer.create(
@@ -42,10 +45,13 @@ describe('RecentLocations', () => {
                 </Provider>
             );
         });
+        act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS));
 
         const spinners = tree.root.findAllByType(ActivityIndicator);
         expect(spinners).toHaveLength(1);
         expect(spinners[0].props.accessibilityLabel).toBe('Saving location');
         expect(tree.root.findAllByType(List.Item).every((row) => row.props.disabled)).toBe(true);
+        act(() => tree.unmount());
+        jest.useRealTimers();
     });
 });

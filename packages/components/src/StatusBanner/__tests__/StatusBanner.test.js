@@ -11,6 +11,7 @@ import { Button, Card, Icon, Provider } from 'react-native-paper';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import { STATUS_TONES, TONE_ICONS, toneColors } from '../../tones';
+import { INSTANT_WAIT_MS } from '../../useInstantWait';
 import StatusBanner from '../StatusBanner';
 
 jest.useFakeTimers();
@@ -76,6 +77,7 @@ describe('StatusBanner', () => {
         const tree = render(
             <StatusBanner message="Verify" actions={[{ label: 'Send', onPress: jest.fn(), loading: true }]} />
         );
+        act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS));
         const button = tree.root.findAllByType(Button).find((node) => node.props.children === 'Send');
         expect(button.props.loading).toBe(true);
         expect(button.props.disabled).toBe(true);

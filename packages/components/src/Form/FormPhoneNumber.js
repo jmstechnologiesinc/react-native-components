@@ -6,6 +6,7 @@ import { Button, HelperText } from 'react-native-paper';
 import { PhoneInput } from '@jmstechnologiesinc/react-native-phone-input';
 
 import { localized } from '../Localization/Localization';
+import { useInstantWait } from '../useInstantWait';
 import FormVerificationCode from './FormVerificationCode';
 import ScreenWrapper from '../ScreenWrapper';
 import CountryPicker from './CountryPicker';
@@ -16,6 +17,8 @@ const FormPhoneNumber = ({
     value,
     isVerificationCodeVisible,
     isVereficationCodeLoading,
+    // A new code's send, from the code's dialog: its wait is the dialog's resend button (FormVerificationCode).
+    isResendingCode,
     showSubmitButton = true,
     showPhoneNumberValidationError = true,
     showPhoneVerificationCodeAgreement = true,
@@ -35,6 +38,9 @@ const FormPhoneNumber = ({
     const actionSheetRef = useRef();
 
     const [countriesPickerData, setCountriesPickerData] = useState(null);
+    // The button's wait is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage: «Instant
+    // (under 200ms) No indicator»); the button is disabled from its first frame.
+    const isPastInstant = useInstantWait(isLoading);
 
     useEffect(() => {
         if (phoneRef?.current) {
@@ -98,7 +104,7 @@ const FormPhoneNumber = ({
 
             {showSubmitButton ? (
                 <ScreenWrapper.Section>
-                    <Button mode="contained" onPress={onPress} loading={isLoading} disabled={isLoading}>
+                    <Button mode="contained" onPress={onPress} loading={isPastInstant} disabled={isLoading}>
                         {localized('logIn')}
                     </Button>
                 </ScreenWrapper.Section>
@@ -107,6 +113,7 @@ const FormPhoneNumber = ({
             <FormVerificationCode
                 isVisible={isVerificationCodeVisible}
                 isLoading={isVereficationCodeLoading}
+                isResendingCode={isResendingCode}
                 error={vereficationCodeError}
                 onDismiss={onDismiss}
                 onResendCodePress={resendVerificationCode}

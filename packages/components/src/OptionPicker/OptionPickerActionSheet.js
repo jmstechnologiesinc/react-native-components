@@ -8,7 +8,7 @@ import NestedOptionPicker from './NestedOptionPicker';
 import OptionSheet from './OptionSheet';
 import { localized } from '../Localization/Localization';
 import { HeaderHeightContext } from '@react-navigation/elements';
-import { TNActivityIndicator } from '../truly-native';
+import { EmptyState, ErrorState, LoadingState } from '../States/States';
 import ButtonWrapper from '../ButtonWrapper/ButtonWrapper';
 import ChipList from '../ChipList/ChipList';
 import { appTheme } from '../Theme/appTheme';
@@ -24,12 +24,22 @@ const APPROX_STATUSBAR_HEIGHT = Platform.select({
  * `readOnly` (additive; the partner console) shows the picked options as plain chips: nothing to pick,
  * remove or open — no «pick» button, no option sheet, and no help text, which tells whoever picks how to
  * pick. With `isDisabled` as well, the chips are disabled.
+ *
+ * With no option to show, the sheet says why, never an endless, unnamed wait (MD3 Loading indicator: a wait names
+ * its process; States): while the host still reads them (`isLoadingOptions`), the wait named `loadingLabel`; when
+ * that read failed (`optionsError`, `{title, description, onRetry}`), the failure, with Retry when given; otherwise
+ * that there is none (`emptyTitle`, `emptyDescription`).
  */
 function OptionPickerActionSheet({
     isDisabled,
     readOnly = false,
     isChipRemoveable = true,
     options = [],
+    isLoadingOptions = false,
+    loadingLabel,
+    optionsError = null,
+    emptyTitle,
+    emptyDescription,
     preSelectedOptions = [],
     multiple = true,
     helpText,
@@ -143,9 +153,17 @@ function OptionPickerActionSheet({
                             )}
                             keyExtractor={(item) => item.id}
                         />
-                    ) : (
-                        <TNActivityIndicator />
-                    )}
+                    ) : isLoadingOptions ? (
+                        <LoadingState label={loadingLabel} />
+                    ) : optionsError ? (
+                        <ErrorState
+                            title={optionsError.title}
+                            description={optionsError.description}
+                            onRetry={optionsError.onRetry}
+                        />
+                    ) : emptyTitle ? (
+                        <EmptyState title={emptyTitle} description={emptyDescription} />
+                    ) : null}
 
                     <Button
                         mode="outlined"

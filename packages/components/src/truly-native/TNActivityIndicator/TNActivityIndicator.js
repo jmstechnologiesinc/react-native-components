@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 import { View } from 'react-native';
 
@@ -6,10 +6,10 @@ import { ActivityIndicator } from 'react-native-paper';
 
 import { usePaneSurfaceColor } from '../../Layout/Pane';
 import { localized } from '../../Localization/Localization';
+import { useInstantWait } from '../../useInstantWait';
 
-// MD3's «instant» wait: under it, no indicator; the content is shown as soon as it comes (m3.material.io, Loading
-// indicator › Usage, «Expected wait time»: «Instant (under 200ms) No indicator»).
-export const INSTANT_WAIT_MS = 200;
+// MD3's «instant» wait (`useInstantWait`), exported here as before.
+export { INSTANT_WAIT_MS } from '../../useInstantWait';
 
 // It paints what it stands on (`usePaneSurfaceColor`): its pane's color in a layout, the sheet's in a sheet, the
 // SurfaceConfig's `oneColumnWindow` outside one, so a loading pane keeps its surface (owner, 2026-12-03, Rev 6). It
@@ -20,12 +20,8 @@ export const INSTANT_WAIT_MS = 200;
 // purpose», the process and the content, e.g. «Loading news article»). Paper's indicator inside is hidden from assistive
 // technology, so the wait is announced once; it is drawn only past MD3's instant wait (owner, 2026-12-05).
 const LoadingIndicator = ({ label, testID }) => {
-    const [isPastInstant, setIsPastInstant] = useState(false);
-
-    useEffect(() => {
-        const timer = setTimeout(() => setIsPastInstant(true), INSTANT_WAIT_MS);
-        return () => clearTimeout(timer);
-    }, []);
+    // Mounted only while the wait lasts (`isLoading`): the wait starts with it.
+    const isPastInstant = useInstantWait(true);
 
     return (
         <View

@@ -21,7 +21,6 @@ export { default as ProductView } from './ProductView/ProductView';
 export { default as StickySectionList } from './StickySectionList/StickySectionList';
 export { default as PhotoGallery } from './PhotoGallery/PhotoGallery';
 export { default as Accounting } from './Accounting/Accounting';
-export { default as Fast2ImageKit } from './Fast2ImageKit/Fast2ImageKit';
 export { default as ChipList } from './ChipList/ChipList';
 export { default as Order, formatQuickOrderViewDescription, orderLeadingOf } from './Order';
 export { default as Earnings, EARNINGS_RANGES, EARNINGS_RANGES_MAPPING, rangeLabelKeyOf } from './Earnings';
@@ -81,7 +80,8 @@ export { default as SocialAuthentication } from './SocialAuthentication/SocialAu
 
 export { default as AutoCompleteInput } from './AutoCompleteInput';
 export { default as TNActivityIndicator } from './truly-native/TNActivityIndicator';
-export { INSTANT_WAIT_MS } from './truly-native/TNActivityIndicator/TNActivityIndicator';
+// MD3's instant wait: an indicator is drawn only past it, what the wait blocks is blocked at once.
+export { INSTANT_WAIT_MS, useInstantWait } from './useInstantWait';
 export { default as TNEmptyStateView } from './truly-native/TNEmptyStateView';
 
 export { LAYOUT_MODE } from './consts';
@@ -246,5 +246,4 @@ export {
     RecentLocations,
     DriverInstructionForm,
     Autocomplete,
-    MapPicker,
 } from './Geoposition';

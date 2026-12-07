@@ -6,6 +6,7 @@ import { Button, HelperText, Icon } from 'react-native-paper';
 import { Text } from 'react-native-paper';
 
 import { appTheme, useAppTheme } from '../../Theme/appTheme';
+import { useInstantWait } from '../../useInstantWait';
 
 // An empty state's icon: MD3's largest optical size for Material Symbols (m3.material.io/styles/icons/applying-icons,
 // «Optical sizes»: 20, 24, 40 and 48 dp; «Use larger size 40dp–48dp symbols when primary actions need to be
@@ -34,6 +35,9 @@ const TNEmptyStateView = ({
     isLoading,
 }) => {
     const { colors } = useAppTheme();
+    // The action's wait is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage: «Instant
+    // (under 200ms) No indicator»); the wait blocks the button from its first frame, as `buttonDisabled` does.
+    const isPastInstant = useInstantWait(isLoading);
     return (
         <View style={[styles.container, style]}>
             {image && <Image style={styles.image} source={image} />}
@@ -64,8 +68,8 @@ const TNEmptyStateView = ({
                     style={{ marginTop: appTheme.spacing.x12 }}
                     uppercase
                     icon={emptyStateConfig.buttonIcon}
-                    loading={isLoading}
-                    disabled={emptyStateConfig.buttonDisabled}
+                    loading={isPastInstant}
+                    disabled={emptyStateConfig.buttonDisabled || Boolean(isLoading)}
                     onPress={emptyStateConfig.onPress}
                 >
                     {emptyStateConfig.buttonName}

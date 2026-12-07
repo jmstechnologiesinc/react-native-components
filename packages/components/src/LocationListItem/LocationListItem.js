@@ -2,6 +2,7 @@ import React from 'react';
 
 import { ActivityIndicator, List } from 'react-native-paper';
 import ListItem from '../List/ListItem';
+import { useInstantWait } from '../useInstantWait';
 import { interpunct } from '@jmstechnologiesinc/commons';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
@@ -46,8 +47,11 @@ export const LocationListItem = ({
     disabled,
     onPress,
 }) => {
+    // The wait is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage: «Instant (under 200ms)
+    // No indicator»): until then the row keeps its leading icon, unpressable from the wait's first frame.
+    const isPastInstant = useInstantWait(isLoading);
     let left = null;
-    if (isLoading) {
+    if (isPastInstant) {
         left = (props) => <ActivityIndicator style={props.style} accessibilityLabel={loadingLabel} />;
     } else if (variant) {
         left = (props) => <List.Icon {...props} icon={LOCATION_LIST_ITEM_MAPPING[variant]} color={iconColor} />;

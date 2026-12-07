@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-import { Keyboard } from 'react-native';
+import { Keyboard, StyleSheet } from 'react-native';
 import { AppLifecycle } from 'react-native-applifecycle';
 import { checkAndAskForPermission, gpsLocation } from '.';
 
@@ -9,12 +9,20 @@ import { localized } from '../Localization/Localization';
 import ScreenWrapper from '../ScreenWrapper';
 import StatusBanner from '../StatusBanner/StatusBanner';
 import AutoCompleteInput from '../AutoCompleteInput';
+import LinearProgress from '../LinearProgress/LinearProgress';
 
 import { LocationListItem } from '../LocationListItem/LocationListItem';
 
 import RecentLocations from './RecentLocations';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
+/**
+ * `pending` names the wait of a place picked from the search (the label of the process, or null when none): the
+ * fields stay with the pick in them and the wait is a linear indicator along their bottom edge, over nothing it hides
+ * (m3.material.io, Progress indicators › Placement: along the edge of the container that is loading; › Accessibility:
+ * a label naming the process). A saved address's wait is its own row's (`pendingRecentLocationId`). While either is on
+ * its way, another pick is not sent.
+ */
 const Autocomplete = ({
     originAutoCompleteInputTitle,
     dropoffAutoCompleteInputTitle,
@@ -36,6 +44,7 @@ const Autocomplete = ({
     isDropoffLocationInputVisible,
     pendingRecentLocationId,
     pendingRecentLocationLabel,
+    pending = null,
     onRecentLocationPress,
     onOriginLocationPress,
     onDropoffLocationPress,
@@ -53,6 +62,7 @@ const Autocomplete = ({
     const [isDestinationFocused, setIsDestinationFocused] = useState(false);
 
     const isFocused = isOriginFocused === true || isDestinationFocused === true;
+    const isPickPending = Boolean(pending) || (pendingRecentLocationId ?? null) !== null;
 
     const togglePermisionWarning = () => {
         checkAndAskForPermission()
@@ -74,6 +84,9 @@ const Autocomplete = ({
     }, []);
 
     const processAutoCompleteInput = async (data, onLocationPress) => {
+        if (isPickPending) {
+            return;
+        }
         if (data.isPredefinedPlace) {
             try {
                 await checkAndAskForPermission();
@@ -93,6 +106,9 @@ const Autocomplete = ({
     const onDropoffAutoCompleteInputPress = (data) => processAutoCompleteInput(data, onDropoffLocationPress);
 
     const onRecentLocationPressWrapper = (data) => {
+        if (isPickPending) {
+            return;
+        }
         onRecentLocationPress(data);
         Keyboard.dismiss();
     };
@@ -159,6 +175,9 @@ const Autocomplete = ({
                             }}
                         />
                     ) : null}
+                    {pending ? (
+                        <LinearProgress indeterminate accessibilityLabel={pending} style={styles.bottomEdge} />
+                    ) : null}
                 </ScreenWrapper.Container>
 
                 {isCurrentLocationVisible && isFocused === false && currentLocation?.id ? (
@@ -186,5 +205,15 @@ const Autocomplete = ({
         </>
     );
 };
+
+// Out of the flow, so the fields do not move when the wait starts or ends.
+const styles = StyleSheet.create({
+    bottomEdge: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+    },
+});
 
 export default Autocomplete;
