@@ -12,7 +12,8 @@ const recursiveAttributeGroup = ({ parentId, attributeGroup }) => {
 
     if (!parentId) return null;
 
-    for (attributeOption in attributeGroup) {
+    // Declared: an undeclared loop variable throws in strict mode (the web bundle), as DynamicForm's did.
+    for (const attributeOption in attributeGroup) {
         if (attributeGroup[attributeOption].parentId === parentId) {
             results.push({
                 ...attributeGroup[attributeOption],
@@ -26,7 +27,7 @@ const recursiveAttributeGroup = ({ parentId, attributeGroup }) => {
 
 const renderRecursiveAttributeGroup = (attributeGroup) => {
     const results = [];
-    for (index in attributeGroup) {
+    for (const index in attributeGroup) {
         if (attributeGroup[index].parentId === null) {
             results.push(
                 ...recursiveAttributeGroup({
@@ -43,9 +44,10 @@ const renderRecursiveAttributeGroup = (attributeGroup) => {
 /**
  * A line's chosen options, one row each with its own price, under the line (the order's view and the cart's).
  *
- * @param {{data: object, showAttributeQuantity?: boolean, onEdit?: () => void}} props `data` the cart line
+ * @param {{data: object, showAttributeQuantity?: boolean, disabled?: boolean, onEdit?: () => void}} props `data` the
+ *     cart line; `disabled` while the order it belongs to is on its way (owner, 2026-12-06)
  */
-export const CartListAttributeRows = ({ data, showAttributeQuantity, onEdit }) =>
+export const CartListAttributeRows = ({ data, showAttributeQuantity, disabled, onEdit }) =>
     renderRecursiveAttributeGroup(data.attributeGroup).map((item, index) => (
         <JMSList.Item
             key={`attribute-group-${item.id}-${index}`}
@@ -71,6 +73,7 @@ export const CartListAttributeRows = ({ data, showAttributeQuantity, onEdit }) =
             titleVariant="bodyMedium"
             titleStyle={{ color: appTheme.colors.onSurfaceVariant }}
             style={{ paddingLeft: appTheme.spacing.x9 }}
+            disabled={disabled}
             onPress={onEdit}
         />
     ));

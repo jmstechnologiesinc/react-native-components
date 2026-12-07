@@ -40,8 +40,11 @@ const closeRow = (index) => {
     prevOpenedRow = row[index];
 };
 
-const Swipeable = ({ children, onSwipeableRightOpen, index, isRemoveable = true, handleSwipeChange }) => (
+// `enabled={false}` keeps the row from being swiped away while the order it belongs to is on its way (owner,
+// 2026-12-06).
+const Swipeable = ({ children, onSwipeableRightOpen, index, isRemoveable = true, enabled = true, handleSwipeChange }) => (
     <RNSwipeable
+        enabled={enabled}
         friction={2}
         leftThreshold={80}
         rightThreshold={41}

@@ -17,7 +17,9 @@ const CartList = ({
     onDelete,
     onEdit,
     onCheckout,
+    onQuantityChange,
     renderTips,
+    isDisabled = false,
     listHeaderComponent,
     listFooterComponent,
     listBottomComponent,
@@ -42,10 +44,12 @@ const CartList = ({
                         showProductDescription={showProductDescription}
                         item={item}
                         renderTips={renderTips}
+                        isDisabled={isDisabled}
                         onAdd={onAdd}
                         onDelete={onDelete}
                         onEdit={onEdit}
                         onCheckout={onCheckout}
+                        onQuantityChange={onQuantityChange}
                     />
                 )}
                 showsVerticalScrollIndicator={false}

@@ -21,7 +21,8 @@ import { IMAGE_SIZE, imageKitListImage, imageKitListImagelqip } from '../utils';
 
 // `selected`: the product the detail beside the catalog shows (MD3 list-detail), marked as any selected row.
 // `descriptionStyle`: Paper's, for a row whose supporting text reports a problem (a cart line it cannot order as it is,
-// in the error color; owner, 2026-12-04). The catalog passes none.
+// in the error color; owner, 2026-12-04). The catalog passes none. `disabled`: the row cannot be pressed while the
+// order it belongs to is on its way (owner, 2026-12-06).
 const ProductListItem = ({
     title,
     photo,
@@ -33,6 +34,7 @@ const ProductListItem = ({
     left,
     selected = false,
     descriptionStyle,
+    disabled = false,
     onPress,
 }) => {
     const { colors } = useAppTheme();
@@ -61,6 +63,7 @@ const ProductListItem = ({
             descriptionStyle={descriptionStyle}
             metaTitle={formattedPrice}
             metaQuantity={cartQuantity}
+            disabled={disabled}
             onPress={onPress}
             left={left}
             // `photo` is the product's first photo (`{ path, kind, … }`), fetched at the size it is drawn at, with its
@@ -84,7 +87,8 @@ function areEqual(prevProps, nextProps) {
         prevProps.formattedQuantity !== nextProps.formattedQuantity ||
         prevProps.fulfillmentMethodFilter !== nextProps.fulfillmentMethodFilter ||
         prevProps.selected !== nextProps.selected ||
-        prevProps.descriptionStyle !== nextProps.descriptionStyle
+        prevProps.descriptionStyle !== nextProps.descriptionStyle ||
+        prevProps.disabled !== nextProps.disabled
     ) {
         return false;
     }
