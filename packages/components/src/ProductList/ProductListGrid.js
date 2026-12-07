@@ -1,8 +1,7 @@
 import React from 'react';
 
-import { List } from 'react-native-paper';
-
 import { isLargeOrWider } from '../Layout/metrics';
+import ListSubheader from '../List/ListSubheader';
 import { useWindowSizeClass } from '../Layout/useWindowSizeClass';
 import StickySectionList from '../StickySectionList/StickySectionList';
 import { localized } from '../Localization/Localization';
@@ -86,7 +85,7 @@ const ProductListGrid = ({
             onContentOffsetYScroll={onContentOffsetYScroll}
             contentOffsetY={contentOffsetY}
             renderSectionHeader={({ section: { title } }) => (
-                <List.Subheader style={SUBHEADER_STYLE}>{title}</List.Subheader>
+                <ListSubheader style={SUBHEADER_STYLE}>{title}</ListSubheader>
             )}
             renderItem={({ item, width }) =>
                 horizontal ? (

@@ -4,6 +4,9 @@ import { Avatar as PaperAvatar, TouchableRipple, List } from 'react-native-paper
 import ActionSheet from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import ListItem from '../List/ListItem';
+import ListSection from '../List/ListSection';
+import PhotoAvatar from '../PhotoAvatar/PhotoAvatar';
 import ImagePickerAPI from './ImagePickerAPI';
 import { localized } from '../Localization/Localization';
 import { appTheme } from '../Theme/appTheme';
@@ -25,9 +28,12 @@ export const IMAGE_PICKER_ACTIONS = {
  * The photo picker: a camera / library / cancel sheet, opened by an avatar (`variant="avatar"`), by a text button
  * (`variant="button"`), or, with `variant="sheet"`, by the caller's own control through the ref's `show()` — so a
  * caller can put a Paper `Button` straight inside its own container (a `Card.Actions` styles only its direct children).
+ * `isLoading` is the button's upload on its way: the wait in that button (ButtonWrapper; owner, 2026-12-06).
  * Where the sheet would offer a single choice (the web, which has no camera option, without extra `options`), opening
  * it takes that choice instead. `onChange(asset)` gets each photo picked; a pick cancelled or refused calls nothing.
  * `captureOptions` (react-native-image-picker's options, e.g. a maximum size) are laid over the picker's defaults.
+ * `photoLqip`, a public photo's 40 px copy (utils' `*Lqip` helpers), makes the avatar load as every public photo
+ * (PhotoAvatar; owner 2026-12-04); a private one (a document, an ID) takes none and stays Paper's plain avatar.
  * With `pdf`, the same sheet offers «Upload PDF» (canon §9.8.1 step 1, owner 2026-11-18: where the server says the
  * document takes one, `capture.pdf`): the PDF, chosen inside the app on the phone and on the web, reaches the same
  * `onChange(asset)` (./pickPdf.js; `type` is `application/pdf`).
@@ -35,6 +41,7 @@ export const IMAGE_PICKER_ACTIONS = {
 const Avatar = forwardRef(function Avatar(
     {
         photo,
+        photoLqip,
         onChange,
         onRemove,
         title,
@@ -43,6 +50,7 @@ const Avatar = forwardRef(function Avatar(
         size = IMAGE_SIZE.avatar,
         options = [],
         isDisabled,
+        isLoading = false,
         captureOptions,
         pdf = false,
     },
@@ -144,7 +152,9 @@ const Avatar = forwardRef(function Avatar(
         trigger = (
             <ScreenWrapper.Section style={{ flexDirection: 'row', justifyContent: 'center' }}>
                 <TouchableRipple rippleColor={appTheme.colors.background} onPress={isDisabled ? null : showActionSheet}>
-                    {photo ? (
+                    {photo && photoLqip ? (
+                        <PhotoAvatar uri={photo} lqipUri={photoLqip} size={size} />
+                    ) : photo ? (
                         <PaperAvatar.Image source={{ uri: photo }} size={size} />
                     ) : (
                         <PaperAvatar.Icon icon={icon} size={size} />
@@ -157,7 +167,8 @@ const Avatar = forwardRef(function Avatar(
             <ButtonWrapper
                 title={title}
                 isDisabled={isDisabled}
-                onPress={isDisabled ? null : showActionSheet}
+                isLoading={isLoading}
+                onPress={isDisabled || isLoading ? null : showActionSheet}
                 style={{ marginLeft: 0 }}
             />
         );
@@ -178,10 +189,10 @@ const Avatar = forwardRef(function Avatar(
                     paddingBottom: insets.bottom,
                 }}
             >
-                <List.Section>
+                <ListSection>
                     {OPTIONS.map(({ title, icon, value }, index) => {
                         return (
-                            <List.Item
+                            <ListItem
                                 key={index}
                                 title={title}
                                 onPress={() => {
@@ -191,7 +202,7 @@ const Avatar = forwardRef(function Avatar(
                             />
                         );
                     })}
-                </List.Section>
+                </ListSection>
             </ActionSheet>
         </>
     );

@@ -216,6 +216,21 @@ describe('paneArrangement (the MD3 collapse table)', () => {
         });
     });
 
+    it('puts L2B’s supporting pane below the primary one on compact windows too with supportingBelow', () => {
+        const below = { supportingBelow: true };
+        [SIZE_CLASS.COMPACT, SIZE_CLASS.MEDIUM].forEach((sizeClass) => {
+            expect(paneArrangement(LAYOUT.L2B, sizeClass, undefined, below)).toEqual({
+                panes: ['primary', 'supporting'],
+                single: false,
+                supporting: SUPPORTING_MODE.BELOW,
+                stacked: true,
+            });
+        });
+        expect(paneArrangement(LAYOUT.L2B, SIZE_CLASS.EXPANDED, undefined, below).supporting).toBe(
+            SUPPORTING_MODE.INLINE
+        );
+    });
+
     it('puts L2B’s supporting pane on the leading or trailing side from expanded up, trailing by default', () => {
         const leading = { supportingPlacement: SUPPORTING_PLACEMENT.LEADING };
         [SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE].forEach((sizeClass) => {

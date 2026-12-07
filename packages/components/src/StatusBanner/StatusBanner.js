@@ -22,8 +22,12 @@ import { STATUS_TONES, TONE_ICONS, toneColors } from '../tones';
  *
  * Where it sits is the host's: it fills the width it is given and adds no margin around it.
  *
+ * An action's `loading` is its request on its way: Paper's own wait inside that button, which is disabled meanwhile
+ * (m3.material.io, Loading indicator › Placement: inside the button of the action in progress; owner, 2026-12-06).
+ *
  * @param {{message: React.ReactNode, tone?: string|null, icon?: string|null, actions?: Array<{label: string,
- *     onPress: () => void, disabled?: boolean}>, visible?: boolean, style?: any, testID?: string}} props
+ *     onPress: () => void, disabled?: boolean, loading?: boolean}>, visible?: boolean, style?: any,
+ *     testID?: string}} props
  *     `tone` defaults to `info`; `icon={null}` draws none
  */
 const StatusBanner = ({ message, tone = STATUS_TONES.info, icon, actions = [], visible = true, style, testID }) => {
@@ -52,8 +56,15 @@ const StatusBanner = ({ message, tone = STATUS_TONES.info, icon, actions = [], v
     if (actions.length > 0) {
         parts.push(
             <Card.Actions key="actions">
-                {actions.map(({ label, onPress, disabled }) => (
-                    <Button key={label} mode="text" textColor={actionColor} onPress={onPress} disabled={disabled}>
+                {actions.map(({ label, onPress, disabled, loading }) => (
+                    <Button
+                        key={label}
+                        mode="text"
+                        textColor={actionColor}
+                        onPress={onPress}
+                        loading={loading}
+                        disabled={disabled || loading}
+                    >
                         {label}
                     </Button>
                 ))}

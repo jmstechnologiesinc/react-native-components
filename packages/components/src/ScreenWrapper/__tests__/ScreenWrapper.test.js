@@ -32,10 +32,10 @@ const backgroundOf = (pane) => {
 };
 
 describe('ScreenWrapper', () => {
-    it('paints the light single column on its own, and none in a pane that is the whole screen', () => {
-        // Outside a layout a screen is one column: light (owner, 2026-12-03).
-        expect(backgroundOf(NO_PANE)).toBe(appTheme.colors.surfaceContainerLowest);
-        // The layout's light window shows under one column (owner, 2026-12-03).
+    it('paints the single column on its own, and none in a pane that is the whole screen', () => {
+        // Outside a layout a screen is one column: the window's color, not a light one (owner, 2026-12-04).
+        expect(backgroundOf(NO_PANE)).toBe(appTheme.colors.background);
+        // The layout's window shows under one column.
         expect(backgroundOf({ ...NO_PANE, role: 'list', single: true, fullBleed: true })).toBeUndefined();
     });
 

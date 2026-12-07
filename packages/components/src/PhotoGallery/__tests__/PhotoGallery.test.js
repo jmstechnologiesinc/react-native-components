@@ -16,6 +16,7 @@ import PhotoGalleryFrame from '../PhotoGalleryFrame';
 import PhotoGalleryItem from '../PhotoGalleryItem';
 import PhotoGalleryMainImage from '../PhotoGalleryMainImage';
 import ImageKitPlaceholderImage from '../../ImageKitPlaceholderImage/ImageKitPlaceholderImage';
+import BlurPlaceholder from '../../ImageKitPlaceholderImage/BlurPlaceholder';
 import { IMAGE_SIZE } from '../../utils';
 
 // The main photo is fetched at the width its frame is shown at (in a pane that is narrower than the window), cut to
@@ -82,6 +83,7 @@ describe('PhotoGallery', () => {
     it('draws the photo in its first render, at the width its frame is given', () => {
         setWindow(412);
         const tree = render(<PhotoGallery photos={['stores/a.jpg']} showNav={false} kind="store" />, 412);
+
         const [image] = tree.root.findAllByType(PhotoGalleryMainImage);
         // 412 dp × 2 = 824 px, ImageKit's 828: the store's shape first, then scaled down, never up.
         expect(image.props.uri).toMatch(/\/stores\/a\.jpg\?tr=ar-16-9,fo-auto,q-80,f-\w+:w-828,c-at_max$/);
@@ -174,6 +176,20 @@ describe('PhotoGallery', () => {
         expect(image.props.accessibilityLabel).toBe('Soup');
     });
 
+    // A frame with a border (ProductView's) holds the photo inside it: as tall as the frame less the border, its corner
+    // the border's inner one, carried by the loading placeholder too, so it is not drawn square under the frame's
+    // rounded corner while it loads (owner, 2026-12-04).
+    it("fits the photo and its placeholder inside the frame's border, with the border's inner corner", () => {
+        const tree = render(
+            <PhotoGalleryFrame photo="products/a.jpg" kind="product" style={{ borderRadius: 16, borderWidth: 1 }} />
+        );
+        measure(tree, 360);
+
+        const image = tree.root.findByType(PhotoGalleryMainImage);
+        expect(image.props.style).toEqual({ height: 238 });
+        expect(tree.root.findByType(BlurPlaceholder).props.borderRadius).toBe(15);
+    });
+
     // A store's photo a gallery received as `[undefined]` (a store without one) is not drawn.
     it('draws nothing for a missing photo', () => {
         const tree = render(<PhotoGallery photos={[undefined]} showNav={false} kind="store" />);
@@ -208,15 +224,15 @@ describe('PhotoGallery', () => {
         expect(image.props.style).toEqual({ height: 240 });
     });
 
-    // A thumbnail: square, the whole photo, at the size it is drawn (56 × 2 = 112 px, ImageKit's 128), no placeholder,
-    // named by its place among the photos.
+    // A thumbnail: square, the whole photo, at the size it is drawn (56 × 2 = 112 px, ImageKit's 128), with its 40 px
+    // placeholder as every public photo (owner, 2026-12-04), named by its place among the photos.
     it('fetches its thumbnails square and whole at the size they are drawn', () => {
         const tree = render(<PhotoGallery photos={['products/a.jpg', 'products/b.jpg']} kind="product" />);
 
         const thumbnails = tree.root.findAllByType(PhotoGalleryItem);
         expect(thumbnails).toHaveLength(2);
         expect(thumbnails[1].props.uri).toMatch(/\?tr=ar-1-1,cm-pad_resize,bg-FFFFFF,q-85,f-\w+:w-128,c-at_max$/);
-        expect(thumbnails[1].props.lqipUri).toBeUndefined();
+        expect(thumbnails[1].props.lqipUri).toMatch(/\?tr=ar-1-1,cm-pad_resize,bg-FFFFFF,q-85,f-\w+:w-40$/);
         const labels = tree.root
             .findAll((node) => typeof node.type === 'string' && node.props.accessibilityRole === 'button')
             .map((node) => node.props.accessibilityLabel);

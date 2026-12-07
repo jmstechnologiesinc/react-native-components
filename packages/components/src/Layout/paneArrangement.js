@@ -21,17 +21,20 @@ import { LAYOUT, PANE, SIZE_CLASS, SUPPORTING_MODE, SUPPORTING_PLACEMENT, isExpa
  * | L1  | primary | primary | primary | primary |
  *
  * Beside the primary pane, L2B's supporting pane stands on `supportingPlacement`'s side (trailing by default).
+ * `supportingBelow` puts it below the primary pane on compact windows too, as on medium ones, in place of the bottom
+ * sheet: m3's rule for both («The supporting pane should appear below the focus pane»; the sheet «can be useful»).
  *
  * @param {string} layout a LAYOUT
  * @param {string} sizeClass a SIZE_CLASS
  * @param {string} [activePane] the pane shown when only one fits (list | detail); list by default
- * @param {{supportingPlacement?: string}} [options] `supportingPlacement` a SUPPORTING_PLACEMENT
+ * @param {{supportingPlacement?: string, supportingBelow?: boolean}} [options] `supportingPlacement` a
+ *     SUPPORTING_PLACEMENT
  * @returns {PaneArrangement}
  */
 export const paneArrangement = (layout, sizeClass, activePane = PANE.LIST, options = {}) => {
     const wide = isExpandedOrWider(sizeClass);
     const single = [activePane === PANE.DETAIL ? PANE.DETAIL : PANE.LIST];
-    const { supportingPlacement = SUPPORTING_PLACEMENT.TRAILING } = options;
+    const { supportingPlacement = SUPPORTING_PLACEMENT.TRAILING, supportingBelow = false } = options;
 
     switch (layout) {
         case LAYOUT.L3:
@@ -69,7 +72,7 @@ export const paneArrangement = (layout, sizeClass, activePane = PANE.LIST, optio
                     stacked: false,
                 };
             }
-            return sizeClass === SIZE_CLASS.COMPACT
+            return sizeClass === SIZE_CLASS.COMPACT && !supportingBelow
                 ? { panes: [PANE.PRIMARY], single: false, supporting: SUPPORTING_MODE.BOTTOM_SHEET, stacked: false }
                 : {
                       panes: [PANE.PRIMARY, PANE.SUPPORTING],
@@ -198,7 +201,8 @@ export const paneSplit = (width, panes, metrics, wideWindow) => {
  * @param {number} width the room the panes share: the layout's own width less its margins and side insets (the
  *     `inner` width `PaneLayout` lays its panes out in)
  * @param {ReturnType<import('./metrics').paneMetrics>} metrics
- * @param {{supportingPlacement?: string, fixedPane?: string}} [options] as `paneArrangement`'s, and `fixedPane` as
+ * @param {{supportingPlacement?: string, supportingBelow?: boolean, fixedPane?: string}} [options] as
+ *     `paneArrangement`'s, and `fixedPane` as
  *     `fixedPanesOf`'s
  * @returns {PaneArrangement}
  */

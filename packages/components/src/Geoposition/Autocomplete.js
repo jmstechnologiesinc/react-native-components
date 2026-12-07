@@ -3,8 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { Keyboard } from 'react-native';
 import { AppLifecycle } from 'react-native-applifecycle';
 import { checkAndAskForPermission, gpsLocation } from '.';
-import { List } from 'react-native-paper';
 
+import ListSection from '../List/ListSection';
 import { localized } from '../Localization/Localization';
 import ScreenWrapper from '../ScreenWrapper';
 import StatusBanner from '../StatusBanner/StatusBanner';
@@ -34,6 +34,8 @@ const Autocomplete = ({
     isCurrentLocationVisible,
     isRecentLocationVisible,
     isDropoffLocationInputVisible,
+    pendingRecentLocationId,
+    pendingRecentLocationLabel,
     onRecentLocationPress,
     onOriginLocationPress,
     onDropoffLocationPress,
@@ -160,14 +162,14 @@ const Autocomplete = ({
                 </ScreenWrapper.Container>
 
                 {isCurrentLocationVisible && isFocused === false && currentLocation?.id ? (
-                    <List.Section title={localized(currentLocationTitle)}>
+                    <ListSection title={localized(currentLocationTitle)}>
                         <LocationListItem
                             title={currentLocation?.formattedAddress}
                             description={currentLocation.vicinity}
                             iconColor={currentLocationIconColor}
                             variant={currentLocationVariant}
                         />
-                    </List.Section>
+                    </ListSection>
                 ) : null}
 
                 {isRecentLocationVisible && isFocused === false && recentLocations?.length > 0 ? (
@@ -175,6 +177,8 @@ const Autocomplete = ({
                         title={recentLocationTitle}
                         locations={recentLocations.filter((recent) => recent.id !== currentLocation?.id)}
                         variant={recentLocationVariant}
+                        pendingLocationId={pendingRecentLocationId}
+                        pendingLabel={pendingRecentLocationLabel}
                         onPress={onRecentLocationPressWrapper}
                     />
                 ) : null}

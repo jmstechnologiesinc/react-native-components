@@ -6,6 +6,8 @@ import { USER_ROLES } from '@jmstechnologiesinc/user';
 import { FULFILLMENT_METHODS } from '@jmstechnologiesinc/vendor';
 
 import { MATERIAL_ICONS, LOGISTICS_PLATFORMS, firestoreTimestampToDate } from '@jmstechnologiesinc/commons';
+import ListItem from '../List/ListItem';
+import ListSection from '../List/ListSection';
 import { localized } from '../Localization/Localization';
 
 import { formatDateTime } from '../Localization/format';
@@ -138,7 +140,7 @@ const OrderFulfillmentInfo = ({ order, role, platform }) => {
     }
 
     return fulfilmentDetails.length > 0 ? (
-        <List.Section
+        <ListSection
             title={
                 platform === LOGISTICS_PLATFORMS.rideshare
                     ? localized('trip.details')
@@ -148,7 +150,7 @@ const OrderFulfillmentInfo = ({ order, role, platform }) => {
             }
         >
             {fulfilmentDetails.map((item) => (
-                <List.Item
+                <ListItem
                     key={item.key}
                     title={item.title}
                     description={item.description}
@@ -157,7 +159,7 @@ const OrderFulfillmentInfo = ({ order, role, platform }) => {
                     left={(props) => <List.Icon {...props} icon={item.icon} />}
                 />
             ))}
-        </List.Section>
+        </ListSection>
     ) : null;
 };
 

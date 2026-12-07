@@ -5,9 +5,9 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Provider } from 'react-native-paper';
+import { Chip, Provider, Text } from 'react-native-paper';
 
-import { setI18nConfig } from '../../Localization/Localization';
+import { localized, setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import PhotoGallery from '../../PhotoGallery/PhotoGallery';
 import PhotoGalleryMainImage from '../../PhotoGallery/PhotoGalleryMainImage';
@@ -38,6 +38,44 @@ describe('VendorView', () => {
         // The frame takes its width before the first paint (PhotoGalleryFrame), here its parents' (the window's).
         // Jest's window is 750 wide, a medium one: a store's frame there is 2:1 (owner, 2026-12-02).
         expect(tree.root.findByType(PhotoGalleryMainImage).props.uri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,/);
+    });
+
+    // The M3 Design Kit's «Examples/Reviews» hero (owner, 2026-12-04): under the photo, the name and the address; over
+    // it the store's chips, its hours then its call; the name's place reported from the top.
+    it("writes the name under the photo, the store's chips over it, and reports where the name is", () => {
+        const onLayoutTitleOffsetY = jest.fn();
+        const onPressCall = jest.fn();
+        const tree = render(
+            <VendorView
+                title="Store"
+                photos={['vendors/a.jpg']}
+                formattedAddress="1 City Hall Square"
+                formattedHours="Open until 10:00 PM"
+                onPressCall={onPressCall}
+                onLayoutTitleOffsetY={onLayoutTitleOffsetY}
+            />
+        );
+        const texts = tree.root.findAllByType(Text).map((node) => node.props.children);
+        expect(texts).toEqual(expect.arrayContaining(['Store', '1 City Hall Square']));
+        const [hours, call, ...rest] = tree.root.findAllByType(Chip);
+        expect(rest).toHaveLength(0);
+        expect(hours.props).toMatchObject({
+            mode: 'outlined',
+            icon: 'clock-outline',
+            accessibilityRole: 'text',
+            children: 'Open until 10:00 PM',
+        });
+        expect(hours.props.onPress).toBeUndefined();
+        expect(call.props).toMatchObject({ mode: 'outlined', icon: 'phone', children: localized('global.call') });
+        // Not highlighted: MD3's flat chips, outlined, with no elevation.
+        [hours, call].forEach((chip) => expect(chip.props.elevated).toBeUndefined());
+        act(() => call.props.onPress());
+        expect(onPressCall).toHaveBeenCalledTimes(1);
+
+        // The photo's band measures its width; the words, after it, report their place.
+        const laidOut = tree.root.findAll((node) => typeof node.type === 'string' && node.props.onLayout);
+        act(() => laidOut.at(-1).props.onLayout({ nativeEvent: { layout: { x: 0, y: 240, width: 400, height: 90 } } }));
+        expect(onLayoutTitleOffsetY).toHaveBeenLastCalledWith(240);
     });
 
     it('draws no photo for a store without one', () => {

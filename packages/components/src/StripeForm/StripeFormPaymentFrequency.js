@@ -1,6 +1,5 @@
 import React from 'react';
 import { View } from 'react-native';
-import { List } from 'react-native-paper';
 import * as JMSList from '../List/List';
 import CheckedRow from '../ListRow/CheckedRow';
 import ScreenWrapper from '../ScreenWrapper';
@@ -22,7 +21,7 @@ const StripeFormPaymentFrequency = ({
     accessibilityLabel,
 }) => (
     <ScreenWrapper.Section>
-        <List.Section>
+        <JMSList.Section>
             {readOnly ? (
                 <View role="list" aria-label={accessibilityLabel}>
                     {options?.map(({ title, interval, description }, index) => (
@@ -48,7 +47,7 @@ const StripeFormPaymentFrequency = ({
                     />
                 ))
             )}
-        </List.Section>
+        </JMSList.Section>
     </ScreenWrapper.Section>
 );
 export default StripeFormPaymentFrequency;

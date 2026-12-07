@@ -2,6 +2,7 @@ import React from 'react';
 
 import { Card } from 'react-native-paper';
 
+import { PaneSurfaceProvider } from '../Layout/Pane';
 import { useAppTheme } from '../Theme/appTheme';
 
 /**
@@ -16,7 +17,7 @@ import { useAppTheme } from '../Theme/appTheme';
  *     style?: any, testID?: string}} props
  */
 const SectionCard = ({ title, subtitle, trailing, children, style, testID }) => {
-    const { spacing } = useAppTheme();
+    const { colors, spacing } = useAppTheme();
     return (
         <Card mode="outlined" style={[{ marginBottom: spacing.x4 }, style]} testID={testID}>
             <Card.Title
@@ -28,7 +29,12 @@ const SectionCard = ({ title, subtitle, trailing, children, style, testID }) => 
                 right={trailing ? () => trailing : undefined}
                 rightStyle={trailing ? { marginRight: spacing.x4 } : undefined}
             />
-            {children ? <Card.Content>{children}</Card.Content> : null}
+            {children ? (
+                <Card.Content>
+                    {/* Its content stands on the card: Paper's outlined card container is `surface`. */}
+                    <PaneSurfaceProvider color={colors.surface}>{children}</PaneSurfaceProvider>
+                </Card.Content>
+            ) : null}
         </Card>
     );
 };

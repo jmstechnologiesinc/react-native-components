@@ -2,6 +2,7 @@ import React from 'react';
 
 import { FlatList, View } from 'react-native';
 
+import { usePaneContext } from '../Layout/PaneContext';
 import CartListItem from './CartListItem';
 
 const keyExtractor = (productItem) => productItem.key || productItem.id;
@@ -23,9 +24,13 @@ const CartList = ({
     listFooterComponentStyle,
     ...props
 }) => {
+    // In a pane the layout scrolls (`inLayoutScroll`) the list keeps its height and never scrolls itself: React Native's
+    // rule for a list inside a scroll view of the same direction.
+    const { inLayoutScroll } = usePaneContext();
     return (
         <>
             <FlatList
+                scrollEnabled={!inLayoutScroll}
                 {...props}
                 data={sections}
                 keyExtractor={keyExtractor}

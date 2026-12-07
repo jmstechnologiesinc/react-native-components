@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { List, Checkbox, RadioButton } from 'react-native-paper';
-import { imageKitListImage } from '../utils';
+import { Checkbox, RadioButton } from 'react-native-paper';
+import { imageKitListImage, imageKitListImagelqip } from '../utils';
+import ListItem from '../List/ListItem';
 import ListPhoto from '../List/ListPhoto';
 
 function NestedOptionPicker({ isDisabled, option, selectedOptions = [], multiple = true, onOptionPress }) {
@@ -9,7 +10,7 @@ function NestedOptionPicker({ isDisabled, option, selectedOptions = [], multiple
 
     const renderNestedOption = (option, margin = 0) => (
         <>
-            <List.Item
+            <ListItem
                 title={option.title}
                 description={option.description}
                 titleNumberOfLines={0}
@@ -18,7 +19,13 @@ function NestedOptionPicker({ isDisabled, option, selectedOptions = [], multiple
                 onPress={() => onOptionPress(option)}
                 left={
                     option.photo
-                        ? (props) => <ListPhoto style={props.style} uri={imageKitListImage(option.photo)} />
+                        ? (props) => (
+                              <ListPhoto
+                                  style={props.style}
+                                  uri={imageKitListImage(option.photo)}
+                                  lqipUri={imageKitListImagelqip(option.photo)}
+                              />
+                          )
                         : null
                 }
                 right={() =>

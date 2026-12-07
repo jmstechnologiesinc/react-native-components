@@ -10,10 +10,13 @@ import { List, Provider } from 'react-native-paper';
 
 import IconList from '../../Landing/IconList';
 import Body from '../../Layout/Body';
+import { LayoutContext, NO_LAYOUT } from '../../Layout/LayoutContext';
 import ListDivider from '../../ListRow/ListDivider';
 import ListRow from '../../ListRow/ListRow';
 import { appTheme } from '../../Theme/appTheme';
 import ListItem from '../ListItem';
+import ListSection from '../ListSection';
+import ListSubheader from '../ListSubheader';
 
 // One rule for the system (owner, 2026-11-30): inside a Layout Body the body owns the side insets, so a list item there
 // adds none of its own (as ScreenWrapper.Container); outside a Body Paper's MD3 insets stay (16 before the leading
@@ -50,6 +53,8 @@ describe('list insets', () => {
         const tree = render(<ListItem title="Title" left={LEADING} />);
         expect(flat(leadingOf(tree).props.style).marginLeft).toBe(16);
         expect(flat(itemOf(tree).props.style).paddingRight).toBeUndefined();
+        // Spanning the window, no side space: square corners (owner 2026-12-04).
+        expect(flat(itemOf(tree).props.style).borderRadius).toBeUndefined();
     });
 
     it("inside a Body: none of the item's own, its leading element on the body's edge", () => {
@@ -59,7 +64,50 @@ describe('list insets', () => {
             </Body>
         );
         expect(flat(leadingOf(tree).props.style).marginLeft).toBe(0);
-        expect(flat(itemOf(tree).props.style)).toMatchObject({ paddingLeft: 0, paddingRight: 0 });
+        // Beside the window's margin: MD3's filled-state corner, 16 dp, unfilled at rest.
+        expect(flat(itemOf(tree).props.style)).toMatchObject({ paddingLeft: 0, paddingRight: 0, borderRadius: 16 });
+        expect(flat(itemOf(tree).props.style).backgroundColor).toBeUndefined();
+    });
+
+    it("in an uncolored pane within the window's margins: Paper's own insets, rounded; full bleed: square", () => {
+        const inPane = (value) => (
+            <LayoutContext.Provider value={{ ...NO_LAYOUT, inPane: value, unpaintedPane: value }}>
+                <ListItem title="Title" left={LEADING} />
+            </LayoutContext.Provider>
+        );
+        const pane = flat(itemOf(render(inPane(true))).props.style);
+        expect(pane.borderRadius).toBe(16);
+        expect(pane.paddingRight).toBeUndefined();
+        expect(flat(itemOf(render(inPane(false))).props.style).borderRadius).toBeUndefined();
+    });
+
+    // Owner 2026-12-04: «los list no pueden ser redondo dentro de una columna colorida».
+    it('in a colored pane or sheet: square, with or without a Body', () => {
+        const colored = (children) => (
+            <LayoutContext.Provider value={{ ...NO_LAYOUT, inPane: true, unpaintedPane: false }}>
+                {children}
+            </LayoutContext.Provider>
+        );
+        const item = <ListItem title="Title" left={LEADING} />;
+        expect(flat(itemOf(render(colored(item))).props.style).borderRadius).toBeUndefined();
+        const inBody = flat(itemOf(render(colored(<Body>{item}</Body>))).props.style);
+        expect(inBody.borderRadius).toBeUndefined();
+        expect(inBody).toMatchObject({ paddingLeft: 0, paddingRight: 0 });
+    });
+
+    it("a group's title starts where its rows' content does: Paper's 16 outside a Body, none inside", () => {
+        const subheaderOf = (tree) => flat(tree.root.findByType(List.Subheader).props.style);
+        const section = <ListSection title="Account" />;
+        expect(subheaderOf(render(section)).paddingHorizontal).toBeUndefined();
+        expect(subheaderOf(render(<Body>{section}</Body>)).paddingHorizontal).toBe(0);
+        const subheader = (
+            <Body>
+                <ListSubheader>Help</ListSubheader>
+            </Body>
+        );
+        expect(subheaderOf(render(subheader)).paddingHorizontal).toBe(0);
+        // Untitled: Paper's section alone.
+        expect(render(<ListSection />).root.findAllByType(List.Subheader)).toHaveLength(0);
     });
 
     it('a caller’s style still applies over the rule', () => {

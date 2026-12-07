@@ -5,6 +5,7 @@ import { Portal, Surface } from 'react-native-paper';
 
 import { useAppTheme } from '../Theme/appTheme';
 import { BOTTOM_SHEET_MAX_HEIGHT, paneMetrics } from './metrics';
+import { PaneSurfaceProvider } from './Pane';
 import SheetHeader from './SheetHeader';
 import { useSheetDismiss } from './useSheetDismiss';
 import { useWindowSize } from './useWindowSize';
@@ -86,8 +87,10 @@ const BottomSheet = ({
                             },
                         ]}
                     />
-                    {title ? <SheetHeader title={title} onClose={onDismiss} closeLabel={closeLabel} /> : null}
-                    <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+                    <PaneSurfaceProvider color={theme.colors.elevation.level1}>
+                        {title ? <SheetHeader title={title} onClose={onDismiss} closeLabel={closeLabel} /> : null}
+                        <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+                    </PaneSurfaceProvider>
                 </Surface>
             </View>
         </Portal>

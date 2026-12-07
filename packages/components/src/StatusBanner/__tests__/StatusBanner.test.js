@@ -72,6 +72,15 @@ describe('StatusBanner', () => {
         expect(onPress).toHaveBeenCalledTimes(1);
     });
 
+    it('draws an action’s wait inside its own button, disabled meanwhile', () => {
+        const tree = render(
+            <StatusBanner message="Verify" actions={[{ label: 'Send', onPress: jest.fn(), loading: true }]} />
+        );
+        const button = tree.root.findAllByType(Button).find((node) => node.props.children === 'Send');
+        expect(button.props.loading).toBe(true);
+        expect(button.props.disabled).toBe(true);
+    });
+
     it('draws nothing while it is not visible', () => {
         const tree = render(<StatusBanner message="Hidden" visible={false} />);
         expect(tree.root.findAllByType(Card)).toHaveLength(0);

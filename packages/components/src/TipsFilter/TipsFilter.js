@@ -6,7 +6,8 @@ import { localized } from '../Localization/Localization';
 import ChipList from '../ChipList/ChipList';
 import { appTheme } from '../Theme/appTheme';
 
-const TipsFilter = ({ options, description, selectedTipsPercentIndex, onTipsPercentPress }) => {
+// `isDisabled` keeps the tip as chosen while the order it belongs to is on its way (owner, 2026-12-06).
+const TipsFilter = ({ options, description, selectedTipsPercentIndex, isDisabled, onTipsPercentPress }) => {
     return options?.length ? (
         <>
             <Divider style={{ marginTop: appTheme.spacing.x2 }} />
@@ -17,6 +18,7 @@ const TipsFilter = ({ options, description, selectedTipsPercentIndex, onTipsPerc
                 <ChipList
                     options={options.map((item) => item.formattedValue)}
                     currentIndex={selectedTipsPercentIndex}
+                    isDisabled={isDisabled}
                     onPress={onTipsPercentPress}
                 />
             </ScreenWrapper.Section>

@@ -149,11 +149,10 @@ const IMAGE_SIZE = Object.freeze({
     /** A gallery's main photo band (PhotoGalleryMainImage). */
     galleryMain: 195,
     /**
-     * A detail header's image (a store's in the cart and the review): the Material 3 Design Kit's «Examples/Detailed
-     * view-Web» › Header › Image, 216 × 216 dp, Corner/Extra-large (28 dp).
+     * A detail header's image (a store's in the cart, the review and the order, StoreHeader): the Material 3 Design
+     * Kit's «Examples/Detailed view-Mobile» › Header › Image, 136 × 136 dp, Corner/Extra-large (28 dp), at every window
+     * size (owner, 2026-12-04: «136 dp everywhere»).
      */
-    detailHeaderImage: 216,
-    /** The same header's image on a compact window: «Examples/Detailed view-Mobile» › Header › Image, 136 × 136 dp. */
     detailHeaderImageCompact: 136,
 });
 
@@ -262,14 +261,28 @@ function imageKitSource(photo, profile, width) {
  * @param {'product'|'store'|'vehicle'} [kind] what it shows
  */
 function imageKitListImage(photo, size = LIST_IMAGE_SIZE, kind = 'product') {
-    const profile = GALLERY_PROFILE[kind];
-    return imageKitImage(photo, { aspectRatio: 1, fit: profile.thumbnailFit(photo), quality: profile.quality }, size);
+    return imageKitImage(photo, listProfile(photo, kind), size);
 }
 
-/** Kept for the public API: a thumbnail takes no placeholder (plan §5). */
-function imageKitListImagelqip() {
-    return undefined;
+/**
+ * imageKitListImage's loading placeholder: every public photo takes one, a thumbnail too (owner, 2026-12-04: one
+ * mechanism for every photo, m3.material.io's).
+ */
+function imageKitListImagelqip(photo, size = LIST_IMAGE_SIZE, kind = 'product') {
+    return imageKitImage(photo, listProfile(photo, kind), size, { placeholder: true });
 }
+
+const listProfile = (photo, kind) => ({
+    aspectRatio: 1,
+    fit: GALLERY_PROFILE[kind].thumbnailFit(photo),
+    quality: GALLERY_PROFILE[kind].quality,
+});
+
+// The avatars' cuts: a person square around the face; a store's photo around its subject (a scene, not a face); a
+// store's logo whole, never cut.
+const AVATAR_PROFILE = Object.freeze({ aspectRatio: 1, fit: FIT.face, quality: DEFAULT_QUALITY });
+const STORE_AVATAR_PROFILE = Object.freeze({ aspectRatio: 1, fit: FIT.cover, quality: DEFAULT_QUALITY });
+const LOGO_PROFILE = Object.freeze({ aspectRatio: 1, fit: FIT.contain, quality: DEFAULT_QUALITY });
 
 /**
  * A person's avatar, square around the face.
@@ -278,17 +291,32 @@ function imageKitListImagelqip() {
  * @param {number} [size] the avatar's side, in dp
  */
 function imageKitAvatar(photo, size = IMAGE_SIZE.avatar) {
-    return imageKitImage(photo, { aspectRatio: 1, fit: FIT.face, quality: DEFAULT_QUALITY }, size);
+    return imageKitImage(photo, AVATAR_PROFILE, size);
+}
+
+/** imageKitAvatar's loading placeholder (a person's photo is public: owner, 2026-12-04). */
+function imageKitAvatarLqip(photo, size = IMAGE_SIZE.avatar) {
+    return imageKitImage(photo, AVATAR_PROFILE, size, { placeholder: true });
 }
 
 /** A store's photo as an avatar: square, cut around its subject (a store photo is a scene, not a face). */
 function imageKitStoreAvatar(photo, size) {
-    return imageKitImage(photo, { aspectRatio: 1, fit: FIT.cover, quality: DEFAULT_QUALITY }, size);
+    return imageKitImage(photo, STORE_AVATAR_PROFILE, size);
+}
+
+/** imageKitStoreAvatar's loading placeholder. */
+function imageKitStoreAvatarLqip(photo, size) {
+    return imageKitImage(photo, STORE_AVATAR_PROFILE, size, { placeholder: true });
 }
 
 /** A store's logo as an avatar: square and whole, never cut. */
 function imageKitLogo(logo, size) {
-    return imageKitImage(logo, { aspectRatio: 1, fit: FIT.contain, quality: DEFAULT_QUALITY }, size);
+    return imageKitImage(logo, LOGO_PROFILE, size);
+}
+
+/** imageKitLogo's loading placeholder. */
+function imageKitLogoLqip(logo, size) {
+    return imageKitImage(logo, LOGO_PROFILE, size, { placeholder: true });
 }
 
 const galleryProfile = (photo, kind, aspectRatio) => ({
@@ -357,7 +385,10 @@ export {
     imageKitGalleryImageLqip,
     imageKitGallerySource,
     imageKitStoreAvatar,
+    imageKitStoreAvatarLqip,
     imageKitLogo,
+    imageKitLogoLqip,
+    imageKitAvatarLqip,
     itemSeparator,
     showActionSheet,
     hideActionSheet,

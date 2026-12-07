@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native';
 import { Banner, IconButton, Text } from 'react-native-paper';
 
 import PhotoGallery from '../PhotoGallery/PhotoGallery';
-import PhotoGalleryFrame from '../PhotoGallery/PhotoGalleryFrame';
 import { localized } from '../Localization/Localization';
 import { appTheme, useAppTheme } from '../Theme/appTheme';
 import { useSideInset } from '../Layout/LayoutContext';
@@ -27,10 +26,6 @@ import { useSideInset } from '../Layout/LayoutContext';
  *
  * `onLayoutTitleOffsetY` receives the title's distance from the view's top, as VendorView reports its own: the host
  * puts the title in its app bar once the content scrolls past it (owner, 2026-12-04).
- *
- * `isPlaceholder` is the preview before any product is chosen (owner, 2026-12-05: a store's product pane beside its
- * catalog): the gallery's frame alone, empty, on `surfaceContainerHigh`, a neutral-palette role (the photos' grey
- * waiting box, owner 2026-12-04) instead of the photo's `secondaryContainer`; nothing else.
  */
 const ProductView = ({
     title,
@@ -41,7 +36,6 @@ const ProductView = ({
     fulfillmentMethodErrorMessage,
     onClose,
     onLayoutTitleOffsetY,
-    isPlaceholder = false,
 }) => {
     const { colors, roundness, spacing } = useAppTheme();
     // The system's one side inset, as the pane's other content (a ScreenWrapper container's, a Body's).
@@ -88,31 +82,6 @@ const ProductView = ({
         <View style={[styles.actions, hasPhotos && { padding: spacing.x4 }]}>{close}</View>
     ) : null;
     const text = { color: colors.onSurface };
-    // The photo's frame, with or without a photo in it.
-    const frameStyle = {
-        borderRadius: roundness * 4,
-        borderWidth: 1,
-        borderColor: colors.outlineVariant,
-        backgroundColor: colors.secondaryContainer,
-    };
-
-    let gallery = actions;
-    if (isPlaceholder) {
-        gallery = (
-            <PhotoGalleryFrame kind="product" style={[frameStyle, { backgroundColor: colors.surfaceContainerHigh }]} />
-        );
-    } else if (hasPhotos) {
-        gallery = (
-            <PhotoGallery
-                photos={photos}
-                kind="product"
-                accessibilityLabel={title}
-                frameStyle={frameStyle}
-                actions={actions}
-                styles={styles.galleryInContent}
-            />
-        );
-    }
 
     return (
         <>
@@ -123,21 +92,35 @@ const ProductView = ({
             ) : null}
 
             <View style={{ paddingHorizontal: margin, gap: spacing.x4 }} onLayout={onLayoutContent}>
-                {gallery}
+                {hasPhotos ? (
+                    <PhotoGallery
+                        photos={photos}
+                        kind="product"
+                        accessibilityLabel={title}
+                        frameStyle={{
+                            borderRadius: roundness * 4,
+                            borderWidth: 1,
+                            borderColor: colors.outlineVariant,
+                            backgroundColor: colors.secondaryContainer,
+                        }}
+                        actions={actions}
+                        styles={styles.galleryInContent}
+                    />
+                ) : (
+                    actions
+                )}
 
                 {/* Title and price small, the store's title size (owner, 2026-12-02). */}
-                {isPlaceholder ? null : (
-                    <View style={{ gap: spacing.x1 / 2 }} onLayout={onLayoutTitle}>
-                        <Text variant="headlineSmall" accessibilityRole="header" style={text}>
-                            {title}
+                <View style={{ gap: spacing.x1 / 2 }} onLayout={onLayoutTitle}>
+                    <Text variant="headlineSmall" accessibilityRole="header" style={text}>
+                        {title}
+                    </Text>
+                    {formattedPrice ? (
+                        <Text variant="headlineSmall" style={text}>
+                            {formattedPrice}
                         </Text>
-                        {formattedPrice ? (
-                            <Text variant="headlineSmall" style={text}>
-                                {formattedPrice}
-                            </Text>
-                        ) : null}
-                    </View>
-                )}
+                    ) : null}
+                </View>
 
                 {description ? (
                     <Text variant="bodyLarge" style={text}>

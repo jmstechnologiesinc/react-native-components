@@ -32,3 +32,11 @@ const WITH_SUPPORTING_TEXT = Object.freeze({ ...ONE_LINE, minHeight: MD3_LIST_IT
  * @returns {object}
  */
 export const listItemSizeStyle = (hasSupportingText) => (hasSupportingText ? WITH_SUPPORTING_TEXT : ONE_LINE);
+
+/**
+ * A receipt's line above its total (an order summary's charges), over `listItemSizeStyle` through the item's `style`:
+ * MD3's 8 dp above and below its content, without the list item's 56/72 dp minimum (owner, 2026-12-04: «reduce the
+ * space between the list item of order summary», «only reduce on the item above the total»); the total keeps the
+ * list item's default size. Listed deviation: MD3's lists define no denser item.
+ */
+export const RECEIPT_ROW = Object.freeze({ minHeight: 0 });

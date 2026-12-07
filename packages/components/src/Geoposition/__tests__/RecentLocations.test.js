@@ -1,7 +1,8 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
-import { List, Provider } from 'react-native-paper';
+import { ActivityIndicator, List, Provider } from 'react-native-paper';
 
+import ListSection from '../../List/ListSection';
 import { appTheme } from '../../Theme/appTheme';
 import RecentLocations from '../RecentLocations';
 
@@ -22,6 +23,29 @@ describe('RecentLocations', () => {
             );
         });
 
-        expect(tree.root.findByType(List.Section).props.title).toBe('Destination suggestions');
+        expect(tree.root.findByType(ListSection).props.title).toBe('Destination suggestions');
+        // Drawn as the group's title, Paper's subheader.
+        expect(tree.root.findByType(List.Subheader).props.children).toBe('Destination suggestions');
+    });
+
+    // The pressed address's save waits in its own row (its leading slot), never over the screen.
+    it('draws the pending address’s wait in its row and keeps every row unpressable meanwhile', () => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <RecentLocations
+                        locations={[location('1'), location('2')]}
+                        pendingLocationId="2"
+                        pendingLabel="Saving location"
+                    />
+                </Provider>
+            );
+        });
+
+        const spinners = tree.root.findAllByType(ActivityIndicator);
+        expect(spinners).toHaveLength(1);
+        expect(spinners[0].props.accessibilityLabel).toBe('Saving location');
+        expect(tree.root.findAllByType(List.Item).every((row) => row.props.disabled)).toBe(true);
     });
 });

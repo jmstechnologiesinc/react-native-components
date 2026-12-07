@@ -55,7 +55,7 @@ describe('ProductList.Sticky', () => {
 
         const selected = rowOf(tree, 'Ajiaco');
         expect(selected.props['aria-current']).toBe('true');
-        expect(StyleSheet.flatten(selected.props.style).backgroundColor).toBe(appTheme.colors.secondaryContainer);
+        expect(StyleSheet.flatten(selected.props.style).backgroundColor).toBe(appTheme.colors.surfaceContainerHigh);
         expect(rowOf(tree, 'Bandeja Paisa').props['aria-current']).toBeUndefined();
     });
 

@@ -30,7 +30,9 @@ export const bodyMaxWidth = (theme, width) =>
  *   when the screen shows.
  * - A body inside another adds no margins: it takes its parent's width, capped at its own maximum.
  * - A body inside a `PaneLayout` pane within the window's margins adds the pane's own inset (`paneMetrics.paneInset`,
- *   16) instead: the layout has the window's margin (`useSideInset`, owner 2026-12-02).
+ *   16) instead where the pane has a color of its own, none where it has none: the layout has the window's margin
+ *   (`useSideInset`, owner 2026-12-02 and 2026-12-04). In a pane with a color of its own it takes no maximum: the pane
+ *   bounds it.
  *
  * `style` adds to the body's view (a page's vertical padding and the gap between its parts); its side padding is the
  * body's own.
@@ -40,7 +42,10 @@ export const bodyMaxWidth = (theme, width) =>
 const Body = ({ width = 'full', style, testID, children }) => {
     const theme = useAppTheme();
     const parent = useLayoutContext();
-    const maxWidth = bodyMaxWidth(theme, width);
+    // A pane with a color of its own (or a sheet) is the body's bound already: its edge shows, so a body capped and
+    // centred within it would stand off that edge on both sides (owner, 2026-12-04). Elsewhere, its width's maximum.
+    const inPaintedPane = parent.inPane && !parent.unpaintedPane;
+    const maxWidth = inPaintedPane ? null : bodyMaxWidth(theme, width);
     // None when nested, the pane's own inset inside a pane, else the window's margin (`useSideInset`).
     const margin = useSideInset();
     // The room its parents gave it (beside a navigation rail, a pane's), else the window's (`useAvailableWidth`).

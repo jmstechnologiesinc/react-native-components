@@ -353,7 +353,7 @@ describe('Panes (identity theme)', () => {
                 </Panes>
             </LayoutContext.Provider>
         );
-        expect(slotValue).toEqual({ width: 1000, inBody: false, inPane: true, paneSlot: true });
+        expect(slotValue).toEqual({ width: 1000, inBody: false, inPane: true, unpaintedPane: false, paneSlot: true });
         expect(Object.isFrozen(slotValue)).toBe(true);
         expect(hostOf(tree, 'inset').props.inset).toBe(paneMetrics(IDENTITY, SIZE_CLASS.LARGE).paneInset);
     });
@@ -429,7 +429,7 @@ describe('LayoutContext readers and the window', () => {
         act(() => tree.update(<Provider theme={IDENTITY}>{page()}</Provider>));
         expect(renders).toBe(2);
         expect(values[values.length - 1]).toBe(values[0]);
-        expect(values[0]).toEqual({ width: 952, inBody: true, inPane: false, paneSlot: false });
+        expect(values[0]).toEqual({ width: 952, inBody: true, inPane: false, unpaintedPane: false, paneSlot: false });
     });
 });
 

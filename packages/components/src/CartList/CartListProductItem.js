@@ -40,6 +40,41 @@ const renderRecursiveAttributeGroup = (attributeGroup) => {
     return results;
 };
 
+/**
+ * A line's chosen options, one row each with its own price, under the line (the order's view and the cart's).
+ *
+ * @param {{data: object, showAttributeQuantity?: boolean, onEdit?: () => void}} props `data` the cart line
+ */
+export const CartListAttributeRows = ({ data, showAttributeQuantity, onEdit }) =>
+    renderRecursiveAttributeGroup(data.attributeGroup).map((item, index) => (
+        <JMSList.Item
+            key={`attribute-group-${item.id}-${index}`}
+            title={item.title}
+            titleNumberOfLines={0}
+            descriptionNumberOfLines={0}
+            left={
+                showAttributeQuantity
+                    ? () => (
+                          <JMSList.MetaBadged
+                              title={item.quantity}
+                              quantityStyle={{ backgroundColor: appTheme.colors.onSurfaceVariant }}
+                          />
+                      )
+                    : null
+            }
+            right={() => (
+                <JMSList.MetaBadged
+                    title={I18n.l('currency', toDecimal(dinero(item.price)))}
+                    titleStyle={{ color: appTheme.colors.secondary }}
+                />
+            )}
+            titleVariant="bodyMedium"
+            titleStyle={{ color: appTheme.colors.onSurfaceVariant }}
+            style={{ paddingLeft: appTheme.spacing.x9 }}
+            onPress={onEdit}
+        />
+    ));
+
 const CartListProductItem = ({
     data,
     onEdit,
@@ -81,36 +116,9 @@ const CartListProductItem = ({
                 right={() => <JMSList.MetaBadged title={I18n.l('currency', toDecimal(dinero(data.price)))} />}
                 onPress={onEdit}
             />
-            {interpunctAttributeGroup === false
-                ? attributeGroup.map((item, index) => (
-                      <JMSList.Item
-                          key={`attribute-group-${item.id}-${index}`}
-                          title={item.title}
-                          titleNumberOfLines={0}
-                          descriptionNumberOfLines={0}
-                          left={
-                              showAttributeQuantity
-                                  ? () => (
-                                        <JMSList.MetaBadged
-                                            title={item.quantity}
-                                            quantityStyle={{ backgroundColor: appTheme.colors.onSurfaceVariant }}
-                                        />
-                                    )
-                                  : null
-                          }
-                          right={() => (
-                              <JMSList.MetaBadged
-                                  title={I18n.l('currency', toDecimal(dinero(item.price)))}
-                                  titleStyle={{ color: appTheme.colors.secondary }}
-                              />
-                          )}
-                          titleVariant="bodyMedium"
-                          titleStyle={{ color: appTheme.colors.onSurfaceVariant }}
-                          style={{ paddingLeft: appTheme.spacing.x9 }}
-                          onPress={onEdit}
-                      />
-                  ))
-                : null}
+            {interpunctAttributeGroup === false ? (
+                <CartListAttributeRows data={data} showAttributeQuantity={showAttributeQuantity} onEdit={onEdit} />
+            ) : null}
         </>
     );
 };

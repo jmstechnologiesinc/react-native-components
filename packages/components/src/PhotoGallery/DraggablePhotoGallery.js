@@ -5,7 +5,7 @@ import { IconButton, MD3Colors, Switch } from 'react-native-paper';
 import DraggableFlatList, { ScaleDecorator, NestableScrollContainer } from 'react-native-draggable-flatlist';
 import { appTheme } from '../Theme/appTheme';
 import { localized } from '../Localization/Localization';
-import { IMAGE_SIZE, imageKitListImage } from '../utils';
+import { IMAGE_SIZE, imageKitListImage, imageKitListImagelqip } from '../utils';
 import { Item as JMSItem } from '../List/List';
 import SegmentedButtonGroup from '../SegmentedButtonGroup/SegmentedButtonGroup';
 import PhotoGalleryFrame from './PhotoGalleryFrame';
@@ -63,6 +63,9 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
                         isActive={isSelected || isActive}
                         size={IMAGE_SIZE.editableThumbnail}
                         uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.editableThumbnail, kind)}
+                        lqipUri={
+                            item?.uri ? undefined : imageKitListImagelqip(item, IMAGE_SIZE.editableThumbnail, kind)
+                        }
                     />
                     <IconButton
                         icon={MATERIAL_ICONS.remove}

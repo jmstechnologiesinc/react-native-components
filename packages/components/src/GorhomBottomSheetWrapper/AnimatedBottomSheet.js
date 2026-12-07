@@ -3,7 +3,7 @@ import BottomSheet, { BottomSheetBackdrop } from '@jmstechnologiesinc/bottom-she
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Dimensions, Platform, StyleSheet } from 'react-native';
 import { LayoutContext, useLayoutContext, useLayoutValue } from '../Layout/LayoutContext';
-import { PaneSurfaceContext } from '../Layout/Pane';
+import { PaneSurfaceProvider } from '../Layout/Pane';
 import { useAppTheme } from '../Theme/appTheme';
 
 const screenHeight = Dimensions.get('window').height;
@@ -79,7 +79,7 @@ export const AnimatedBottomSheet = forwardRef(
         // in an invalid slider and on native group it into one element. They are turned off through the library's
         // documented props, as StandardBottomSheet does (F-63 analogue).
         return (
-            <PaneSurfaceContext.Provider value={theme.colors.surfaceContainerLow}>
+            <PaneSurfaceProvider color={theme.colors.surfaceContainerLow}>
                 <LayoutContext.Provider value={sheetLayout}>
                     <BottomSheet
                         name={name}
@@ -107,7 +107,7 @@ export const AnimatedBottomSheet = forwardRef(
                         {children}
                     </BottomSheet>
                 </LayoutContext.Provider>
-            </PaneSurfaceContext.Provider>
+            </PaneSurfaceProvider>
         );
     }
 );

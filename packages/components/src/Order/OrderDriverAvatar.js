@@ -1,7 +1,8 @@
 import React from 'react';
 
 import * as JMSList from '../List/List';
-import { IMAGE_SIZE, imageKitAvatar } from '../utils';
+import PhotoAvatar from '../PhotoAvatar/PhotoAvatar';
+import { IMAGE_SIZE, imageKitAvatar, imageKitAvatarLqip } from '../utils';
 
 import { Avatar } from 'react-native-paper';
 
@@ -56,7 +57,12 @@ const OrderDriverAvatar = ({
             left={
                 avatarUri
                     ? (props) => (
-                          <Avatar.Image source={{ uri: avatarUri }} size={IMAGE_SIZE.listAvatar} style={props.style} />
+                          <PhotoAvatar
+                              uri={avatarUri}
+                              lqipUri={imageKitAvatarLqip(photo, IMAGE_SIZE.listAvatar)}
+                              size={IMAGE_SIZE.listAvatar}
+                              style={props.style}
+                          />
                       )
                     : initials
                     ? (props) => <Avatar.Text label={initials} size={IMAGE_SIZE.listAvatar} style={props.style} />

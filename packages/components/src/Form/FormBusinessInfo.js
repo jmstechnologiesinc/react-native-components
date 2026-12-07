@@ -163,7 +163,7 @@ const FormBusinessInfo = ({
                             the field. */}
                         <AutoCompleteInput
                             title="storeAddress"
-                            icon="magnify"
+                            mode="outlined"
                             value={location ?? ''}
                             predefinedPlaces={false}
                             showGps={false}

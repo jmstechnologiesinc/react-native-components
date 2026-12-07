@@ -33,13 +33,13 @@ const LEVEL2 = 'elevation.level2';
 /** §2.4 role mappings (light). A `navigation` equal to `window` is written as the same role. */
 export const SURFACES = Object.freeze({
     // Daxir's (owner, 2026-12-03), the product theme's (`appTheme.surfaces`), not the library's fallback (mandate §11):
-    // the window as staging's `background` beside two or more columns, light (`surfaceContainerLowest`) under one; the
-    // detail light, as the store's product beside its catalog; the supporting pane its sheet's role,
-    // `surfaceContainerLow` (owner D-F1).
+    // the window as staging's `background`, under one column as beside two or more (owner, 2026-12-04: no light window
+    // under one column); the detail light, as the store's product beside its catalog; the supporting pane its sheet's
+    // role, `surfaceContainerLow` (owner D-F1).
     V2: Object.freeze({
         navigation: LEVEL2,
         window: 'background',
-        oneColumnWindow: 'surfaceContainerLowest',
+        oneColumnWindow: 'background',
         list: null,
         detail: 'surfaceContainerLowest',
         primary: null,

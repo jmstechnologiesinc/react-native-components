@@ -18,6 +18,7 @@ export const FOOTER_TONES = Object.freeze({ primary: 'primary', danger: 'danger'
  *     `danger` (an adverse action alone stays outlined: it is never the emphasised default)
  * @property {'primary'|'danger'} [tone] `danger` paints the button in the error colour
  * @property {boolean} [disabled]
+ * @property {boolean} [loading] this action is on its way: the wait's one indicator, in its button
  */
 
 /**
@@ -38,6 +39,7 @@ export const footerButtons = (actions, colors) => {
             title: action.label,
             icon: action.icon,
             isDisabled: action.disabled,
+            isLoading: action.loading,
             mode: contained ? 'contained' : 'outlined',
             textColor: danger && !contained ? colors.error : undefined,
             theme: danger && contained ? { colors: { primary: colors.error, onPrimary: colors.onError } } : undefined,
@@ -49,19 +51,32 @@ export const footerButtons = (actions, colors) => {
 /**
  * The action bar at the bottom of a pane: an optional caption above the actions, which sit on the trailing
  * side, at most one of them contained. The caption has its own line, as a `Banner`'s text does: beside the
- * buttons a long one ran over them on wide panes. Built on `ActionGroup.Buttons`; `busy` shows every button
- * loading and disabled. The host decides which actions exist; the footer never does. Renders nothing
+ * buttons a long one ran over them on wide panes. Built on `ActionGroup.Buttons`; `busy` disables every button
+ * while an action is on its way; the action's own `loading` draws the wait's one indicator in its button (MD3, owner
+ * 2026-12-05). The host decides which actions exist; the footer never does. Renders nothing
  * without a caption or actions.
  *
- * @param {{caption?: string, actions?: FooterAction[], busy?: boolean, testID?: string}} props
+ * Both opt-in, the defaults as before (the console's footers): `stretched` makes the actions share the footer's
+ * whole width (ActionGroup's `isStretched`); `divider={false}` drops the line above it (the cart's checkout, owner
+ * 2026-12-04: «the checkout button expand side to side. remove the border»).
+ *
+ * @param {{caption?: string, actions?: FooterAction[], busy?: boolean, stretched?: boolean, divider?: boolean,
+ *     testID?: string}} props
  */
-const PaneFooter = ({ caption, actions = [], busy = false, testID = 'pane-footer' }) => {
+const PaneFooter = ({
+    caption,
+    actions = [],
+    busy = false,
+    stretched = false,
+    divider = true,
+    testID = 'pane-footer',
+}) => {
     const { colors, spacing } = useAppTheme();
     if (!caption && !actions.length) return null;
 
     return (
         <View testID={testID}>
-            <Divider />
+            {divider ? <Divider /> : null}
             <View style={{ padding: spacing.x4, gap: spacing.x2 }}>
                 {caption ? (
                     <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
@@ -71,6 +86,7 @@ const PaneFooter = ({ caption, actions = [], busy = false, testID = 'pane-footer
                 <ActionGroup.Buttons
                     buttons={footerButtons(actions, colors)}
                     isLoading={busy}
+                    isStretched={stretched}
                     containerStyle={styles.actions}
                     onPress={(button) => button.run?.()}
                 />

@@ -103,6 +103,9 @@ describe('useAdaptiveNavigation', () => {
             sizeClass: SIZE_CLASS.COMPACT,
             presentation: NAVIGATION_PRESENTATION.MODAL_RAIL,
             railExpanded: true,
+            railWidth: 220 + INSETS.left,
+            // MD3's scrim role at 32 % (androidx ScrimTokens; owner, 2026-12-06).
+            scrimColor: 'rgba(0, 0, 0, 0.32)',
             railStyle: {
                 // CH-46 (F-35): the container owns the leading inset, inside its width.
                 width: 220 + INSETS.left,
@@ -123,7 +126,9 @@ describe('useAdaptiveNavigation', () => {
         expect(navigation()).toMatchObject({
             presentation: NAVIGATION_PRESENTATION.BAR,
             railExpanded: false,
+            railWidth: 0,
             railStyle: null,
+            scrimColor: null,
             // CH-61 (RNC half): the bar's color is the rail's, V2's `elevation.level2`.
             barStyle: { backgroundColor: appTheme.colors.elevation.level2 },
             contentInsets: { ...INSETS, bottom: 0 },
@@ -135,12 +140,15 @@ describe('useAdaptiveNavigation', () => {
         expect(navigation()).toMatchObject({
             presentation: NAVIGATION_PRESENTATION.RAIL,
             railExpanded: false,
-            // The navigation bar's color, as the modal rail's (owner, 2026-12-03).
+            railWidth: 96 + INSETS.left,
+            // The navigation bar's color, as the modal rail's (owner, 2026-12-03). The container takes the rail's
+            // width as it moves between its widths (owner, 2026-12-06).
             railStyle: {
-                width: 96 + INSETS.left,
+                width: 'auto',
                 paddingStart: INSETS.left,
                 backgroundColor: appTheme.colors.elevation.level2,
             },
+            scrimColor: null,
             barStyle: null,
             contentInsets: { ...INSETS, left: 0 },
         });
@@ -151,7 +159,7 @@ describe('useAdaptiveNavigation', () => {
         const navigation = renderAt(1300);
         expect(navigation().railExpanded).toBe(true);
         act(() => navigation().toggleRail());
-        expect(navigation()).toMatchObject({ railExpanded: false, railStyle: { width: 96 + INSETS.left } });
+        expect(navigation()).toMatchObject({ railExpanded: false, railWidth: 96 + INSETS.left });
 
         setWindow(1000);
         expect(navigation().railExpanded).toBe(false);
@@ -209,7 +217,8 @@ describe('useAdaptiveNavigation', () => {
     it('takes the right edge in a right-to-left layout', () => {
         jest.spyOn(I18nManager, 'getConstants').mockReturnValue({ isRTL: true });
         const navigation = renderAt(1000);
-        expect(navigation().railStyle).toMatchObject({ width: 96 + INSETS.right, paddingStart: INSETS.right });
+        expect(navigation().railWidth).toBe(96 + INSETS.right);
+        expect(navigation().railStyle).toMatchObject({ paddingStart: INSETS.right });
         expect(navigation().contentInsets).toEqual({ ...INSETS, right: 0 });
     });
 

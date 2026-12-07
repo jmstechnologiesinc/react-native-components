@@ -2,8 +2,8 @@ import React from 'react';
 
 import { SectionList } from 'react-native';
 
-import { List } from 'react-native-paper';
 import { LAYOUT_MODE } from '../consts';
+import ListSubheader from '../List/ListSubheader';
 import ScreenWrapper from '../ScreenWrapper';
 import TNEmptyStateView from '../truly-native/TNEmptyStateView';
 import { localized } from '../Localization/Localization';
@@ -70,7 +70,7 @@ const OrderSectionList = ({
         ListHeaderComponent={listHeaderComponent}
         renderSectionHeader={({ section: { title } }) =>
             title !== null ? (
-                <List.Subheader
+                <ListSubheader
                     style={[
                         {
                             backgroundColor: appTheme.colors.background,
@@ -79,7 +79,7 @@ const OrderSectionList = ({
                     ]}
                 >
                     {title}
-                </List.Subheader>
+                </ListSubheader>
             ) : null
         }
         renderItem={renderItem}

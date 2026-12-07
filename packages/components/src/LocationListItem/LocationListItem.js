@@ -1,6 +1,7 @@
 import React from 'react';
 
-import { List } from 'react-native-paper';
+import { ActivityIndicator, List } from 'react-native-paper';
+import ListItem from '../List/ListItem';
 import { interpunct } from '@jmstechnologiesinc/commons';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
@@ -27,6 +28,12 @@ export const LOCATION_LIST_ITEM_MAPPING = {
 export const interpunctLocationListItemDescription = ({ floorNumber, buildingName, note }) =>
     interpunct([floorNumber, buildingName, note]);
 
+/**
+ * An address row. `isLoading` is the row's action on its way: its wait is drawn in the pressed row's leading slot,
+ * named `loadingLabel`, not over the screen (m3.material.io, Loading indicator › Placement; Progress indicators ›
+ * Accessibility; owner, 2026-12-06), as the partner hub's pending row (Paper's small ActivityIndicator in a List.Item's
+ * left slot). `disabled` keeps the row from being pressed again while a row's action is on its way.
+ */
 export const LocationListItem = ({
     title,
     description,
@@ -34,19 +41,28 @@ export const LocationListItem = ({
     iconColor,
     titleNumberOfLines = 0,
     descriptionNumberOfLines = 1,
+    isLoading = false,
+    loadingLabel,
+    disabled,
     onPress,
-}) => (
-    <List.Item
-        title={title}
-        description={description}
-        left={
-            variant
-                ? (props) => <List.Icon {...props} icon={LOCATION_LIST_ITEM_MAPPING[variant]} color={iconColor} />
-                : null
-        }
-        right={onPress ? (props) => <List.Icon {...props} icon={MATERIAL_ICONS.chevron} /> : null}
-        titleNumberOfLines={titleNumberOfLines}
-        descriptionNumberOfLines={descriptionNumberOfLines}
-        onPress={onPress}
-    />
-);
+}) => {
+    let left = null;
+    if (isLoading) {
+        left = (props) => <ActivityIndicator style={props.style} accessibilityLabel={loadingLabel} />;
+    } else if (variant) {
+        left = (props) => <List.Icon {...props} icon={LOCATION_LIST_ITEM_MAPPING[variant]} color={iconColor} />;
+    }
+
+    return (
+        <ListItem
+            title={title}
+            description={description}
+            left={left}
+            right={onPress ? (props) => <List.Icon {...props} icon={MATERIAL_ICONS.chevron} /> : null}
+            titleNumberOfLines={titleNumberOfLines}
+            descriptionNumberOfLines={descriptionNumberOfLines}
+            disabled={disabled || isLoading}
+            onPress={onPress}
+        />
+    );
+};

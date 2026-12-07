@@ -10,18 +10,21 @@ import TNEmptyStateView from '../truly-native/TNEmptyStateView';
 // library's `TNEmptyStateView` and `TNActivityIndicator`. Each fills its pane.
 
 /**
- * Nothing to show, with the next thing to do: a title, a description and, with `onAction`, an outlined
- * button.
+ * Nothing to show, with the next thing to do: a title, a description and, with `onAction`, an outlined button. With
+ * `icon` (a Material icon name) the icon stands alone, the title kept as its accessible name (see TNEmptyStateView).
  *
- * @param {{title: string, description?: string, actionLabel?: string, actionIcon?: string,
+ * @param {{title: string, description?: string, icon?: string, actionLabel?: string, actionIcon?: string,
  *     onAction?: () => void, testID?: string}} props testID default `empty-state`
  */
-export const EmptyState = ({ title, description, actionLabel, actionIcon, onAction, testID = 'empty-state' }) => {
+export const EmptyState = ({ title, description, icon, actionLabel, actionIcon, onAction, testID = 'empty-state' }) => {
     const { spacing } = useAppTheme();
     return (
         <View style={[styles.fill, { padding: spacing.x6 }]} testID={testID}>
             <TNEmptyStateView
-                titleVariant="titleMedium"
+                icon={icon}
+                // A placeholder beside a list: the type of the list's own empty state there (Order.SectionList's
+                // «No Orders» beside a detail pane, titleLarge over bodyMedium), so both read alike (owner 2026-12-04).
+                titleVariant="titleLarge"
                 bodyVariant="bodyMedium"
                 buttonMode="outlined"
                 emptyStateConfig={{
@@ -37,20 +40,15 @@ export const EmptyState = ({ title, description, actionLabel, actionIcon, onActi
 };
 
 /**
- * A spinner inside the pane (no skeletons), a `progressbar` named `label`.
+ * A spinner inside the pane (no skeletons), a `progressbar` named `label`: TNActivityIndicator's, the wait's only one,
+ * drawn past MD3's instant wait.
  *
- * @param {{label?: string, testID?: string}} props `label` defaults to `global.loading`; testID default
- *     `loading-state`
+ * @param {{label?: string, testID?: string}} props `label` names the process and its content («Loading orders»),
+ *     default `global.loading`; testID default `loading-state`
  */
 export const LoadingState = ({ label, testID = 'loading-state' }) => (
-    <View
-        style={styles.fill}
-        role="progressbar"
-        aria-busy
-        aria-label={label ?? localized('global.loading')}
-        testID={testID}
-    >
-        <TNActivityIndicator />
+    <View style={styles.fill}>
+        <TNActivityIndicator label={label} testID={testID} />
     </View>
 );
 

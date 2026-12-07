@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LayoutContext, useAvailableWidth, useLayoutContext, useLayoutValue } from '../Layout/LayoutContext';
-import { usePaneSurfaceColor } from '../Layout/Pane';
+import { PaneSurfaceProvider, usePaneSurfaceColor } from '../Layout/Pane';
 import { usePaneContext } from '../Layout/PaneContext';
 import { useAppTheme } from '../Theme/appTheme';
 
@@ -14,7 +14,9 @@ import { useAppTheme } from '../Theme/appTheme';
  * sheet's container (a map sheet's content or footer), else the theme's `oneColumnWindow`.
  *
  * `style` adds to the frame's view either way; with the scroll view the caller's props (`...rest`) go to it and win
- * over its defaults (no vertical bounce, no indicator, taps kept with the keyboard up).
+ * over its defaults (no vertical bounce, no indicator, taps kept with the keyboard up). In a pane the layout scrolls
+ * itself (`usePaneContext().inLayoutScroll`: L2B's panes below each other, `supportingBelow`) it draws no scroll view
+ * of its own: one scroll for the window, none nested in it.
  */
 export default function ScreenWrapper({
     children,
@@ -46,7 +48,9 @@ export default function ScreenWrapper({
         {
             backgroundColor: inLayout ? undefined : standsOn,
             paddingTop: withTopInset ? insets.top : 0,
-            paddingBottom: withBottomInset ? isInsetsBottom : 0,
+            // In the layout's one scroll the panes follow each other: the scroll and its pinned footer clear the
+            // window's bottom, not each pane (no gap between the focus pane and the supporting one).
+            paddingBottom: withBottomInset && !pane.inLayoutScroll ? isInsetsBottom : 0,
             // Each side clears its own edge's inset (a phone on its side has a cutout on one side only). Beside a
             // navigation rail the host hands its screens the insets the rail left (`useAdaptiveNavigation`).
             paddingLeft: insets.left,
@@ -55,24 +59,27 @@ export default function ScreenWrapper({
         style,
     ];
 
+    // Its content stands on that same color, painted here or by the layout (`PaneSurfaceProvider`).
     return (
-        <LayoutContext.Provider value={layout}>
-            {withScrollView ? (
-                <View style={containerStyle}>
-                    <ScrollView
-                        alwaysBounceVertical={false}
-                        showsVerticalScrollIndicator={false}
-                        keyboardShouldPersistTaps="handled"
-                        {...rest}
-                        contentContainerStyle={contentContainerStyle}
-                    >
-                        {children}
-                    </ScrollView>
-                </View>
-            ) : (
-                <View style={containerStyle}>{children}</View>
-            )}
-        </LayoutContext.Provider>
+        <PaneSurfaceProvider color={standsOn}>
+            <LayoutContext.Provider value={layout}>
+                {withScrollView && !pane.inLayoutScroll ? (
+                    <View style={containerStyle}>
+                        <ScrollView
+                            alwaysBounceVertical={false}
+                            showsVerticalScrollIndicator={false}
+                            keyboardShouldPersistTaps="handled"
+                            {...rest}
+                            contentContainerStyle={contentContainerStyle}
+                        >
+                            {children}
+                        </ScrollView>
+                    </View>
+                ) : (
+                    <View style={containerStyle}>{children}</View>
+                )}
+            </LayoutContext.Provider>
+        </PaneSurfaceProvider>
     );
 }
 

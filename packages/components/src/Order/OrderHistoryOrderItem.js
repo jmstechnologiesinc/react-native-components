@@ -1,7 +1,8 @@
 import React from 'react';
 
 import * as JMSList from '../List/List';
-import { IMAGE_SIZE, imageKitLogo, imageKitStoreAvatar } from '../utils';
+import PhotoAvatar from '../PhotoAvatar/PhotoAvatar';
+import { IMAGE_SIZE, imageKitLogo, imageKitLogoLqip, imageKitStoreAvatar, imageKitStoreAvatarLqip } from '../utils';
 
 import { interpunct, findAccountingItem, ACCOUNTING_ITEMS } from '@jmstechnologiesinc/commons';
 import { formatOrderID } from '@jmstechnologiesinc/order';
@@ -30,12 +31,33 @@ const labelForLegacyStatus = (value) => {
     return statusLabel(value) ?? value;
 };
 
+/**
+ * An order row's leading element, the list item's `left`: the store's logo when the order carries one, whole;
+ * otherwise the store's photo, cut around its subject; with neither, `icon`. Drawn as MD3's list avatar (40 dp,
+ * IMAGE_SIZE.listAvatar). Every order row leads with it, beside the detail or alone (owner 2026-12-04).
+ *
+ * @param {{logo?: object, photo?: object, icon?: string}} leading
+ */
+export const orderLeadingOf = ({ logo, photo, icon = 'car-clock' }) => {
+    const avatarUri = logo
+        ? imageKitLogo(logo, IMAGE_SIZE.listAvatar)
+        : imageKitStoreAvatar(photo, IMAGE_SIZE.listAvatar);
+    const lqipUri = logo
+        ? imageKitLogoLqip(logo, IMAGE_SIZE.listAvatar)
+        : imageKitStoreAvatarLqip(photo, IMAGE_SIZE.listAvatar);
+    return avatarUri
+        ? (props) => (
+              <PhotoAvatar uri={avatarUri} lqipUri={lqipUri} size={IMAGE_SIZE.listAvatar} style={props.style} />
+          )
+        : (props) => <Avatar.Icon icon={icon} size={IMAGE_SIZE.listAvatar} style={props.style} />;
+};
+
 const OrderHistoryOrderItem = ({
     id,
     title,
     photo,
     logo,
-    icon = 'car-clock',
+    icon,
     statusLabel: label,
     status,
     platform,
@@ -49,14 +71,7 @@ const OrderHistoryOrderItem = ({
         interpunct([label ?? labelForLegacyStatus(status), formattedTripStatus]),
     ];
 
-    // The store's logo when the order carries one, whole; otherwise the store's photo, cut around its subject. Drawn
-    // as MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar).
-    const avatarUri = logo
-        ? imageKitLogo(logo, IMAGE_SIZE.listAvatar)
-        : imageKitStoreAvatar(photo, IMAGE_SIZE.listAvatar);
-    const renderLeft = avatarUri
-        ? (props) => <Avatar.Image source={{ uri: avatarUri }} size={IMAGE_SIZE.listAvatar} style={props.style} />
-        : (props) => <Avatar.Icon icon={icon} size={IMAGE_SIZE.listAvatar} style={props.style} />;
+    const renderLeft = orderLeadingOf({ logo, photo, icon });
 
     return (
         <JMSList.Item

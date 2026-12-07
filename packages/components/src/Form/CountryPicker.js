@@ -4,7 +4,8 @@ import { useHeaderHeight } from '@react-navigation/elements';
 
 import ActionSheet, { useScrollHandlers } from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { List } from 'react-native-paper';
+
+import ListItem from '../List/ListItem';
 
 const WINDOW_HEIGHT = Dimensions.get('window').height;
 
@@ -27,7 +28,7 @@ const CountryPicker = forwardRef(({ data, onSelect }, ref) => {
             }}
         >
             {data?.map((item) => (
-                <List.Item
+                <ListItem
                     key={item.key}
                     title={item.label}
                     description={item.dialCode}

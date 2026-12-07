@@ -23,7 +23,7 @@ export { default as PhotoGallery } from './PhotoGallery/PhotoGallery';
 export { default as Accounting } from './Accounting/Accounting';
 export { default as Fast2ImageKit } from './Fast2ImageKit/Fast2ImageKit';
 export { default as ChipList } from './ChipList/ChipList';
-export { default as Order, formatQuickOrderViewDescription } from './Order';
+export { default as Order, formatQuickOrderViewDescription, orderLeadingOf } from './Order';
 export { default as Earnings, EARNINGS_RANGES, EARNINGS_RANGES_MAPPING, rangeLabelKeyOf } from './Earnings';
 export {
     orderListStatus,
@@ -47,6 +47,8 @@ export { default as Swipeable } from './SwipeToDelete/SwipeToDelete';
 export { default as ButtonWrapper } from './ButtonWrapper/ButtonWrapper';
 // C-35 — the display-only gallery (resolved URIs, no picker).
 export { default as PhotoGalleryDisplay } from './ImagePicker/PhotoGalleryDisplay';
+export { default as PhotoAvatar } from './PhotoAvatar/PhotoAvatar';
+export { default as ListPhoto } from './List/ListPhoto';
 export {
     makeLinkingCall,
     itemSeparator,
@@ -63,7 +65,10 @@ export {
     imageKitGalleryImage,
     imageKitGalleryImageLqip,
     imageKitStoreAvatar,
+    imageKitStoreAvatarLqip,
     imageKitLogo,
+    imageKitLogoLqip,
+    imageKitAvatarLqip,
     AVATAR_SIZE,
     IMAGE_SIZE,
     GALLERY_ASPECT_RATIO,
@@ -76,6 +81,7 @@ export { default as SocialAuthentication } from './SocialAuthentication/SocialAu
 
 export { default as AutoCompleteInput } from './AutoCompleteInput';
 export { default as TNActivityIndicator } from './truly-native/TNActivityIndicator';
+export { INSTANT_WAIT_MS } from './truly-native/TNActivityIndicator/TNActivityIndicator';
 export { default as TNEmptyStateView } from './truly-native/TNEmptyStateView';
 
 export { LAYOUT_MODE } from './consts';
@@ -143,6 +149,7 @@ export {
     useFeedColumns,
     Breadcrumbs,
     Pane,
+    PaneSurfaceProvider,
     usePaneSurfaceColor,
     Panes,
     PaneHeader,
@@ -218,6 +225,7 @@ export {
 
 export { default as TipsFilter } from './TipsFilter/TipsFilter';
 export { default as CheckoutSummary } from './CheckoutSummary/CheckoutSummary';
+export { default as StoreHeader } from './StoreHeader/StoreHeader';
 
 export { default as MenuScheduleForm } from './MenuScheduleForm/MenuScheduleForm';
 export { DAYS_OF_WEEK, hasInvalidRanges, invalidRanges, isValidTime } from './MenuScheduleForm/utils';

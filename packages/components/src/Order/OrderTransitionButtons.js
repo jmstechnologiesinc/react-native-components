@@ -45,14 +45,26 @@ const fromAction = (action) => ({
 // C6 (M96): the legacy `buttons` shape (`[{ title, value }]`, a status or an
 // ITEM_TYPE as `value`) went with `whatIsTheOrderStatus`; only the narration's
 // actions reach this component.
-const OrderTransitionButtons = ({ actions, onPress }) => {
-    const rendered = actions?.map(fromAction);
+//
+// `pendingIntent` names the command on its way: its button carries the wait and
+// the others are disabled meanwhile, while the order stays on screen
+// (m3.material.io, Loading indicator › Placement; Progress indicators › Usage:
+// one indicator per wait; owner, 2026-12-05).
+const OrderTransitionButtons = ({ actions, onPress, pendingIntent = null }) => {
+    const rendered = actions?.map((action) => ({
+        ...fromAction(action),
+        isLoading: pendingIntent !== null && action.intent === pendingIntent,
+    }));
 
     return rendered?.length > 0 ? (
         <ScreenWrapper.Container>
             <ScreenWrapper.Section>
                 <ActionGroup.Group>
-                    <ActionGroup.Buttons buttons={rendered} onPress={(button) => onPress(button)} />
+                    <ActionGroup.Buttons
+                        buttons={rendered}
+                        isLoading={pendingIntent !== null}
+                        onPress={(button) => onPress(button)}
+                    />
                 </ActionGroup.Group>
             </ScreenWrapper.Section>
         </ScreenWrapper.Container>

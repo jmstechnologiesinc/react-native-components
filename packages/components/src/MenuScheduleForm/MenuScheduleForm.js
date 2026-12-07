@@ -4,7 +4,6 @@ import { FlatList, Pressable, View } from 'react-native';
 
 import {
     TextInput,
-    List,
     IconButton,
     Button,
     Dialog,
@@ -15,6 +14,7 @@ import {
 } from 'react-native-paper';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
+import ListSubheader from '../List/ListSubheader';
 import { localized } from '../Localization/Localization';
 import { appTheme, useAppTheme } from '../Theme/appTheme';
 
@@ -165,7 +165,7 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
 
                 return (
                     <View key={day} style={{ marginBottom: appTheme.spacing.x2 }}>
-                        <List.Subheader>{localized(day)}</List.Subheader>
+                        <ListSubheader>{localized(day)}</ListSubheader>
 
                         {ranges.length === 0 ? (
                             <HelperText style={{ marginTop: -appTheme.spacing.x2 }}>

@@ -33,6 +33,17 @@ const PhotoGalleryFrame = ({ photo, kind = 'product', style, children, accessibi
     const [frameRef, width] = useLayoutWidth();
     const { sizeClass } = useWindowSizeClass();
     const aspectRatio = galleryAspectRatio(kind, sizeClass);
+    // The frame's border lies inside its aspect-ratio box, so the photo fills what the border leaves (its height less
+    // the border, not the frame's whole height: owner 2026-12-04, the photo overflowed it by the border), with the
+    // border's inner corner (CSS Backgrounds 3 §5.3: the padding edge's radius is the border radius less its width).
+    // The photo carries that corner itself, its loading placeholder too: a blur layer is not clipped by the frame's
+    // rounded corner (Chrome draws it on a layer of its own), so m3.material.io rounds its blur layer as its container.
+    const {
+        borderRadius = 0,
+        borderWidth = 0,
+        borderTopWidth = borderWidth,
+        borderBottomWidth = borderWidth,
+    } = StyleSheet.flatten([styles.frame, style]);
     const isPicked = Boolean(photo?.uri);
     const source = isPicked ? { uri: photo.uri } : imageKitGallerySource(photo, width, kind, aspectRatio);
 
@@ -49,7 +60,8 @@ const PhotoGalleryFrame = ({ photo, kind = 'product', style, children, accessibi
                     lqipUri={source?.lqipUri}
                     imageKit={source?.imageKit}
                     resizeMode={isPicked && kind === 'product' && photo.kind !== 'food' ? 'contain' : 'cover'}
-                    style={{ height: width / aspectRatio }}
+                    style={{ height: width / aspectRatio - borderTopWidth - borderBottomWidth }}
+                    borderRadius={Math.max(0, borderRadius - borderWidth)}
                     accessibilityLabel={accessibilityLabel}
                     priority={priority}
                 />

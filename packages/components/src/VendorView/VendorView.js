@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { VENDOR_INDUSTRIES_MAPPING } from '@jmstechnologiesinc/vendor';
 import { Chip, Text, TouchableRipple } from 'react-native-paper';
 
 import { usePaneContext } from '../Layout/PaneContext';
@@ -17,9 +16,8 @@ import { useAppTheme } from '../Theme/appTheme';
  * over it). Beside the window's margin (a pane that is not the whole screen) the photo takes MD3's extra-large corner
  * (28, the kit's web hero); as the whole screen it spans it edge to edge, square (the kit's mobile hero). Under it the
  * name, at the product's size, headlineSmall (owner, 2026-12-02 and 2026-12-04: not the kit's Display Medium), and the
- * address, the kit's bodySmall. Over the photo the store's chips, those delivery apps show on a store (owner,
- * 2026-12-04): its industries (`industries`, ids), then two assist chips, actions: its call (`onPressCall`) and the way
- * there (`onPressDirections`). The distance and the fulfillment method stay off: they repeated the fulfillment buttons.
+ * address, the kit's bodySmall. Over the photo the store's chips (owner, 2026-12-04: «just leave the time and phone
+ * chips»): its hours now (`formattedHours`) and an assist chip, an action, its call (`onPressCall`).
  *
  * `onLayoutTitleOffsetY` receives the name's distance from the view's top, so the host puts the name in its app bar
  * once the content scrolls past it (owner, 2026-12-04: the bar shows only its way back until then).
@@ -31,9 +29,8 @@ const VendorView = ({
     formattedAddress,
     formattedErrors = [],
     onPressVendorOverview,
-    industries = [],
+    formattedHours,
     onPressCall,
-    onPressDirections,
 }) => {
     const theme = useAppTheme();
     const { colors, spacing } = theme;
@@ -42,36 +39,17 @@ const VendorView = ({
     // Over the photo at its bottom start (the kit's header insets: 24 on the web's rounded hero, 16 on the mobile's
     // full-bleed one; owner 2026-12-04: «el chip encima de la foto»); their own container keeps them legible on any
     // photo. Not highlighted (owner, 2026-12-04: the tonal elevated ones were too bright): MD3's flat chip, Paper's
-    // outlined mode on its surface color, no shadow. An industry is named and led by its icon as on the vendor list's
-    // chips (IndustryList), and is no action: read as text (as StatusChip).
+    // outlined mode on its surface color, no shadow.
     const chips = [
-        ...industries
-            .filter((industry) => VENDOR_INDUSTRIES_MAPPING[industry])
-            .map((industry) => (
-                <Chip
-                    key={industry}
-                    mode="outlined"
-                    icon={VENDOR_INDUSTRIES_MAPPING[industry].icon}
-                    accessibilityRole="text"
-                    testID="vendor-view-industry"
-                >
-                    {localized(VENDOR_INDUSTRIES_MAPPING[industry].title)}
-                </Chip>
-            )),
+        // Its hours now («Abierto hasta las 10:00 PM»), told by the host; no action: read as text (as StatusChip).
+        formattedHours ? (
+            <Chip key="hours" mode="outlined" icon="clock-outline" accessibilityRole="text" testID="vendor-view-hours">
+                {formattedHours}
+            </Chip>
+        ) : null,
         onPressCall ? (
             <Chip key="call" mode="outlined" icon="phone" onPress={onPressCall} testID="vendor-view-call">
                 {localized('global.call')}
-            </Chip>
-        ) : null,
-        onPressDirections ? (
-            <Chip
-                key="directions"
-                mode="outlined"
-                icon="directions"
-                onPress={onPressDirections}
-                testID="vendor-view-directions"
-            >
-                {localized('global.directions')}
             </Chip>
         ) : null,
     ].filter(Boolean);

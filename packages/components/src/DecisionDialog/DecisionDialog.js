@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { Button, Dialog, HelperText, Portal, RadioButton, Text, TextInput } from 'react-native-paper';
 
 import { isWeb } from '../accessibility';
+import { PaneSurfaceProvider } from '../Layout/Pane';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
 import { useModalFocus } from '../useModalFocus';
@@ -173,29 +174,32 @@ const DecisionDialog = ({
         </Dialog.Actions>,
     ];
 
+    // Its content stands on the dialog, not on the screen that opened it: Paper's MD3 dialog container is level 3.
     return (
         <Portal>
-            <Dialog
-                visible={visible}
-                dismissable={!busy}
-                onDismiss={dismiss}
-                style={[isWide ? styles.wideDialog : null, web ? { maxHeight } : null]}
-            >
-                {web ? (
-                    <View
-                        ref={frameRef}
-                        role="dialog"
-                        aria-modal
-                        aria-labelledby={titleId}
-                        style={styles.webFrame}
-                        testID={testID ? `${testID}-frame` : undefined}
-                    >
-                        {content}
-                    </View>
-                ) : (
-                    content
-                )}
-            </Dialog>
+            <PaneSurfaceProvider color={theme.colors.elevation.level3}>
+                <Dialog
+                    visible={visible}
+                    dismissable={!busy}
+                    onDismiss={dismiss}
+                    style={[isWide ? styles.wideDialog : null, web ? { maxHeight } : null]}
+                >
+                    {web ? (
+                        <View
+                            ref={frameRef}
+                            role="dialog"
+                            aria-modal
+                            aria-labelledby={titleId}
+                            style={styles.webFrame}
+                            testID={testID ? `${testID}-frame` : undefined}
+                        >
+                            {content}
+                        </View>
+                    ) : (
+                        content
+                    )}
+                </Dialog>
+            </PaneSurfaceProvider>
         </Portal>
     );
 };

@@ -1,6 +1,6 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
-import { Button, HelperText, Provider } from 'react-native-paper';
+import { Button, HelperText, Icon, Provider, Text } from 'react-native-paper';
 
 import { appTheme } from '../../../Theme/appTheme';
 import TNEmptyStateView from '../TNEmptyStateView';
@@ -9,12 +9,13 @@ import TNEmptyStateView from '../TNEmptyStateView';
 jest.useFakeTimers();
 
 const mounted = [];
-const view = (config) => {
+const view = (config, props) => {
     let tree;
     act(() => {
         tree = renderer.create(
             <Provider theme={appTheme}>
                 <TNEmptyStateView
+                    {...props}
                     emptyStateConfig={{ title: 'Background check', description: 'Nothing is due.', ...config }}
                 />
             </Provider>
@@ -32,6 +33,36 @@ afterEach(() => {
 });
 
 describe('TNEmptyStateView', () => {
+    // With an icon, at MD3's largest icon optical size (48 dp), in onSurfaceVariant, above the title and description
+    // (owner, 2026-12-05), hidden from assistive technology: the title names the page.
+    it("draws its icon, at MD3's largest icon size, above its title and description", () => {
+        const tree = view({}, { icon: 'cog-outline' });
+        const holder = tree.root.find((node) => node.props.testID === 'empty-state-icon');
+        expect(holder.props).toMatchObject({
+            'aria-hidden': true,
+            importantForAccessibility: 'no-hide-descendants',
+            style: { marginBottom: appTheme.spacing.x4 },
+        });
+        expect(tree.root.findByType(Icon).props).toMatchObject({
+            source: 'cog-outline',
+            size: 48,
+            color: appTheme.colors.onSurfaceVariant,
+        });
+        expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual([
+            'Background check',
+            'Nothing is due.',
+        ]);
+    });
+
+    it('draws its title and description without an icon', () => {
+        const tree = view({});
+        expect(tree.root.findAllByType(Icon)).toHaveLength(0);
+        expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual([
+            'Background check',
+            'Nothing is due.',
+        ]);
+    });
+
     it('disables its action while one is on its way', () => {
         const tree = view({ buttonName: 'Start', onPress: jest.fn(), buttonDisabled: true });
         expect(tree.root.findByType(Button).props.disabled).toBe(true);

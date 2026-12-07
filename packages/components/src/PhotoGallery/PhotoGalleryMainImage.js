@@ -3,7 +3,8 @@ import React from 'react';
 import ImageKitPlaceholderImage from '../ImageKitPlaceholderImage/ImageKitPlaceholderImage';
 import { IMAGE_SIZE } from '../utils';
 
-// `style`: a framed gallery's own size for the photo (PhotoGalleryFrame), over the band's height. `resizeMode` how a
+// `style`: a framed gallery's own size for the photo (PhotoGalleryFrame), over the band's height; `borderRadius` the
+// frame's inner corner, which the photo and its loading placeholder carry themselves. `resizeMode` how a
 // photo not cut by ImageKit (one just picked) fills it. `accessibilityLabel` names the photo, once for its placeholder
 // and the photo over it; without it, it is decorative. `lqipUri` is its loading placeholder, blurred behind the photo
 // until it loads (ImageKitPlaceholderImage); `imageKit` the web's ImageKit React Image source (utils imageKitSource),
@@ -16,6 +17,7 @@ const PhotoGalleryMainImage = ({
     imageKit,
     resizeMode = 'cover',
     style,
+    borderRadius,
     accessibilityLabel,
     priority = false,
 }) => (
@@ -32,7 +34,7 @@ const PhotoGalleryMainImage = ({
             loading={priority ? 'eager' : undefined}
             fetchPriority={priority ? 'high' : undefined}
             style={[styles.mainImage, style]}
-            imageStyle={{ resizeMode }}
+            imageStyle={{ resizeMode, borderRadius }}
         />
     </View>
 );

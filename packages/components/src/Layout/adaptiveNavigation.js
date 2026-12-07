@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { I18nManager } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import color from 'color';
 
 import { isWeb } from '../accessibility';
 import { useAppTheme } from '../Theme/appTheme';
@@ -23,6 +24,9 @@ export const NAVIGATION_PRESENTATION = Object.freeze({
     MODAL_RAIL: 'modalRail',
     RAIL: 'rail',
 });
+
+// androidx compose material3 ScrimTokens.ContainerOpacity.
+const SCRIM_OPACITY = 0.32;
 
 const COMPACT_PRESENTATIONS = new Set([NAVIGATION_PRESENTATION.BAR, NAVIGATION_PRESENTATION.MODAL_RAIL]);
 
@@ -79,9 +83,13 @@ export const leadingInset = (insets) => insets[leadingEdge()];
  * - `railExpanded`: the modal rail is always expanded; the rail on screen starts expanded on large and wider windows,
  *   where the panes still have their room, collapsed below, and `toggleRail` (its menu button) flips it. The person's
  *   choice holds for the window class it was made in; another class starts from its own default;
- * - `railStyle`: the rail's container (none for the bar): the Expressive rail's width plus the leading edge's inset,
- *   which the container pads (the hook is the inset's one owner: the rail inside pads only its top and bottom), the
- *   navigation color, and, modal, MD3's large corner on its open side (md.comp.nav-rail.expanded.modal.container.shape);
+ * - `railWidth`: the width the rail settles at (0 for the bar): the Expressive rail's, collapsed or expanded, plus the
+ *   leading edge's inset;
+ * - `railStyle`: the rail's container (none for the bar): the leading edge's inset, which the container pads (the hook
+ *   is the inset's one owner: the rail inside pads only its top and bottom), its width (on screen the rail's as the
+ *   rail moves, `auto`; modal `railWidth`), the navigation color, and, modal, MD3's large corner on its open side
+ *   (md.comp.nav-rail.expanded.modal.container.shape);
+ * - `scrimColor`: the modal rail's scrim (none otherwise), MD3's `scrim` at 32 %;
  * - `barStyle`: the navigation bar's (none for a rail): the navigation color, for Paper's `BottomNavigation.Bar`
  *   `style`, so the bar and the rail always show the same color;
  * - `contentInsets`: the safe-area insets left for the content beside the navigation, which a host hands its screens
@@ -94,7 +102,7 @@ export const leadingInset = (insets) => insets[leadingEdge()];
  *
  * @param {{compactPresentation?: string}} [options] what a compact window shows (`navigationPresentation`)
  * @returns {{sizeClass: string, presentation: string, railExpanded: boolean, toggleRail: () => void,
- *     railStyle: ?object, barStyle: ?object, contentInsets: {top: number, right: number, bottom: number, left: number}}}
+ *     railWidth: number, railStyle: ?object, scrimColor: ?string, barStyle: ?object, contentInsets: {top: number, right: number, bottom: number, left: number}}}
  */
 export const useAdaptiveNavigation = ({ compactPresentation = NAVIGATION_PRESENTATION.MODAL_RAIL } = {}) => {
     const theme = useAppTheme();
@@ -125,23 +133,41 @@ export const useAdaptiveNavigation = ({ compactPresentation = NAVIGATION_PRESENT
     const navigationColor = surfaceColor(theme, surfaceConfigOf(theme).navigation);
 
     const { top, right, bottom, left } = insets;
+    // The container clears the system bars at the window's leading edge (WideNavigationRailDefaults.windowInsets' start
+    // side): its width is the rail's plus that padding.
+    const paddingStart = leadingInset({ top, right, bottom, left });
+    let railWidth = 0;
+    if (presentation !== NAVIGATION_PRESENTATION.BAR) {
+        const { expressiveRail } = paneMetrics(theme);
+        railWidth = (railExpanded ? expressiveRail.expandedWidth : expressiveRail.collapsedWidth) + paddingStart;
+    }
     const railStyle = useMemo(() => {
         if (presentation === NAVIGATION_PRESENTATION.BAR) return null;
-        const { expressiveRail, paneRadius } = paneMetrics(theme);
-        // The container clears the system bars at the window's leading edge (WideNavigationRailDefaults.windowInsets'
-        // start side); a width includes its padding, so the rail inside keeps its own width.
-        const paddingStart = leadingInset({ top, right, bottom, left });
-        const width = (railExpanded ? expressiveRail.expandedWidth : expressiveRail.collapsedWidth) + paddingStart;
-        return presentation === NAVIGATION_PRESENTATION.MODAL_RAIL
-            ? Object.freeze({
-                  width,
-                  paddingStart,
-                  backgroundColor: navigationColor,
-                  borderTopEndRadius: paneRadius,
-                  borderBottomEndRadius: paneRadius,
-              })
-            : Object.freeze({ width, paddingStart, backgroundColor: navigationColor });
-    }, [presentation, railExpanded, theme, navigationColor, top, right, bottom, left]);
+        // The rail on screen moves between its widths (ExpressiveRail, WideNavigationRail's spring): its container takes
+        // the rail's width as it moves (`auto`, which also overrides a fixed width a host's container would give). The
+        // modal rail is always expanded: its container keeps its width.
+        if (presentation === NAVIGATION_PRESENTATION.RAIL) {
+            return Object.freeze({ width: 'auto', paddingStart, backgroundColor: navigationColor });
+        }
+        const { paneRadius } = paneMetrics(theme);
+        return Object.freeze({
+            width: railWidth,
+            paddingStart,
+            backgroundColor: navigationColor,
+            borderTopEndRadius: paneRadius,
+            borderBottomEndRadius: paneRadius,
+        });
+    }, [presentation, railWidth, paddingStart, theme, navigationColor]);
+
+    // The modal rail's scrim: MD3's `scrim` role at its 32 % (androidx ScrimTokens: ContainerColor Scrim,
+    // ContainerOpacity 0.32; ModalWideNavigationRail's scrim).
+    const scrimColor = useMemo(
+        () =>
+            presentation === NAVIGATION_PRESENTATION.MODAL_RAIL
+                ? color(theme.colors.scrim).alpha(SCRIM_OPACITY).rgb().string()
+                : null,
+        [presentation, theme.colors.scrim]
+    );
 
     const barStyle = useMemo(
         () =>
@@ -156,21 +182,32 @@ export const useAdaptiveNavigation = ({ compactPresentation = NAVIGATION_PRESENT
         return Object.freeze(window);
     }, [presentation, top, right, bottom, left]);
 
-    return { sizeClass, presentation, railExpanded, toggleRail, railStyle, barStyle, contentInsets };
+    return {
+        sizeClass,
+        presentation,
+        railExpanded,
+        toggleRail,
+        railWidth,
+        railStyle,
+        scrimColor,
+        barStyle,
+        contentInsets,
+    };
 };
 
 /**
  * A host's content under its adaptive navigation (`adaptive`, `useAdaptiveNavigation`'s answer): it gives the screens
  * the width the navigation leaves them (`LayoutContext`), so their panes, bodies and feeds lay out at their final width
  * from the first frame, as Compose's adaptive scaffolds take the window's adaptive info rather than measure. The rail
- * on screen takes its own width (`railStyle`, its leading inset included); the bar and the modal rail take none.
+ * on screen takes its own width (`railWidth`, its leading inset included), the one it settles at; the bar and the modal
+ * rail take none.
  *
  * @param {{adaptive: ReturnType<typeof useAdaptiveNavigation>, children: React.ReactNode}} props
  */
 export const AdaptiveNavigationContent = ({ adaptive, children }) => {
     const parent = useLayoutContext();
     const outer = useAvailableWidth();
-    const rail = adaptive.presentation === NAVIGATION_PRESENTATION.RAIL ? adaptive.railStyle.width : 0;
+    const rail = adaptive.presentation === NAVIGATION_PRESENTATION.RAIL ? adaptive.railWidth : 0;
     const value = useLayoutValue(parent, { width: Math.max(0, outer - rail) });
     return <LayoutContext.Provider value={value}>{children}</LayoutContext.Provider>;
 };

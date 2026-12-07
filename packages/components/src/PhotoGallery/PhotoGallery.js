@@ -8,7 +8,7 @@ import ScreenWrapperContainer from '../ScreenWrapper/ScreenWrapperContainer';
 import PhotoGalleryFrame from './PhotoGalleryFrame';
 import PhotoGalleryItem from './PhotoGalleryItem';
 import { localized } from '../Localization/Localization';
-import { IMAGE_SIZE, imageKitListImage } from '../utils';
+import { IMAGE_SIZE, imageKitListImage, imageKitListImagelqip } from '../utils';
 
 // A photo's identity: its path (a stored photo, a path or `{ path, … }`), or the file just picked (`{ uri }`).
 const photoKeyOf = (photo) => (typeof photo === 'string' ? photo : photo.uri ?? photo.path);
@@ -67,6 +67,7 @@ const PhotoGallery = ({
             <PhotoGalleryItem
                 isActive={selected === index}
                 uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.galleryThumbnail, kind)}
+                lqipUri={item?.uri ? undefined : imageKitListImagelqip(item, IMAGE_SIZE.galleryThumbnail, kind)}
             />
         </TouchableRipple>
     );

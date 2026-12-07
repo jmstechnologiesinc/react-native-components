@@ -1,9 +1,8 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
-import { Card, Text } from 'react-native-paper';
+import { Card } from 'react-native-paper';
 
-import { VENDOR_INDUSTRIES_MAPPING } from '@jmstechnologiesinc/vendor';
 import { interpunct, getMainPhoto } from '@jmstechnologiesinc/commons';
 import { imageKitGallerySource } from '../utils';
 import { localized } from '../Localization/Localization';
@@ -18,7 +17,7 @@ import { CARD_MEDIA_ASPECT_RATIO } from '../Landing/landingLayout';
  *
  * The same card as staging's landing image cards (owner, 2026-12-02; Landing/ImageCards in RNC 0.9.6): Paper's card
  * without a shadow (`contained`) on the elevation-1 surface, the photo in a 2:1 frame, the name in MD3's headline small
- * (every line shown) and the rest in body large, Paper's own parts at their default spaces.
+ * (every line shown) and its subhead under it, Paper's own parts at their default spaces.
  */
 const VendorListItem = ({ item, photoWidth, style, onPress }) => {
     const theme = useAppTheme();
@@ -38,19 +37,15 @@ const VendorListItem = ({ item, photoWidth, style, onPress }) => {
                 }
                 style={styles.cover}
             />
-            <Card.Title title={item.title} titleVariant="headlineSmall" titleNumberOfLines={0} />
-            <Card.Content>
-                <Text variant="bodyLarge">
-                    {interpunct([localized(item.formattedFulfillmentMethod), item.formattedHitDistance])}
-                </Text>
-                {item.industries?.length > 0 ? (
-                    <Text variant="bodyLarge">
-                        {interpunct(
-                            item.industries.map((industry) => localized(VENDOR_INDUSTRIES_MAPPING[industry].title))
-                        )}
-                    </Text>
-                ) : null}
-            </Card.Content>
+            {/* MD3 card anatomy (m3 cards guidelines): the name is the headline, how it serves and how far is the
+                subhead («a tagged location»), right under it in Paper's own header (Card.Title `subtitle`, its default
+                spaces and variant). No supporting text: the industries are the list's chips above (owner, 2026-12-04). */}
+            <Card.Title
+                title={item.title}
+                titleVariant="headlineSmall"
+                titleNumberOfLines={0}
+                subtitle={interpunct([localized(item.formattedFulfillmentMethod), item.formattedHitDistance])}
+            />
         </Card>
     );
 };

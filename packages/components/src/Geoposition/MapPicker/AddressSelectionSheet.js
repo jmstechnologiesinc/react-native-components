@@ -23,7 +23,7 @@ const AddressSelectionSheet = ({ currentMapAdress, onSaveLocation, isLoading, bu
             paddingTop: insets.top,
             paddingBottom: isInsetsBottom,
             paddingLeft: insets.left,
-            paddingRight: insets.left,
+            paddingRight: insets.right,
             marginTop: insets.top,
         },
     ];

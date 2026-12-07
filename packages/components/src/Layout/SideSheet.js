@@ -6,7 +6,7 @@ import { Portal, Surface } from 'react-native-paper';
 import { useAppTheme } from '../Theme/appTheme';
 
 import { paneMetrics } from './metrics';
-import { PaneSurfaceContext } from './Pane';
+import { PaneSurfaceProvider } from './Pane';
 import SheetHeader from './SheetHeader';
 import { useSheetDismiss } from './useSheetDismiss';
 import { useWindowSnapshot } from './useWindowSize';
@@ -30,7 +30,7 @@ export const sideSheetWidthOf = (metrics, windowWidth) => Math.min(metrics.sideS
  * and the shadow separate, no elevation tint (MDC lib/java/com/google/android/material/sidesheet/res/values/tokens.xml,
  * Version 34.0.0: `m3_comp_sheet_side_docked_modal_container_color` = `?attr/colorSurfaceContainerLow`,
  * `m3_comp_sheet_side_docked_modal_container_elevation` = `m3_sys_elevation_level1`; styles.xml
- * `Widget.Material3.SideSheet.Modal`). What stands in it stands on that color (`PaneSurfaceContext`; final review
+ * `Widget.Material3.SideSheet.Modal`). What stands in it stands on that color (`PaneSurfaceProvider`; final review
  * revision §2.3 rule 5).
  *
  * Without `title` the sheet draws no header of its own (the pane inside brings its `PaneHeader`, which
@@ -92,12 +92,12 @@ const SideSheet = ({ visible, onDismiss, title, accessibilityLabel, closeLabel, 
                         },
                     ]}
                 >
-                    <PaneSurfaceContext.Provider value={theme.colors.surfaceContainerLow}>
+                    <PaneSurfaceProvider color={theme.colors.surfaceContainerLow}>
                         {title ? <SheetHeader title={title} onClose={onDismiss} closeLabel={closeLabel} /> : null}
                         <View style={styles.content} testID={`${testID}-body`}>
                             {children}
                         </View>
-                    </PaneSurfaceContext.Provider>
+                    </PaneSurfaceProvider>
                 </Surface>
             </View>
         </Portal>

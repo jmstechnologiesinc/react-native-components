@@ -5,13 +5,14 @@ import { FlatList, Animated, View } from 'react-native';
 const { dinero, toDecimal } = require('dinero.js');
 import I18n from 'i18n-js';
 
-import { List, MD3Colors, Divider } from 'react-native-paper';
+import { List, MD3Colors } from 'react-native-paper';
 import {
     dynamicFormInitializeGroup,
     dynamicFormToggleCheckRadioValue,
     dynamicFormValidateGroup,
 } from '@jmstechnologiesinc/commons';
 import DynamicFormSwitch from './DynamicFormSwitch';
+import ListDivider from '../ListRow/ListDivider';
 import { localized } from '../Localization/Localization';
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
@@ -19,7 +20,8 @@ const animatedValue = new Animated.Value(0);
 
 const areAllFormValid = (sections, initialState = {}) => {
     let valid = true;
-    for (section of sections) {
+    // Declared: the web bundle runs this module in strict mode, where an undeclared loop variable throws.
+    for (const section of sections) {
         let isValid = initialState[section.id]?.isValid;
 
         if (isValid === undefined) {
@@ -174,7 +176,9 @@ const DynamicForm = ({
                 data={sections}
                 keyExtractor={keyExtractor}
                 renderItem={renderItem}
-                ItemSeparatorComponent={Divider}
+                // Between two of its rows, the system's list divider (MD3 list insets), as the app's accordions
+                // (DraggableAccordion); a full-width Divider stays between sections.
+                ItemSeparatorComponent={ListDivider}
                 ListHeaderComponent={listHeaderComponent}
                 ListFooterComponent={listFooterComponent}
                 showsVerticalScrollIndicator={false}

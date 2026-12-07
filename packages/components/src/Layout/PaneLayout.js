@@ -9,7 +9,7 @@ import React, {
     useRef,
     useState,
 } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { isWeb } from '../accessibility';
@@ -17,7 +17,7 @@ import { useAppTheme } from '../Theme/appTheme';
 
 import { LayoutContext, sideInsetOf, useAvailableWidth, useLayoutContext, useLayoutValue } from './LayoutContext';
 import { LAYOUT, PANE, SUPPORTING_MODE, SUPPORTING_PLACEMENT, paneMetrics, sizeClassOf } from './metrics';
-import { PaneSurfaceContext } from './Pane';
+import { PaneSurfaceContext, PaneSurfaceProvider } from './Pane';
 import { PaneContext } from './PaneContext';
 import { surfaceColor, surfaceConfigOf } from './surfaces';
 import { fittingArrangement, fixedPanesOf, rowWidths } from './paneArrangement';
@@ -109,8 +109,8 @@ const focusElement = (element) => {
  * Slots are usually `<Pane>`s; the layout sizes them (list and supporting 360dp in the theme's tokens,
  * the rest flex; an L2A with `fixedPane` PANE.DETAIL fixes the detail and lets the list flex, `fixedPanesOf`),
  * spaces them by 24dp, pads the window by its margin (MD3's 16 on a compact window, 24 from medium up; in a nested
- * layout the outer pane's inset, below) and tells each its width (`rowWidths`), its role and whether it is the
- * only pane showing (`usePaneContext`). Its colors are a SurfaceConfig (`surfaces.js`: its `surfaces` prop, a
+ * layout the outer pane's inset, below; none on top under a shown `header`) and tells each its width (`rowWidths`),
+ * its role and whether it is the only pane showing (`usePaneContext`). Its colors are a SurfaceConfig (`surfaces.js`: its `surfaces` prop, a
  * module-level constant, else `theme.surfaces`, the product theme's, else the generic V1; final review revision §2.2,
  * mandate §11), painted by role, never by
  * position (§2.3): under one column (one pane, or panes stacked) the window is `oneColumnWindow` and the panes have no
@@ -121,7 +121,8 @@ const focusElement = (element) => {
  * pane's color (`Pane`'s PaneSurfaceContext), unless it is given its own `surfaces` prop (§2.3 rule 3). The config's `navigation` is not the layout's: only the navigation host reads it
  * (`useAdaptiveNavigation`, through `theme.surfaces`), as a screen's layout cannot reach the host above it (§2.2). The window's sides clear their own safe-area insets before the margin (a
  * phone on its side), and the panes, inside them, get no side inset of their own; a full-bleed pane keeps the screen's.
- * `flush` drops the window padding while one pane shows, for a host whose single pane is then a full-bleed screen (a
+ * `flush` drops the window padding while one pane shows (or `supportingBelow`'s one scroll), for a host whose single
+ * pane is then a full-bleed screen (a
  * phone app keeping its edge-to-edge look, a destination beside a collapsed navigation rail); each pane learns it from
  * `usePaneContext().fullBleed` and then draws no surface (`Pane surface={false}`). Without it a single pane keeps the
  * window's margins.
@@ -156,12 +157,28 @@ const focusElement = (element) => {
  * it also says what in its input it would otherwise ignore (CH-44, F-31: a slot its `layout` never draws, an unknown
  * `activePane`, `supportingPlacement` or `fixedPane`).
  *
+ * `supportingBelow` (L2B) puts the supporting pane below the primary one on compact windows as on medium ones, in
+ * place of the bottom sheet (m3 supporting pane: «The supporting pane should appear below the focus pane» on both; a
+ * bottom sheet «can be useful», an option, kept as the default for a primary pane that fills the window, a map). Below
+ * it, the two panes keep their content's height in one scroll, the supporting pane's content after the primary one's,
+ * as one column reads (the panes learn it from `usePaneContext().inLayoutScroll`: their content does not scroll on its
+ * own). `supportingFooter` is the supporting pane's action bar (a `PaneFooter`): beside the primary pane, or in a
+ * sheet, the supporting slot's `Pane` draws it at its bottom (PaneContext `footer`); below the primary pane the layout
+ * pins it at the bottom of the window, under the scroll, so the action stays on screen («buttons should be close to the
+ * content they're affecting», m3 spacing). Pinned, it spans the window between the side safe-area insets and clears
+ * the bottom one.
+ *
  * @param {{layout: string, list?: React.ReactNode, detail?: React.ReactNode, primary?: React.ReactNode,
- *     supporting?: React.ReactNode, header?: React.ReactNode, activePane?: string, onBack?: () => void,
+ *     supporting?: React.ReactNode, header?: React.ReactNode, headerOverContent?: boolean, activePane?: string,
+ *     onBack?: () => void,
  *     supportingOpen?: boolean, onToggleSupporting?: (open: boolean) => void, supportingLabel?: string,
- *     supportingPlacement?: string, fixedPane?: string, flush?: boolean, keepMounted?: boolean, preMount?: boolean,
+ *     supportingPlacement?: string, supportingBelow?: boolean, supportingFooter?: React.ReactNode,
+ *     fixedPane?: string, flush?: boolean, keepMounted?: boolean, preMount?: boolean,
  *     testID?: string, surfaces?: object}}
- *     props `supportingLabel` names the sheet; `surfaces` a SurfaceConfig (`SURFACES`, `surfaces.js`); testIDs `<testID>`, `<testID>-<pane>`, `<testID>-supporting-sheet`,
+ *     props `headerOverContent` lays the shown `header` over the top of the panes instead of above them, so media
+ *     at the top of a full-bleed pane reaches the screen's top edge under a bar that has no container until its
+ *     content scrolls under it (PaneHeader `transparent`; m3 top app bar «On scroll, apply a fill color»; the
+ *     store's photo, owner 2026-12-04); `supportingLabel` names the sheet; `surfaces` a SurfaceConfig (`SURFACES`, `surfaces.js`); testIDs `<testID>`, `<testID>-<pane>`, `<testID>-supporting-sheet`,
  *     `<testID>-header` (default `pane-layout`)
  */
 const PaneLayout = ({
@@ -171,12 +188,15 @@ const PaneLayout = ({
     primary,
     supporting,
     header,
+    headerOverContent = false,
     activePane,
     onBack,
     supportingOpen,
     onToggleSupporting,
     supportingLabel,
     supportingPlacement = SUPPORTING_PLACEMENT.TRAILING,
+    supportingBelow = false,
+    supportingFooter,
     fixedPane = PANE.LIST,
     flush = false,
     keepMounted = false,
@@ -219,7 +239,7 @@ const PaneLayout = ({
     // The side sheet is never wider than the window (`sideSheetWidthOf`, as SideSheet sizes itself).
     const sideSheetWidth = useWindowSnapshot((window) => sideSheetWidthOf(metrics, window.width));
     // Read by pure functions only: no identity to keep (CH-15, F-55).
-    const options = { supportingPlacement, fixedPane };
+    const options = { supportingPlacement, supportingBelow, fixedPane };
     const fixedPanes = fixedPanesOf(layout, options);
     const arrangement = fittingArrangement(layout, sizeClass, activePane, room, metrics, options);
     const [ownOpen, setOwnOpen] = useState(false);
@@ -263,14 +283,20 @@ const PaneLayout = ({
         () => new Set(preMount && keepMounted ? [...panes, PANE.LIST, PANE.DETAIL].filter(filled) : panes)
     );
     if (panes.some((role) => !drawn.has(role))) setDrawn(new Set([...drawn, ...panes]));
-    // A flush layout's pane is the whole screen while it is the only one the window draws (a list-detail collapsed to
-    // one, or a single-pane layout); the host decides when it is flush (beside what navigation, on what window).
-    const fullBleed = flush && panes.length === 1;
     const hasSupporting = supporting !== undefined && supporting !== null;
     // L3's supporting pane collapses into a modal side sheet, opened from the detail pane's header; L2B's into a
     // standard bottom sheet, always on screen, which its own handle drags and expands.
     const sideSheet = hasSupporting && arrangement.supporting === SUPPORTING_MODE.SIDE_SHEET;
     const bottomSheet = hasSupporting && arrangement.supporting === SUPPORTING_MODE.BOTTOM_SHEET;
+    // `supportingBelow`'s one scroll, while the supporting pane is below the primary one; its footer pinned under it.
+    const scrollBelow = supportingBelow && hasSupporting && arrangement.supporting === SUPPORTING_MODE.BELOW;
+    // A flush layout's pane is the whole screen while it is the only one the window draws (a list-detail collapsed to
+    // one, or a single-pane layout), and so are the panes of `supportingBelow`'s one scroll, which the window draws as
+    // one screen (owner, 2026-12-04: «en pantalla pequeña el list se expande de lado a lado»); the host decides when it
+    // is flush (beside what navigation, on what window).
+    const fullBleed = flush && (panes.length === 1 || scrollBelow);
+    const footer =hasSupporting && supportingFooter !== undefined && supportingFooter !== null ? supportingFooter : null;
+    const pinnedFooter = scrollBelow ? footer : null;
     const hasHeader = header !== undefined && header !== null;
     const headerShown = hasHeader && panes.some((role) => role !== PANE.DETAIL);
     // Panes are painted by their slot's role, never their position (final review revision §2.3). One column (one pane,
@@ -314,6 +340,8 @@ const PaneLayout = ({
                         supportingOpen: sheetOpen,
                         onCloseSheet: inSheet && sideSheet ? closeSupporting : null,
                         supportingMode: arrangement.supporting,
+                        inLayoutScroll: scrollBelow && !inSheet,
+                        footer: null,
                     })
                 );
             }
@@ -327,10 +355,17 @@ const PaneLayout = ({
         fullBleed,
         rolesPainted,
         onBack,
+        scrollBelow,
         showSupporting,
         sideSheet,
         windowSurface,
     ]);
+    // The supporting pane's value with the footer its `Pane` draws (beside the primary pane, or in a sheet): a new
+    // value when the footer is, as the footer is the host's element of this render.
+    const supportingContextOf = (inSheet) => {
+        const base = contextOf(PANE.SUPPORTING, inSheet);
+        return footer && !pinnedFooter ? { ...base, footer } : base;
+    };
 
     // The header, while it shows, is the one that clears the top inset.
     const top = headerShown ? 0 : insets.top;
@@ -340,9 +375,16 @@ const PaneLayout = ({
     // Under a compact bottom sheet the primary pane's bottom edge is the peek's top (Compose's BottomSheetScaffold gives
     // its content the peek as bottom padding). The providers stay in the tree either way, so a resize across these
     // never remounts a pane.
+    // A pinned footer clears the bottom inset itself, so the panes scrolling above it have none to clear.
+    const paneBottom = pinnedFooter ? 0 : bottom;
     const paneInsets = useMemo(
-        () => Object.freeze(fullBleed ? { top, bottom, left, right } : { top, bottom, left: 0, right: 0 }),
-        [fullBleed, top, bottom, left, right]
+        () =>
+            Object.freeze(
+                fullBleed
+                    ? { top, bottom: paneBottom, left, right }
+                    : { top, bottom: paneBottom, left: 0, right: 0 }
+            ),
+        [fullBleed, top, paneBottom, left, right]
     );
     const primaryInsets = useMemo(
         () => (bottomSheet ? Object.freeze({ ...paneInsets, bottom: peekHeight }) : paneInsets),
@@ -363,26 +405,38 @@ const PaneLayout = ({
     const flexibleWidth = widths.find((_, index) => !sizes[index].fixed) ?? inner;
     // One context value per kind of slot, kept across renders, so a pane's subtree re-renders only when its width
     // changes. A pane within the window's margins tells its content the margin is taken (its own inset instead); a
-    // full-bleed pane is the screen, whose content keeps the window's margin.
+    // full-bleed pane is the screen, whose content keeps the window's margin. Whether the pane has a color of its own
+    // is its `Pane`'s to tell (`unpaintedPane`), not an outer pane's.
     // (`useLayoutValue`: the parent's `inBody`, no `paneSlot`.)
-    const fixedLayout = useLayoutValue(parentLayout, { width: metrics.fixedPane, inPane: !fullBleed });
-    const flexibleLayout = useLayoutValue(parentLayout, { width: flexibleWidth, inPane: !fullBleed });
-    const innerLayout = useLayoutValue(parentLayout, { width: inner, inPane: !fullBleed });
+    const slotOf = { inPane: !fullBleed, unpaintedPane: false };
+    const fixedLayout = useLayoutValue(parentLayout, { ...slotOf, width: metrics.fixedPane });
+    const flexibleLayout = useLayoutValue(parentLayout, { ...slotOf, width: flexibleWidth });
+    const innerLayout = useLayoutValue(parentLayout, { ...slotOf, width: inner });
+    // A pane in `supportingBelow`'s one scroll stands in a column whose height is its content's: its `Pane` grows from
+    // its content (`paneSlot`, as under `Panes`), never `flex: 1`, which would collapse it there.
+    const belowLayout = useLayoutValue(parentLayout, { ...slotOf, width: inner, paneSlot: true });
     // A sheet holds the supporting pane: its content takes the pane's own inset, 16, as the inline pane's does (owner
     // D3; CH-09, F-66), whatever the window's margin. A component's own sheet padding (SheetHeader's) is its own.
-    const sideSheetLayout = useLayoutValue(parentLayout, { width: sideSheetWidth, inPane: true });
+    const sideSheetLayout = useLayoutValue(parentLayout, { width: sideSheetWidth, inPane: true, unpaintedPane: false });
     // The compact bottom sheet spans the layout.
-    const bottomSheetLayout = useLayoutValue(parentLayout, { width, inPane: true });
+    const bottomSheetLayout = useLayoutValue(parentLayout, { width, inPane: true, unpaintedPane: false });
     // The header spans the layout, on the window's side inset: the window's margin, or in a nested layout the outer
     // pane's inset, as the layout's own margin (CH-07).
     const headerLayout = useLayoutValue(parentLayout, { width });
     const layoutOf = (role, visible) => {
         if (!visible) return innerLayout;
+        if (scrollBelow) return belowLayout;
         return isFixed(role) ? fixedLayout : flexibleLayout;
     };
 
     const inPane = (role, visible, content) => (
-        <PaneContext.Provider value={contextOf(role, false, visible, sideSheet && role === PANE.DETAIL && open)}>
+        <PaneContext.Provider
+            value={
+                role === PANE.SUPPORTING
+                    ? supportingContextOf(false)
+                    : contextOf(role, false, visible, sideSheet && role === PANE.DETAIL && open)
+            }
+        >
             <LayoutContext.Provider value={layoutOf(role, visible)}>
                 <SafeAreaInsetsContext.Provider value={role === PANE.PRIMARY ? primaryInsets : paneInsets}>
                     {content}
@@ -449,50 +503,107 @@ const PaneLayout = ({
 
     // A full-bleed single pane is the screen itself; otherwise the panes stand on the window, within its margins. The
     // window has its color either way (`windowSurface`), except inside another layout's pane, where it has none.
+    // Kept in the inline padding with the other sides: on web an inline padding beats a StyleSheet class.
+    // MD3's window margins are the leading and trailing ones; a margin above and below shows only where a pane has a
+    // color of its own, whose rounded corners it keeps clear of the window's edges (owner, 2026-12-04). Unpainted
+    // panes run from the window's top edge (their own app bar, or the screen's, frames them) to its bottom edge, as
+    // their content scrolls under it. Under the layout's header the panes start at its bottom edge either way.
+    const anyPainted = rolesPainted && panes.some((role) => config[role] != null);
+    const topMargin = headerShown || !anyPainted ? 0 : margin;
+    const bottomMargin = anyPainted ? margin : 0;
+    // Shown and hidden panes are one keyed list: React matches keys only among siblings of one array, so a pane moving
+    // between drawn and hidden (a phone opening a row, then going back) keeps its instance; each is an Activity,
+    // visible or hidden, so the same tree only changes its mode.
+    const paneViews = [...panes, ...hidden].map((role, index) =>
+        index < panes.length ? (
+            <View
+                key={role}
+                ref={paneRefs[role]}
+                // A native view of its own, the screen reader's focus target on a swap (CH-34).
+                collapsable={false}
+                testID={`${testID}-${role}`}
+                style={[
+                    // Stacked panes are flexible (MD3: the supporting pane below is «flexible»), sharing the height
+                    // equally, RNC's rule for flexible panes (`paneSplit`'s weight 1); in `supportingBelow`'s one
+                    // scroll each keeps its content's height.
+                    !scrollBelow && (isFixed(role) ? [styles.fixed, { width: metrics.fixedPane }] : styles.flex),
+                    index > 0 && (arrangement.stacked ? { marginTop: metrics.spacer } : { marginLeft: metrics.spacer }),
+                ]}
+            >
+                <Activity mode="visible">{inPane(role, true, slots[role])}</Activity>
+            </View>
+        ) : (
+            // The hidden pane takes no room (its own view), and React hides what it holds (the Activity).
+            <View key={role} ref={paneRefs[role]} testID={`${testID}-${role}-hidden`} style={styles.hidden}>
+                <Activity mode="hidden">{inPane(role, false, slots[role])}</Activity>
+            </View>
+        )
+    );
+    // `supportingBelow`'s one scroll: the window's margins pad the scrolled content, so the scroll and the pinned footer
+    // under it span the window (between the side safe-area insets); full bleed, nothing pads it but the bottom inset
+    // without a pinned footer: its panes are the screen and keep its insets and margins themselves. Moving between this and the panes beside each other
+    // (a window crossing medium and expanded) draws the panes in another parent: what they hold mounts again, so a
+    // host keeps the state it must not lose above the layout, as with the compact bottom sheet.
+    const belowView = (
+        <>
+            <ScrollView
+                style={styles.flex}
+                contentContainerStyle={
+                    fullBleed
+                        ? { paddingBottom: paneBottom }
+                        : {
+                              paddingLeft: left + margin,
+                              paddingRight: right + margin,
+                              // Without a pinned footer the scroll's end clears the window's bottom inset itself.
+                              paddingBottom: bottomMargin + paneBottom,
+                          }
+                }
+                alwaysBounceVertical={false}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                testID={`${testID}-scroll`}
+            >
+                {paneViews}
+            </ScrollView>
+            {pinnedFooter ? (
+                <View testID={`${testID}-footer`} style={{ paddingLeft: left, paddingRight: right, paddingBottom: bottom }}>
+                    <PaneContext.Provider value={contextOf(PANE.SUPPORTING, false)}>
+                        <PaneSurfaceProvider
+                            color={windowSurface === null ? outerSurface : surfaceColor(theme, windowSurface)}
+                        >
+                            {/* The pinned footer spans the window, as the header does. */}
+                            <LayoutContext.Provider value={headerLayout}>{pinnedFooter}</LayoutContext.Provider>
+                        </PaneSurfaceProvider>
+                    </PaneContext.Provider>
+                </View>
+            ) : null}
+        </>
+    );
     const windowView = (
         <View
             style={[
                 styles.window,
                 arrangement.stacked && styles.stacked,
-                // A full-bleed pane is the screen: no padding at all.
-                !fullBleed && {
-                    padding: margin,
-                    paddingLeft: left + margin,
-                    paddingRight: right + margin,
-                },
+                // A full-bleed pane is the screen: no padding at all. MD3's window margins are the leading and
+                // trailing ones (m3 breakpoints › Spacing: «a leading and trailing margin of 24dp»); under the
+                // layout's header the panes start at its bottom edge, the header framing the top (m3 parts of layout:
+                // bars «frame the main content»), with no margin of its own between them.
+                !fullBleed &&
+                    (scrollBelow
+                        ? { paddingTop: topMargin }
+                        : {
+                              padding: margin,
+                              paddingTop: topMargin,
+                              paddingBottom: bottomMargin,
+                              paddingLeft: left + margin,
+                              paddingRight: right + margin,
+                          }),
                 // A nested layout paints no window (null: no background).
                 windowSurface !== null && { backgroundColor: surfaceColor(theme, windowSurface) },
             ]}
             testID={testID}
         >
-            {/* Shown and hidden panes are one keyed list: React matches keys only among siblings of one array, so a
-                pane moving between drawn and hidden (a phone opening a row, then going back) keeps its instance; each
-                is an Activity, visible or hidden, so the same tree only changes its mode. */}
-            {[...panes, ...hidden].map((role, index) =>
-                index < panes.length ? (
-                    <View
-                        key={role}
-                        ref={paneRefs[role]}
-                        // A native view of its own, the screen reader's focus target on a swap (CH-34).
-                        collapsable={false}
-                        testID={`${testID}-${role}`}
-                        style={[
-                            // Stacked panes are flexible (MD3: the supporting pane below is «flexible»), sharing the
-                            // height equally, RNC's rule for flexible panes (`paneSplit`'s weight 1).
-                            isFixed(role) ? [styles.fixed, { width: metrics.fixedPane }] : styles.flex,
-                            index > 0 &&
-                                (arrangement.stacked ? { marginTop: metrics.spacer } : { marginLeft: metrics.spacer }),
-                        ]}
-                    >
-                        <Activity mode="visible">{inPane(role, true, slots[role])}</Activity>
-                    </View>
-                ) : (
-                    // The hidden pane takes no room (its own view), and React hides what it holds (the Activity).
-                    <View key={role} ref={paneRefs[role]} testID={`${testID}-${role}-hidden`} style={styles.hidden}>
-                        <Activity mode="hidden">{inPane(role, false, slots[role])}</Activity>
-                    </View>
-                )
-            )}
+            {scrollBelow ? belowView : paneViews}
             {sideSheet ? (
                 <SideSheet
                     visible={open}
@@ -500,7 +611,7 @@ const PaneLayout = ({
                     accessibilityLabel={supportingLabel}
                     testID={`${testID}-${PANE.SUPPORTING}-sheet`}
                 >
-                    <PaneContext.Provider value={contextOf(PANE.SUPPORTING, true)}>
+                    <PaneContext.Provider value={supportingContextOf(true)}>
                         {/* The side sheet's own width, as SideSheet sizes it. */}
                         <LayoutContext.Provider value={sideSheetLayout}>{supporting}</LayoutContext.Provider>
                     </PaneContext.Provider>
@@ -518,7 +629,7 @@ const PaneLayout = ({
                     accessibilityLabel={supportingLabel}
                     testID={`${testID}-${PANE.SUPPORTING}-sheet`}
                 >
-                    <PaneContext.Provider value={contextOf(PANE.SUPPORTING, true)}>
+                    <PaneContext.Provider value={supportingContextOf(true)}>
                         {/* The bottom sheet spans the layout. */}
                         <LayoutContext.Provider value={bottomSheetLayout}>
                             <SafeAreaInsetsContext.Provider value={sheetInsets}>
@@ -540,15 +651,15 @@ const PaneLayout = ({
                 <View
                     ref={headerRef}
                     testID={headerShown ? `${testID}-header` : `${testID}-header-hidden`}
-                    style={headerShown ? null : styles.hidden}
+                    style={headerShown ? headerOverContent && styles.overContent : styles.hidden}
                 >
                     <Activity mode={headerShown ? 'visible' : 'hidden'}>
-                        <PaneSurfaceContext.Provider
-                            value={windowSurface === null ? outerSurface : surfaceColor(theme, windowSurface)}
+                        <PaneSurfaceProvider
+                            color={windowSurface === null ? outerSurface : surfaceColor(theme, windowSurface)}
                         >
                             {/* The header spans the layout. */}
                             <LayoutContext.Provider value={headerLayout}>{header}</LayoutContext.Provider>
-                        </PaneSurfaceContext.Provider>
+                        </PaneSurfaceProvider>
                     </Activity>
                 </View>
             ) : null}
@@ -579,6 +690,14 @@ const styles = StyleSheet.create({
     },
     hidden: {
         display: 'none',
+    },
+    // Over the panes' top, drawn after them (`headerOverContent`).
+    overContent: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 1,
     },
 });
 

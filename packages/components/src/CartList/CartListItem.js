@@ -2,22 +2,38 @@ import React, { useRef } from 'react';
 
 import { View } from 'react-native';
 
-import { Text, Button, List, Avatar, MD3Colors } from 'react-native-paper';
-import { CART_ITEM_TYPE } from '@jmstechnologiesinc/cart';
+import { Text, Button, MD3Colors } from 'react-native-paper';
+import { CART_ITEM_TYPE, calculateCartProductListQuantity } from '@jmstechnologiesinc/cart';
+import { getMainPhoto, plurulize } from '@jmstechnologiesinc/commons';
+import I18n from 'i18n-js';
 
-import CartListProductItem from './CartListProductItem';
+import { CartListAttributeRows } from './CartListProductItem';
+import ProductListItem from '../ProductList/ProductListItem';
 import ScreenWrapper from '../ScreenWrapper';
-import { IMAGE_SIZE, imageKitLogo, imageKitStoreAvatar, itemSeparator } from '../utils';
+import StoreHeader from '../StoreHeader/StoreHeader';
 import SwipeToDelete from '../SwipeToDelete/SwipeToDelete';
-import { Item as JMSItem } from '../List/List';
-import ListDivider from '../ListRow/ListDivider';
+import ListSection from '../List/ListSection';
+import ListSubheader from '../List/ListSubheader';
 import ButtonWrapper from '../ButtonWrapper/ButtonWrapper';
-import { getMainPhoto, MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 import { localized } from '../Localization/Localization';
 import { appTheme } from '../Theme/appTheme';
 
+const { dinero, toDecimal } = require('dinero.js');
+
+// A line the cart cannot order as it is: its supporting text in the error color, as the cart had it.
+const INVALID_LINE = Object.freeze({ color: MD3Colors.error50 });
+
+/**
+ * One store's cart: its header, its lines, «Add item» and its tips.
+ *
+ * The header is the store's (StoreHeader, the kit's detail header): its photo and name only; how the order is handed
+ * over and the address are not repeated here (owner, 2026-12-04: «remueve Recogida / 1 City Hall Square…»).
+ *
+ * Each line is the store's own product row (ProductListItem; owner, 2026-12-04: «for the list item usa el list item»),
+ * then its chosen options with their prices, at the insets and corners the system gives a list where it is drawn
+ * (useListInsets); no divider between lines (owner, 2026-12-04: «remove the divder from each item»).
+ */
 const CartListItem = ({
-    title,
     checkoutTitle,
     addTitle,
     showProductDescription,
@@ -28,7 +44,7 @@ const CartListItem = ({
     onCheckout,
     renderTips,
 }) => {
-    const { vendor, type, description, isValid, data: productList, cartIndustryId } = item;
+    const { vendor, type, description, data: productList, cartIndustryId } = item;
 
     // Se mantiene en true mientras no haya un swipe en curso. Al empezar a deslizar se
     // pone en false para que el onPress que se dispara al soltar el gesto no ejecute onEdit.
@@ -59,55 +75,43 @@ const CartListItem = ({
         return null;
     }
 
-    // The store's logo when it has one, whole; otherwise its first photo, cut around its subject (a store's photo is a
-    // scene, not a face). Drawn as MD3's list avatar (40 dp, IMAGE_SIZE.listAvatar), the store icon when it has none.
-    const storeAvatarUri = vendor.logo
-        ? imageKitLogo(vendor.logo, IMAGE_SIZE.listAvatar)
-        : imageKitStoreAvatar(getMainPhoto(vendor.photos), IMAGE_SIZE.listAvatar);
+    const lineCount = calculateCartProductListQuantity(productList ?? []);
 
     return (
         <>
-            <List.Section title={localized(title)}>
-                <JMSItem
-                    title={vendor.title}
-                    description={description}
-                    descriptionStyle={isValid === false ? { color: MD3Colors.error50 } : null}
-                    titleNumberOfLines={0}
-                    descriptionNumberOfLines={0}
-                    left={(props) =>
-                        storeAvatarUri ? (
-                            <Avatar.Image
-                                style={props.style}
-                                size={IMAGE_SIZE.listAvatar}
-                                source={{ uri: storeAvatarUri }}
+            {/* The store and its lines are one list group, so the group's spacing (Paper's List.Section, 8 dp above
+                and below) sets it apart from what is around it, as every other group (owner, 2026-12-04: «it should
+                use the spaces of the system»): the store's main photo (getMainPhoto: its first one, as its own view
+                heads it) and name, then the lines under their title (owner, 2026-12-04: «the menu item below the
+                store must be inside a section with a title»), worded as the order's own (Order.ProductList: «N
+                items»). */}
+            <ListSection>
+                <StoreHeader title={vendor.title} photo={getMainPhoto(vendor.photos)} />
+                <ListSubheader>{`${lineCount} ${plurulize(localized('order.item'), lineCount)}`}</ListSubheader>
+                {productList?.map((product, index) => {
+                    const onEditLine = () =>
+                        isSwipedRef.current ? onEdit(product, item.vendor, cartIndustryId) : null;
+                    return (
+                        <SwipeToDelete
+                            key={`swipeable-${index}`}
+                            onSwipeableRightOpen={() => onDelete(vendor.id, product.cartId, cartIndustryId)}
+                            handleSwipeChange={(value) => (isSwipedRef.current = value)}
+                        >
+                            <ProductListItem
+                                title={product.title}
+                                photo={product.photo}
+                                description={showProductDescription ? product.description : undefined}
+                                formattedPrice={I18n.l('currency', toDecimal(dinero(product.price)))}
+                                cartQuantity={product.cartQuantity}
+                                formattedQuantity={product.isValid === false ? product.formattedQuantity : undefined}
+                                descriptionStyle={product.isValid === false ? INVALID_LINE : undefined}
+                                onPress={onEditLine}
                             />
-                        ) : (
-                            <Avatar.Icon style={props.style} size={IMAGE_SIZE.listAvatar} icon={MATERIAL_ICONS.store} />
-                        )
-                    }
-                />
-            </List.Section>
-            <List.Section>
-                {productList?.map((product, index) => (
-                    <SwipeToDelete
-                        key={`swipeable-${index}`}
-                        onSwipeableRightOpen={() => onDelete(vendor.id, product.cartId, cartIndustryId)}
-                        handleSwipeChange={(value) => (isSwipedRef.current = value)}
-                    >
-                        <CartListProductItem
-                            key={`cart-list-product-item-${index}`}
-                            data={product}
-                            onEdit={() => (isSwipedRef.current ? onEdit(product, item.vendor, cartIndustryId) : null)}
-                            descriptionNumberOfLines={1}
-                            showProductDescription={showProductDescription}
-                            interpunctAttributeGroup={false}
-                        />
-                        {itemSeparator(index, productList.length) ? (
-                            <ListDivider key={`cart-list-item-divider-${index}`} />
-                        ) : null}
-                    </SwipeToDelete>
-                ))}
-            </List.Section>
+                            <CartListAttributeRows data={product} onEdit={onEditLine} />
+                        </SwipeToDelete>
+                    );
+                })}
+            </ListSection>
             <ButtonWrapper title={addTitle} onPress={() => onAdd(item.vendor, cartIndustryId)} />
 
             {renderTips ? renderTips(item) : null}

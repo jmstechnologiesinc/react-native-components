@@ -12,10 +12,10 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { ActivityIndicator, Provider } from 'react-native-paper';
+import { ActivityIndicator, Appbar, Provider, TextInput } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
-import Body from '../Body';
+import Body, { bodyMaxWidth } from '../Body';
 import { LayoutContext, NO_LAYOUT, useAvailableWidth, useLayoutContext, useSideInset } from '../LayoutContext';
 import { appTheme } from '../../Theme/appTheme';
 import {
@@ -33,7 +33,9 @@ import {
     usePaneSurfaceColor,
 } from '..';
 import { SURFACES } from '../surfaces';
-import TNActivityIndicator from '../../truly-native/TNActivityIndicator/TNActivityIndicator';
+import ScreenWrapper from '../../ScreenWrapper';
+import SectionCard from '../../SectionCard/SectionCard';
+import TNActivityIndicator, { INSTANT_WAIT_MS } from '../../truly-native/TNActivityIndicator/TNActivityIndicator';
 import { NO_INSETS, restoreWindow, SafeArea, setWindow } from './__fixtures__/window';
 
 // The pane scaffold per window size: which panes show, how wide, and the
@@ -231,14 +233,98 @@ describe('PaneLayout', () => {
         expect(StyleSheet.flatten(hostOf(tree, 'pane-layout-supporting').props.style).marginTop).toBe(METRICS.spacer);
         expect(hostOf(tree, 'pane-layout-supporting-sheet')).toBeUndefined();
         expect(hostOf(tree, 'header-Primary-show-supporting')).toBeUndefined();
-        // A pane, not a sheet, with no close button. Stacked, the panes are one column: the window is light and
-        // neither pane has a color of its own (owner, 2026-12-03).
+        // A pane, not a sheet, with no close button. Stacked, the panes are one column: the window is V2's
+        // `oneColumnWindow`, the window's own color (owner, 2026-12-04), and neither pane has a color of its own.
         expect(StyleSheet.flatten(hostOf(tree, 'pane-layout').props.style).backgroundColor).toBe(
-            appTheme.colors.surfaceContainerLowest
+            appTheme.colors.background
         );
         expect(StyleSheet.flatten(hostOf(tree, 'pane-Support').props.style).backgroundColor).toBeUndefined();
         expect(StyleSheet.flatten(hostOf(tree, 'pane-Primary').props.style).backgroundColor).toBeUndefined();
         expect(hostOf(tree, 'header-Support-close')).toBeUndefined();
+    });
+
+    describe('supportingBelow (m3: the supporting pane «below the focus pane» on compact and medium)', () => {
+        const Scroll = ({ name }) => {
+            const { inLayoutScroll } = usePaneContext();
+            return <Text testID={`scroll-${name}`}>{String(inLayoutScroll)}</Text>;
+        };
+        const below = (
+            <PaneLayout
+                layout={LAYOUT.L2B}
+                primary={<Pane testID="pane-Primary">{<Scroll name="primary" />}</Pane>}
+                supporting={<Pane testID="pane-Support">{<Scroll name="supporting" />}</Pane>}
+                supportingFooter={<Text testID="footer">Place order</Text>}
+                supportingBelow
+            />
+        );
+        const textOf = (tree, testID) => hostOf(tree, testID).props.children;
+        const isInside = (tree, outer, testID) =>
+            hostOf(tree, outer)
+                .findAll((node) => node.props.testID === testID)
+                .some((node) => typeof node.type === 'string');
+
+        [400, 700].forEach((windowWidth) => {
+            it(`at ${windowWidth}: both panes in one scroll, the footer pinned under it, no sheet`, () => {
+                setWindow(windowWidth);
+                const tree = render(below);
+
+                expect(inlinePanes(tree)).toEqual(['primary', 'supporting']);
+                expect(hostOf(tree, 'pane-layout-supporting-sheet')).toBeUndefined();
+                expect(isInside(tree, 'pane-layout-scroll', 'pane-layout-primary')).toBe(true);
+                expect(isInside(tree, 'pane-layout-scroll', 'pane-layout-supporting')).toBe(true);
+                // Each pane keeps its content's height, the supporting one a spacer below the primary one.
+                expect(StyleSheet.flatten(hostOf(tree, 'pane-layout-primary').props.style)?.flex).toBeUndefined();
+                expect(StyleSheet.flatten(hostOf(tree, 'pane-layout-supporting').props.style).marginTop).toBe(
+                    METRICS.spacer
+                );
+                expect(textOf(tree, 'scroll-primary')).toBe('true');
+                expect(textOf(tree, 'scroll-supporting')).toBe('true');
+                // Pinned once, outside the scroll and the supporting pane.
+                expect(isInside(tree, 'pane-layout-footer', 'footer')).toBe(true);
+                expect(isInside(tree, 'pane-layout-scroll', 'footer')).toBe(false);
+                expect(tree.root.findAll((node) => node.props.testID === 'footer' && node.type === 'Text')).toHaveLength(
+                    1
+                );
+            });
+        });
+
+        it('beside the primary pane (expanded), the supporting Pane draws the footer at its bottom; no scroll', () => {
+            setWindow(1000);
+            const tree = render(below);
+
+            expect(inlinePanes(tree)).toEqual(['primary', 'supporting']);
+            expect(hostOf(tree, 'pane-layout-scroll')).toBeUndefined();
+            expect(hostOf(tree, 'pane-layout-footer')).toBeUndefined();
+            expect(isInside(tree, 'pane-Support', 'footer')).toBe(true);
+            expect(isInside(tree, 'pane-Primary', 'footer')).toBe(false);
+            expect(textOf(tree, 'scroll-supporting')).toBe('false');
+        });
+
+        it('without it, compact keeps the bottom sheet (a map host, Ride)', () => {
+            setWindow(400);
+            const tree = render(<PaneLayout {...L2B} />);
+            expect(hostOf(tree, 'pane-layout-scroll')).toBeUndefined();
+            expect(inlinePanes(tree)).toEqual(['primary']);
+        });
+
+        it('a ScreenWrapper in a pane the layout scrolls draws no scroll view of its own', () => {
+            setWindow(400);
+            const tree = render(
+                <PaneLayout
+                    layout={LAYOUT.L2B}
+                    primary={
+                        <Pane testID="pane-Primary">
+                            <ScreenWrapper testID="frame">
+                                <Text>Lines</Text>
+                            </ScreenWrapper>
+                        </Pane>
+                    }
+                    supporting={slot('Support')}
+                    supportingBelow
+                />
+            );
+            expect(hostOf(tree, 'pane-layout-primary').findAllByType(ScrollView)).toHaveLength(0);
+        });
     });
 
     it('L2B at compact: the primary pane alone, the supporting one in a standard bottom sheet over it', () => {
@@ -623,14 +709,14 @@ describe('PaneLayout', () => {
         // No window padding at all (CH-15: the `padding: 0` style it had was a no-op).
         expect(windowOf(flush).padding).toBeUndefined();
         expect(windowOf(flush).paddingLeft).toBeUndefined();
-        // One column is light, the whole screen too (owner, 2026-12-03).
-        expect(windowOf(flush).backgroundColor).toBe(appTheme.colors.surfaceContainerLowest);
+        // One column is on the window's color, the whole screen too (owner, 2026-12-04: no light one-column window).
+        expect(windowOf(flush).backgroundColor).toBe(appTheme.colors.background);
 
-        // Not flush, a single pane keeps the window's margins, light too.
+        // Not flush, a single pane keeps the window's margins, on the same color.
         const framed = render(listDetail({}));
         expect(hostOf(framed, 'a').props.children).toBe('true/false');
         expect(windowOf(framed).padding).toBe(paneMetrics(appTheme, SIZE_CLASS.MEDIUM).margin);
-        expect(windowOf(framed).backgroundColor).toBe(appTheme.colors.surfaceContainerLowest);
+        expect(windowOf(framed).backgroundColor).toBe(appTheme.colors.background);
 
         // A single-pane layout's pane is the only one too.
         const single = render(<PaneLayout layout={LAYOUT.L1} primary={<Single name="p" />} flush />);
@@ -679,6 +765,38 @@ describe('PaneLayout', () => {
         expect(hostOf(three, 'l').props.children).toBe(appTheme.colors.background);
         expect(hostOf(three, 'd').props.children).toBe(appTheme.colors.surfaceContainerLowest);
         expect(hostOf(three, 's').props.children).toBe(appTheme.colors.surfaceContainerLow);
+    });
+
+    // Paper paints an outlined TextInput's container and the gap behind its label with the theme's `background`: in a
+    // pane or a card it is the surface the field stands on (`PaneSurfaceProvider`), not the window's.
+    it("gives an outlined field the color of the pane or card it stands on, not the window's", () => {
+        setWindow(1700);
+        const field = (label) => <TextInput mode="outlined" label={label} value="" onChangeText={() => {}} />;
+        const outlineIn = (tree, testID) =>
+            StyleSheet.flatten(
+                hostOf(tree, testID).findAll(
+                    (node) => typeof node.type === 'string' && node.props.testID === 'text-input-outline'
+                )[0].props.style
+            ).backgroundColor;
+        const tree = render(
+            <PaneLayout
+                layout={LAYOUT.L3}
+                list={<Pane testID="pane-l">{field('List')}</Pane>}
+                detail={
+                    <Pane testID="pane-d">
+                        {field('Detail')}
+                        <SectionCard title="Card" testID="card">
+                            {field('Card')}
+                        </SectionCard>
+                    </Pane>
+                }
+                supporting={<Pane testID="pane-s">{field('Support')}</Pane>}
+            />
+        );
+        expect(outlineIn(tree, 'pane-l')).toBe(appTheme.colors.background);
+        expect(outlineIn(tree, 'pane-d')).toBe(appTheme.colors.surfaceContainerLowest);
+        expect(outlineIn(tree, 'pane-s')).toBe(appTheme.colors.surfaceContainerLow);
+        expect(outlineIn(tree, 'card')).toBe(appTheme.colors.surface);
     });
 
     it('paints L2B by role: the supporting pane low on either side, the primary showing the default window', () => {
@@ -859,6 +977,8 @@ describe('PaneLayout', () => {
                 .map((node) => StyleSheet.flatten(node.props.style).backgroundColor);
             expect(painted.length).toBeGreaterThan(0);
             expect(painted.every((color) => color === detailColor)).toBe(true);
+            // The spinner itself comes past MD3's instant wait (owner, 2026-12-05).
+            act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS));
             expect(hostOf(tree, 'detail-loading').findAllByType(ActivityIndicator)).toHaveLength(1);
             act(() => tree.update(element(theme, loaded)));
             expect(hostOf(tree, 'detail-loaded')).toBeDefined();
@@ -926,6 +1046,18 @@ describe('PaneLayout', () => {
         show(tree, null);
         expect(hostOf(tree, 'pane-layout-header')).toBeUndefined();
         expect(mounts).toEqual({ list: 1, detail: 1 });
+    });
+
+    // The store's photo under its bar (owner, 2026-12-04): `headerOverContent` lays the shown header over the panes'
+    // top instead of above them; without it the header takes its own room.
+    it('lays the header over the panes when asked, above them otherwise', () => {
+        const at = (over) => (
+            <PaneLayout layout={LAYOUT.L2A} header={<Text>Bar</Text>} headerOverContent={over} list={<Text>L</Text>} />
+        );
+        setWindow(400);
+        const styleOf = (tree) => StyleSheet.flatten(hostOf(tree, 'pane-layout-header').props.style) ?? {};
+        expect(styleOf(render(at(true)))).toMatchObject({ position: 'absolute', top: 0, left: 0, right: 0 });
+        expect(styleOf(render(at(false))).position).toBeUndefined();
     });
 
     it("clears each side's own safe-area inset at the window, the panes inside getting none; full bleed keeps them", () => {
@@ -1094,8 +1226,8 @@ describe('PaneLayout', () => {
         setWindow(700);
         Object.assign(mounts, { list: 0, detail: 0, header: 0 });
         const phone = render(at(PANE.LIST));
-        // One column: the header stands on the light window (owner, 2026-12-03).
-        expect(hostOf(phone, 'header-color').props.children).toBe(appTheme.colors.surfaceContainerLowest);
+        // One column: the header stands on the window, the same color as beside two columns (owner, 2026-12-04).
+        expect(hostOf(phone, 'header-color').props.children).toBe(appTheme.colors.background);
         expect(hostOf(phone, 'list').props.children).toBe('1/0');
         show(phone, PANE.DETAIL);
         expect(hostOf(phone, 'pane-layout-header')).toBeUndefined();
@@ -1107,28 +1239,68 @@ describe('PaneLayout', () => {
     });
 
     // One owner of the window's margin (owner, 2026-12-02, spacing audit §7): the layout pads the window, and a Body
-    // in one of its panes adds the pane's own 16, never the margin again; a full-bleed pane is the screen, so a Body
-    // there keeps the window's margin.
-    it('owns the window margin: a Body in a pane adds the pane inset, in a full-bleed pane the margin', () => {
+    // in one of its panes never adds the margin again: the pane's own 16 where the pane has a color (MD3 list-detail
+    // codelab), none where it has none, its edge unseen (owner, 2026-12-04); a full-bleed pane is the screen, so a
+    // Body there keeps the window's margin.
+    it('owns the window margin: a Body adds the pane inset in a painted pane, none in an unpainted one', () => {
         setWindow(1426);
         const large = paneMetrics(appTheme, SIZE_CLASS.LARGE);
-        const bodyIn = (flush) =>
-            render(
-                <PaneLayout
-                    layout={LAYOUT.L1}
-                    flush={flush}
-                    primary={
-                        <Pane accessibilityLabel="primary">
-                            <Body testID="body" />
-                        </Pane>
-                    }
-                />
-            );
-        const sidePadding = (tree) => StyleSheet.flatten(hostOf(tree, 'body').props.style).paddingHorizontal;
+        const body = (testID) => (
+            <Pane accessibilityLabel={testID}>
+                <Body testID={testID} />
+            </Pane>
+        );
+        const bodyIn = (flush) => render(<PaneLayout layout={LAYOUT.L1} flush={flush} primary={body('body')} />);
+        const sidePadding = (tree, testID = 'body') =>
+            StyleSheet.flatten(hostOf(tree, testID).props.style).paddingHorizontal;
         expect(StyleSheet.flatten(hostOf(bodyIn(false), 'pane-layout').props.style).padding).toBe(large.margin);
-        expect(sidePadding(bodyIn(false))).toBe(large.paneInset);
-        expect(large.paneInset).toBe(16);
+        // One column: the pane has no color of its own.
+        expect(sidePadding(bodyIn(false))).toBe(0);
         expect(sidePadding(bodyIn(true))).toBe(large.margin);
+        // Two columns: V2 paints the detail, not the list.
+        const listDetail = render(
+            <PaneLayout layout={LAYOUT.L2A} list={body('list-body')} detail={body('detail-body')} />
+        );
+        expect(sidePadding(listDetail, 'list-body')).toBe(0);
+        expect(sidePadding(listDetail, 'detail-body')).toBe(large.paneInset);
+        expect(large.paneInset).toBe(16);
+    });
+
+    // A form's column (640) is centred where the pane shows no edge; a pane with a color of its own bounds it, so the
+    // form fills it rather than standing off its edges (owner, 2026-12-04).
+    it('caps a form body in an unpainted pane, not in a painted one', () => {
+        setWindow(1426);
+        const form = (testID) => (
+            <Pane accessibilityLabel={testID}>
+                <Body>
+                    <Body width="form" testID={testID} />
+                </Body>
+            </Pane>
+        );
+        const tree = render(<PaneLayout layout={LAYOUT.L2A} list={form('list-form')} detail={form('detail-form')} />);
+        const maxWidthOf = (testID) => StyleSheet.flatten(hostOf(tree, testID).props.style).maxWidth;
+        expect(maxWidthOf('list-form')).toBe(bodyMaxWidth(appTheme, 'form'));
+        expect(maxWidthOf('detail-form')).toBeUndefined();
+    });
+
+    // MD3's window margins are the leading and trailing ones; below, the margin keeps a painted pane's rounded corners
+    // off the window's edge, and an unpainted pane runs to it (owner, 2026-12-04).
+    it('keeps a bottom margin only below a pane with a color of its own', () => {
+        setWindow(1426);
+        const large = paneMetrics(appTheme, SIZE_CLASS.LARGE);
+        const bottomOf = (tree) => StyleSheet.flatten(hostOf(tree, 'pane-layout').props.style).paddingBottom;
+        expect(bottomOf(render(<PaneLayout layout={LAYOUT.L1} primary={<Pane accessibilityLabel="p" />} />))).toBe(0);
+        expect(
+            bottomOf(
+                render(
+                    <PaneLayout
+                        layout={LAYOUT.L2A}
+                        list={<Pane accessibilityLabel="list" />}
+                        detail={<Pane accessibilityLabel="detail" />}
+                    />
+                )
+            )
+        ).toBe(large.margin);
     });
 
     // Rev 6 Phase 1A geometry: one row rule (CH-06, F-03 + F-18 + N-15) and one side inset rule for nested layouts and
@@ -1199,7 +1371,13 @@ describe('PaneLayout', () => {
                 />
             );
             expect(windowStyle(tree).padding).toBe(large.margin);
-            expect(windowStyle(tree, 'inner')).toMatchObject({ padding: 16, paddingLeft: 16, paddingRight: 16 });
+            // Under its shown header, no top margin (m3 breakpoints: leading and trailing margins).
+            expect(windowStyle(tree, 'inner')).toMatchObject({
+                padding: 16,
+                paddingTop: 0,
+                paddingLeft: 16,
+                paddingRight: 16,
+            });
             const innerDetail = outerDetail - 2 * 16 - nested.spacer - nested.fixedPane;
             expect(probe(tree, 'nested-list')).toBe(`${nested.fixedPane}|16|true`);
             expect(probe(tree, 'nested-detail')).toBe(`${innerDetail}|16|true`);
@@ -1211,8 +1389,27 @@ describe('PaneLayout', () => {
             setWindow(1400);
             const { margin } = paneMetrics(appTheme, SIZE_CLASS.LARGE);
             const tree = render(<PaneLayout {...L2A} header={<Probe name="header" />} />);
-            expect(windowStyle(tree)).toMatchObject({ padding: margin, paddingLeft: margin, paddingRight: margin });
+            expect(windowStyle(tree)).toMatchObject({
+                padding: margin,
+                paddingTop: 0,
+                paddingLeft: margin,
+                paddingRight: margin,
+            });
             expect(probe(tree, 'header')).toBe(`1400|${margin}|false`);
+        });
+
+        // MD3's window margins are the leading and trailing ones (m3 breakpoints › Spacing): under a shown header the
+        // panes start at its bottom edge; without one the margin stays on top only above a pane with a color of its
+        // own, as below it (owner, 2026-12-04).
+        it('keeps the top margin only above a painted pane with no header', () => {
+            setWindow(1400);
+            const { margin } = paneMetrics(appTheme, SIZE_CLASS.LARGE);
+            expect(windowStyle(render(<PaneLayout {...L2A} />)).paddingTop).toBe(margin);
+            const withHeader = render(<PaneLayout {...L2A} header={<Probe name="header" />} />);
+            expect(windowStyle(withHeader).paddingTop).toBe(0);
+            // One column: no pane has a color of its own.
+            setWindow(700);
+            expect(windowStyle(render(<PaneLayout {...L2A} />)).paddingTop).toBe(0);
         });
 
         it('a side sheet holds its content on the pane inset, 16, as the inline pane does (F-66, owner D3)', () => {
@@ -1246,7 +1443,7 @@ describe('Pane and PaneHeader outside a layout', () => {
     });
 
     // Supplement final revision §2.6 (CH-62): outside a layout a screen is one column, on the theme's oneColumnWindow.
-    it("an unpainted Pane and a reader stand on the theme's one-column window: V2's light, the generic V1's surface", () => {
+    it("an unpainted Pane and a reader stand on the theme's one-column window: V2's background, V1's surface", () => {
         const Color = ({ testID }) => <Text testID={testID}>{usePaneSurfaceColor()}</Text>;
         const { surfaces: _surfaces, ...withoutSurfaces } = appTheme;
         const colorsUnder = (theme) => {
@@ -1264,8 +1461,8 @@ describe('Pane and PaneHeader outside a layout', () => {
             mounted.push(tree);
             return [hostOf(tree, 'bare').props.children, hostOf(tree, 'in-pane').props.children];
         };
-        const lowest = appTheme.colors.surfaceContainerLowest;
-        expect(colorsUnder(appTheme)).toEqual([lowest, lowest]);
+        const { background } = appTheme.colors;
+        expect(colorsUnder(appTheme)).toEqual([background, background]);
         expect(colorsUnder(withoutSurfaces)).toEqual([appTheme.colors.surface, appTheme.colors.surface]);
     });
 
@@ -1290,5 +1487,42 @@ describe('Pane and PaneHeader outside a layout', () => {
         expect(onRefresh).toHaveBeenCalledTimes(1);
         expect(onBack).toHaveBeenCalledTimes(1);
         expect(hostOf(tree, 'pane-header-close')).toBeUndefined();
+    });
+
+    // The system's one bar (owner, 2026-12-04): its title is Paper's own Appbar.Content, so Paper spaces it (its 12 dp
+    // inside the bar's 4: 16 dp, as Compose Material 3's TopAppBar) in every place it stands: alone, with a subtitle,
+    // after a back arrow, at the top of a window. No caller pads it.
+    it("PaneHeader's title is Paper's Appbar.Content, spaced by Paper wherever the bar stands", () => {
+        const contentStyleOf = (element) => {
+            const tree = render(<SafeArea>{element}</SafeArea>);
+            const [content] = tree.root.findAllByType(Appbar.Content);
+            return StyleSheet.flatten(content.props.style);
+        };
+        expect(contentStyleOf(<PaneHeader title="Queue" />)).toMatchObject({ marginLeft: 12 });
+        expect(contentStyleOf(<PaneHeader title="Queue" subtitle="3 open" />)).toMatchObject({ marginLeft: 12 });
+        expect(contentStyleOf(<PaneHeader title="Queue" onBack={() => {}} />)).toMatchObject({ marginLeft: 12 });
+        expect(contentStyleOf(<PaneHeader title="Queue" statusBarHeight={0} />)).toMatchObject({ marginLeft: 12 });
+        expect(contentStyleOf(<PaneHeader title="Queue" leading={null} />)).toMatchObject({ marginLeft: 12 });
+    });
+
+    it("PaneHeader leads with the caller's `leading` (none for null) over its own back arrow", () => {
+        const onBack = jest.fn();
+        const none = render(<PaneHeader title="Queue" onBack={onBack} leading={null} />);
+        expect(hostOf(none, 'pane-header-back')).toBeUndefined();
+        const own = render(
+            <PaneHeader title="Queue" onBack={onBack} leading={<Appbar.Action icon="menu" testID="menu" />} />
+        );
+        expect(hostOf(own, 'menu')).toBeDefined();
+        expect(hostOf(own, 'pane-header-back')).toBeUndefined();
+    });
+
+    // The bar is the surface it stands on, given to Paper as the theme's `surface` (the role Appbar paints flat).
+    it('PaneHeader paints the surface it stands on through Paper, at the top of a window as in a pane', () => {
+        const barColorOf = (element) => {
+            const tree = render(<SafeArea>{element}</SafeArea>);
+            return tree.root.findAllByType(Appbar)[0].props.theme.colors.surface;
+        };
+        expect(barColorOf(<PaneHeader title="Queue" />)).toBe(appTheme.colors.background);
+        expect(barColorOf(<PaneHeader title="Queue" statusBarHeight={24} />)).toBe(appTheme.colors.background);
     });
 });

@@ -4,7 +4,7 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Provider } from 'react-native-paper';
+import { Provider, Searchbar, TextInput } from 'react-native-paper';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
 
 import AutoCompleteInput from '../index';
@@ -68,6 +68,32 @@ describe('AutoCompleteInput', () => {
 
         update(tree, <AutoCompleteInput title="address" locationPermissionStatus={true} onBlur={() => {}} />);
         expect(placesOf(tree)).toBe(denied);
+    });
+
+    // A form's address is a field as the form's others: outlined, labelled, its color the surface it stands on.
+    it('draws an outlined text field labelled by the title under mode="outlined", its clear icon clearing', () => {
+        const cleared = [];
+        const tree = render(
+            <AutoCompleteInput
+                title="storeAddress"
+                mode="outlined"
+                value="1 Main St"
+                predefinedPlaces={false}
+                onClear={() => cleared.push(true)}
+            />
+        );
+        expect(tree.root.findAllByType(Searchbar)).toHaveLength(0);
+        const field = tree.root.findByType(TextInput);
+        expect(field.props.mode).toBe('outlined');
+        expect(field.props.label).toBe(localized('storeAddress'));
+        act(() => tree.root.findByType(TextInput.Icon).props.onPress());
+        expect(cleared).toEqual([true]);
+    });
+
+    it('keeps the search bar by default', () => {
+        const tree = render(<AutoCompleteInput title="address" predefinedPlaces={false} />);
+        expect(tree.root.findAllByType(Searchbar)).toHaveLength(1);
+        expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
     });
 
     it('offers no GPS place when the screen asks for none', () => {

@@ -393,6 +393,34 @@ describe('SideNav', () => {
             expect(modal['aria-expanded']).toBeUndefined();
         });
 
+        // Owner, 2026-12-06: the menu button's 48 touch target at the rail's top space, its icon lined up with the
+        // items' icons at 36 (androidx WideNavigationRail samples), instead of Paper's 6 dp margin.
+        it("lines the menu button's icon up with the items' icons, in both forms", () => {
+            const styleOf = (isExpanded) => StyleSheet.flatten(toggleOf(render(rail({ isExpanded }))).props.style);
+            expect(styleOf(true)).toEqual({ margin: 4, marginStart: 28 });
+            expect(styleOf(false)).toEqual({ margin: 4 });
+        });
+
+        // Owner, 2026-12-06: the rail moves between its widths on the Expressive default spatial spring
+        // (WideNavigationRail), instead of jumping.
+        it('moves between its widths on a spring, and appears at its width', () => {
+            const widthOf = (tree) =>
+                StyleSheet.flatten(
+                    tree.root.find((node) => typeof node.type === 'string' && node.props.testID === 'side-nav-rail')
+                        .props.style
+                ).width;
+            const tree = render(rail({ isExpanded: true }));
+            expect(widthOf(tree)).toBe(220);
+            act(() => {
+                tree.update(<Provider theme={appTheme}>{rail({ isExpanded: false })}</Provider>);
+            });
+            act(() => jest.advanceTimersByTime(48));
+            expect(widthOf(tree)).toBeLessThan(220);
+            expect(widthOf(tree)).toBeGreaterThan(96);
+            act(() => jest.advanceTimersByTime(2000));
+            expect(widthOf(tree)).toBe(96);
+        });
+
         it("badges an item's icon as Paper's collapsed drawer item does: a dot, or a count", () => {
             const badged = [
                 { key: 'orders', title: 'Orders', icon: 'receipt', badge: 3 },

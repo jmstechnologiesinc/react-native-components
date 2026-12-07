@@ -8,7 +8,19 @@ import { itemSeparator } from '../utils';
 
 const isPrimaryButton = (buttonLength, index) => index === buttonLength - 1;
 
-// `containerStyle` overrides the row's own (a host that stacks the group under its text gives it no flex).
+/**
+ * A row of buttons, the last one the primary. `containerStyle` overrides the row's own (a host that stacks the group
+ * under its text gives it no flex).
+ *
+ * A wait has one indicator (m3.material.io, Progress indicators › Usage: «use a single progress indicator… Don't add
+ * progress indicators to every activity»), in the button whose action is on its way (Loading indicator › Placement):
+ * `button.isLoading` draws it there. `isLoading` says an action of the group is on its way: every button is disabled
+ * meanwhile, so a second one cannot start (owner, 2026-12-05).
+ *
+ * @param {{buttons: object[], isLoading?: boolean, isStretched?: boolean, style?: object, containerStyle?: object,
+ *     onPress?: (button: object) => void, variant?: 'button'|'fab'}} props each button `{title, icon?, isDisabled?,
+ *     isLoading?, mode?, variant?, …}`
+ */
 const ActionGroupButtons = ({
     buttons,
     isLoading,
@@ -39,8 +51,8 @@ const ActionGroupButtons = ({
                     >
                         {variant === 'fab' ? (
                             <FAB
-                                loading={isLoading}
-                                disabled={button.isDisabled}
+                                loading={button.isLoading}
+                                disabled={isLoading || button.isLoading || button.isDisabled}
                                 variant={
                                     button.variant
                                         ? button.variant
@@ -57,9 +69,9 @@ const ActionGroupButtons = ({
                             <Button
                                 compact={button.compact}
                                 theme={button.theme}
-                                loading={isLoading}
+                                loading={button.isLoading}
                                 textColor={button.textColor}
-                                disabled={isLoading || button.isDisabled}
+                                disabled={isLoading || button.isLoading || button.isDisabled}
                                 mode={
                                     button.mode
                                         ? button.mode

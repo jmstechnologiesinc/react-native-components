@@ -1,11 +1,19 @@
 import React, { useRef, useEffect, useMemo } from 'react';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
+import { TextInput } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { Config } from '../Config';
 
+/**
+ * A place picked from Google's suggestions. By default its input is a search bar under the section's `title`.
+ * `mode="outlined"`, a form's field: an outlined text field labelled `title`, as the form's other fields
+ * (`mode="outlined"`), through the places library's `textInputProps.InputComp`; its trailing clear icon does what the
+ * search bar's does (`onClear`).
+ */
 const AutoCompleteInput = ({
     title,
+    mode,
     placeholder,
     icon,
     value = '',
@@ -35,8 +43,20 @@ const AutoCompleteInput = ({
         [isGpsPlaceShown, gpsPlaceDescription]
     );
 
+    const outlined = mode === 'outlined';
+    const outlinedInputProps = outlined
+        ? {
+              InputComp: TextInput,
+              mode: 'outlined',
+              label: localized(title),
+              right: value ? (
+                  <TextInput.Icon icon="close" accessibilityLabel={localized('clearField')} onPress={onClear} />
+              ) : undefined,
+          }
+        : null;
+
     return (
-        <ScreenWrapper.Section title={localized(title)}>
+        <ScreenWrapper.Section title={outlined ? undefined : localized(title)}>
             <GooglePlacesAutocomplete
                 ref={ref}
                 predefinedPlaces={gpsPlaces}
@@ -54,6 +74,7 @@ const AutoCompleteInput = ({
                     onBlur: () => {
                         onBlur?.();
                     },
+                    ...outlinedInputProps,
                 }}
                 // Places API (New) Autocomplete, on the phone and on the web alike: it answers browsers directly, so no
                 // proxy. The host's key (Config: react-native-config on the phone, configureComponents on the web),
