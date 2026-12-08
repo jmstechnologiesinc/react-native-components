@@ -21,6 +21,7 @@ const DefaultCartStore = memo(
         addTitle,
         showProductDescription,
         disabled,
+        quantityDisabled,
         onEdit,
         onDelete,
         onAdd,
@@ -53,6 +54,7 @@ const DefaultCartStore = memo(
                             line={line}
                             showDescription={showProductDescription}
                             disabled={disabled}
+                            quantityDisabled={quantityDisabled}
                             onPress={editLine}
                             onRemove={removeLine}
                             onQuantityChange={onQuantityChange ? changeQuantity : undefined}
@@ -75,7 +77,8 @@ DefaultCartStore.displayName = 'DefaultCartStore';
  * Each store is the default composition (DefaultCartStore) unless the host composes its own with `renderStore(store)`
  * from the cart's pieces (Cart.Store, Cart.Line, Cart.AddItem). `renderStoreFooter(store)` draws under a store (the
  * review's tips). `onQuantityChange(vendorId, cartId, cartIndustryId, quantity)`: each line carries its quantity
- * selector (the cart; the review leaves it out). `isDisabled`: every action of the cart is disabled while its order is on its way (owner,
+ * selector. `isQuantityDisabled`: the selectors show their counts, disabled, the lines still pressable (the review;
+ * owner, 2026-12-08). `isDisabled`: every action of the cart is disabled while its order is on its way (owner,
  * 2026-12-06).
  */
 const CartList = ({
@@ -91,6 +94,7 @@ const CartList = ({
     renderStore,
     renderStoreFooter,
     isDisabled = false,
+    isQuantityDisabled = false,
     listHeaderComponent,
     listFooterComponent,
     listBottomComponent,
@@ -123,6 +127,7 @@ const CartList = ({
                             addTitle={addTitle}
                             showProductDescription={showProductDescription}
                             disabled={isDisabled}
+                            quantityDisabled={isQuantityDisabled}
                             onEdit={onEdit}
                             onDelete={onDelete}
                             onAdd={onAdd}
@@ -137,6 +142,7 @@ const CartList = ({
             addTitle,
             showProductDescription,
             isDisabled,
+            isQuantityDisabled,
             onAdd,
             onDelete,
             onEdit,

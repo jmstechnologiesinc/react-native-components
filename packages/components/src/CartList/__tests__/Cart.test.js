@@ -121,19 +121,30 @@ describe('Cart', () => {
         expect(onQuantityChange).toHaveBeenCalledWith('store-a', 'burger-line', 'Restaurant', 3);
     });
 
-    it("puts each line's remove button on the right of its selector", () => {
+    it('trails each line with its selector alone, no remove button, the line leaving by its swipe', () => {
         const onDelete = jest.fn();
         const tree = renderCart({ onQuantityChange: jest.fn(), onDelete });
         const trailing = tree.root.findAllByType(CartLineQuantity)[0].parent;
-        const [selector, remove] = trailing.children;
 
-        expect(selector.type).toBe(CartLineQuantity);
-        expect(remove.props).toEqual(
-            expect.objectContaining({ testID: 'cart-line-remove', accessibilityLabel: 'Remove' })
-        );
+        expect(trailing.children.map((child) => child.type)).toEqual([CartLineQuantity]);
+        expect(tree.root.findAllByProps({ testID: 'cart-line-remove' })).toHaveLength(0);
 
-        act(() => remove.props.onPress());
+        act(() => tree.root.findAllByType(SwipeToDelete)[0].props.onSwipeableRightOpen());
         expect(onDelete).toHaveBeenCalledWith('store-a', 'burger-line', 'Restaurant');
+    });
+
+    it('with its quantity disabled (the review), shows each selector disabled and keeps the line pressable', () => {
+        const onEdit = jest.fn();
+        const tree = renderCart({ onQuantityChange: jest.fn(), onEdit, isQuantityDisabled: true });
+
+        expect(tree.root.findAllByType(CartLineQuantity).map((selector) => selector.props.isDisabled)).toEqual([
+            true,
+            true,
+        ]);
+        expect(tree.root.findAllByType(ProductListItem)[0].props.disabled).toBe(false);
+
+        act(() => tree.root.findAllByType(ProductListItem)[0].props.onPress());
+        expect(onEdit).toHaveBeenCalledWith(burger, VENDOR, 'Restaurant');
     });
 
     it('draws no divider between lines', () => {
