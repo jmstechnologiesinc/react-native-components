@@ -7,48 +7,18 @@ import { MD3Colors } from 'react-native-paper';
 const { dinero, toDecimal } = require('dinero.js');
 import I18n from 'i18n-js';
 
-const recursiveAttributeGroup = ({ parentId, attributeGroup }) => {
-    const results = [];
-
-    if (!parentId) return null;
-
-    // Declared: an undeclared loop variable throws in strict mode (the web bundle), as DynamicForm's did.
-    for (const attributeOption in attributeGroup) {
-        if (attributeGroup[attributeOption].parentId === parentId) {
-            results.push({
-                ...attributeGroup[attributeOption],
-                ...recursiveAttributeGroup({ parentId: attributeOption, attributeGroup }),
-            });
-        }
-    }
-
-    return results;
-};
-
-const renderRecursiveAttributeGroup = (attributeGroup) => {
-    const results = [];
-    for (const index in attributeGroup) {
-        if (attributeGroup[index].parentId === null) {
-            results.push(
-                ...recursiveAttributeGroup({
-                    parentId: attributeGroup[index].id,
-                    attributeGroup,
-                })
-            );
-        }
-    }
-
-    return results;
-};
+// The line's options are read as the cart's line reads them (cartLineModel).
+import { chosenOptions } from './cartLineModel';
 
 /**
- * A line's chosen options, one row each with its own price, under the line (the order's view and the cart's).
+ * A line's chosen options, one row each with its own price, under the line (the order's view; the cart's line names
+ * them in its supporting text, Cart.Line).
  *
  * @param {{data: object, showAttributeQuantity?: boolean, disabled?: boolean, onEdit?: () => void}} props `data` the
- *     cart line; `disabled` while the order it belongs to is on its way (owner, 2026-12-06)
+ *     line; `disabled` while the order it belongs to is on its way (owner, 2026-12-06)
  */
-export const CartListAttributeRows = ({ data, showAttributeQuantity, disabled, onEdit }) =>
-    renderRecursiveAttributeGroup(data.attributeGroup).map((item, index) => (
+const CartListAttributeRows = ({ data, showAttributeQuantity, disabled, onEdit }) =>
+    chosenOptions(data.attributeGroup).map((item, index) => (
         <JMSList.Item
             key={`attribute-group-${item.id}-${index}`}
             title={item.title}
@@ -97,7 +67,7 @@ const CartListProductItem = ({
         descriptionList.push(data.description);
     }
 
-    const attributeGroup = renderRecursiveAttributeGroup(data.attributeGroup);
+    const attributeGroup = chosenOptions(data.attributeGroup);
 
     if (interpunctAttributeGroup && attributeGroup.length > 0) {
         if (!descriptionList.length) {
