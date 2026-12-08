@@ -290,7 +290,9 @@
         "loadMore": "Cargar más",
         "sortBy": "Ordenar por %{column}",
         "profilePhoto": "Foto de perfil",
-        "noProfilePhoto": "Sin foto de perfil"
+        "noProfilePhoto": "Sin foto de perfil",
+        "removeOne": "Quitar uno",
+        "addOne": "Añadir uno"
     },
     "noLocation": "Sin ubicación",
     "taxCode": "Código fiscal",
@@ -497,6 +499,7 @@
     "atLeast": "al menos",
     "requiredLeast": "Requerido al menos",
     "selected": "seleccionado",
+    "quantity": "Cantidad",
     "quantityExceedsStock": "La cantidad supera el stock disponible. Solo hay",
     "available": "disponible",
     "of": "de",

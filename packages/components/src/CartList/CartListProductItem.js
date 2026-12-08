@@ -2,8 +2,7 @@ import React from 'react';
 
 import { interpunct } from '@jmstechnologiesinc/commons';
 import * as JMSList from '../List/List';
-import { appTheme } from '../Theme/appTheme';
-import { MD3Colors } from 'react-native-paper';
+import { appTheme, useAppTheme } from '../Theme/appTheme';
 const { dinero, toDecimal } = require('dinero.js');
 import I18n from 'i18n-js';
 
@@ -57,6 +56,7 @@ const CartListProductItem = ({
     interpunctAttributeGroup = true,
     showProductDescription = true,
 }) => {
+    const { colors } = useAppTheme();
     const descriptionList = [];
 
     if (data.isValid === false) {
@@ -84,7 +84,7 @@ const CartListProductItem = ({
                 description={descriptionList}
                 titleNumberOfLines={titleNumberOfLines}
                 descriptionNumberOfLines={descriptionNumberOfLines}
-                descriptionStyle={data.isValid === false ? { color: MD3Colors.error50 } : null}
+                descriptionStyle={data.isValid === false ? { color: colors.error } : null}
                 left={() => <JMSList.MetaBadged quantity={data.cartQuantity} />}
                 right={() => <JMSList.MetaBadged title={I18n.l('currency', toDecimal(dinero(data.price)))} />}
                 onPress={onEdit}

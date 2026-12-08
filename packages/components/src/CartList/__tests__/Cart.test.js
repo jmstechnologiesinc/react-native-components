@@ -5,7 +5,7 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { FlatList } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Badge, Provider, Text } from 'react-native-paper';
 import { CART_ITEM_TYPE } from '@jmstechnologiesinc/cart';
@@ -13,9 +13,10 @@ import { CART_ITEM_TYPE } from '@jmstechnologiesinc/cart';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import ButtonWrapper from '../../ButtonWrapper/ButtonWrapper';
+import ListDivider from '../../ListRow/ListDivider';
 import ProductListItem from '../../ProductList/ProductListItem';
-import QuantityButton from '../../QuantityButton/QuantityButton';
 import SwipeToDelete from '../../SwipeToDelete/SwipeToDelete';
+import CartLineQuantity from '../CartLineQuantity';
 import Cart from '..';
 
 // The cart is composed from its pieces (Cart.List → Cart.Store → Cart.Line, Cart.AddItem); each line is the M3 kit's
@@ -102,7 +103,50 @@ describe('Cart', () => {
 
         expect(texts(tree)).toEqual(expect.arrayContaining(['Burger', '$14.00', '2 × $7.00', 'Fries', '$3.00']));
         expect(tree.root.findAllByType(Badge)).toHaveLength(0);
-        expect(tree.root.findAllByType(QuantityButton)).toHaveLength(0);
+        expect(tree.root.findAllByType(CartLineQuantity)).toHaveLength(0);
+    });
+
+    it('with a quantity handler, trails each line with its selector and puts its price in its supporting text', () => {
+        const onQuantityChange = jest.fn();
+        const tree = renderCart({ onQuantityChange });
+        const selectors = tree.root.findAllByType(CartLineQuantity);
+
+        expect(selectors).toHaveLength(2);
+        expect(selectors[0].props).toEqual(expect.objectContaining({ value: 2, minQuantity: 1 }));
+        expect(texts(tree)).toEqual(expect.arrayContaining(['Burger', '$14.00', 'Fries', '$3.00']));
+        expect(texts(tree)).not.toContain('2 × $7.00');
+        expect(tree.root.findAllByType(ProductListItem)[0].props.formattedPrice).toBeUndefined();
+
+        act(() => selectors[0].props.onPress(3));
+        expect(onQuantityChange).toHaveBeenCalledWith('store-a', 'burger-line', 'Restaurant', 3);
+    });
+
+    it("puts each line's remove button on the right of its selector", () => {
+        const onDelete = jest.fn();
+        const tree = renderCart({ onQuantityChange: jest.fn(), onDelete });
+        const trailing = tree.root.findAllByType(CartLineQuantity)[0].parent;
+        const [selector, remove] = trailing.children;
+
+        expect(selector.type).toBe(CartLineQuantity);
+        expect(remove.props).toEqual(
+            expect.objectContaining({ testID: 'cart-line-remove', accessibilityLabel: 'Remove' })
+        );
+
+        act(() => remove.props.onPress());
+        expect(onDelete).toHaveBeenCalledWith('store-a', 'burger-line', 'Restaurant');
+    });
+
+    it('draws no divider between lines', () => {
+        const tree = renderCart();
+
+        expect(tree.root.findAllByType(ListDivider)).toHaveLength(0);
+    });
+
+    it("draws the selector in the style Paper hands the row's trailing element", () => {
+        const tree = renderCart({ onQuantityChange: jest.fn() });
+        const trailing = tree.root.findAllByType(CartLineQuantity)[0].parent;
+
+        expect(StyleSheet.flatten(trailing.props.style)).toEqual(expect.objectContaining({ marginLeft: 16 }));
     });
 
     it('keys every entry apart, so the list draws no duplicate keys', () => {

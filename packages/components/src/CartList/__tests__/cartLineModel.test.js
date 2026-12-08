@@ -51,6 +51,12 @@ describe('cartLineModel', () => {
         expect(lineSupportingText(withOptions, { showDescription: true })).toBe('2 × $7.00 · Large · Grilled');
     });
 
+    it('starts with what the line costs when its selector shows its units', () => {
+        const withOptions = line({ attributeGroup: SIZE });
+
+        expect(lineSupportingText(withOptions, { withSelector: true })).toBe('$16.50 · Large');
+    });
+
     it('flags a refused or out-of-stock line only', () => {
         expect(lineHasProblem(line())).toBe(false);
         expect(lineHasProblem(line({ isValid: false }))).toBe(true);

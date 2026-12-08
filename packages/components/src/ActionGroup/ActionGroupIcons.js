@@ -19,6 +19,9 @@ const ActionGroupIcons = ({ icons, onPress }) => {
                     icon={icon.icon}
                     iconColor={icon.iconColor}
                     disabled={icon.isDisabled}
+                    // An icon button's name is its action's title, as ActionGroupButtons names its buttons
+                    // (reactnative.dev/docs/accessibility: an icon-only control needs an accessible name).
+                    accessibilityLabel={icon.title}
                     onPress={() => onPress?.(icon)}
                     style={{ ...(index === 0 && { marginLeft: 0 }) }}
                 />

@@ -47,11 +47,12 @@ export const lineTotal = (line) => calculateCartProductTotal([{ ...line, price: 
 
 /**
  * The line's supporting text: its units at their price, then its chosen options and, where the host shows it, its
- * description, one after another.
+ * description, one after another. `withSelector`: the line carries its quantity selector, which shows its units, so
+ * the text starts with what the line costs (owner, 2026-12-08: «put the price on the description»).
  */
-export const lineSupportingText = (line, { showDescription = false } = {}) =>
+export const lineSupportingText = (line, { showDescription = false, withSelector = false } = {}) =>
     interpunct([
-        `${line.cartQuantity} × ${formatCurrency(linePrice(line))}`,
+        withSelector ? formatCurrency(lineTotal(line)) : `${line.cartQuantity} × ${formatCurrency(linePrice(line))}`,
         ...chosenOptions(line.attributeGroup).map((option) => option.title),
         showDescription ? line.description : null,
     ]);

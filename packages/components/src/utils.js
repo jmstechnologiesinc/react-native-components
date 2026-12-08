@@ -12,7 +12,6 @@ export const makeLinkingCall = (phoneNumber) => {
     if (Platform.OS === 'android') {
         Linking.openURL(`tel: +${phoneNumber}`);
     } else {
-        console.log('Call');
         Linking.openURL(`telprompt:: +${phoneNumber}`);
     }
 };
@@ -124,9 +123,8 @@ const AVATAR_SIZE = 64;
  */
 const IMAGE_SIZE = Object.freeze({
     /**
-     * A list row's leading photo (ListPhoto): MD3's list item leading image, 56 × 56 dp with square corners in
-     * Baseline (Compose material3 ListTokens ItemLeadingImageWidth/Height, ItemLeadingImageShape CornerNone), Paper's
-     * List.Image size.
+     * A list row's leading photo (ListPhoto): MD3's list item leading image, 56 × 56 dp (Compose material3 ListTokens
+     * ItemLeadingImageWidth/Height), Paper's List.Image size; its corners are Expressive's 8 dp (ListPhoto).
      */
     listPhoto: 56,
     /**

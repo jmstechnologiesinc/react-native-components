@@ -1,11 +1,9 @@
 import React, { forwardRef, useImperativeHandle, useRef } from 'react';
-import { Dimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { useSharedValue, useDerivedValue } from 'react-native-reanimated';
 
 import AnimatedCrosshairsGpsIcon from './AnimatedCrosshairsGpsIcon';
-import { AnimatedBottomSheet, MIDDLE_SNAP_POINT } from './AnimatedBottomSheet';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+import { AnimatedBottomSheet, middleSnapPointOf } from './AnimatedBottomSheet';
 
 const GorhomBottomSheetWrapper = forwardRef(
     (
@@ -27,9 +25,11 @@ const GorhomBottomSheetWrapper = forwardRef(
         ref
     ) => {
         const animatedBottomSheetRef = useRef();
+        // The window as it is now, not at module load (reactnative.dev/docs/dimensions).
+        const { height: windowHeight } = useWindowDimensions();
 
         const animatedBottomSheetIndex = useSharedValue(0);
-        const animatedBottomSheetPosition = useSharedValue(SCREEN_HEIGHT);
+        const animatedBottomSheetPosition = useSharedValue(windowHeight);
 
         const crosshairsGpsIconAnimatedIndex = useDerivedValue(() => animatedBottomSheetIndex.value);
         const crosshairsGpsIconAnimatedPosition = useDerivedValue(() => animatedBottomSheetPosition.value);
@@ -60,8 +60,8 @@ const GorhomBottomSheetWrapper = forwardRef(
         // still never reporting a padding larger than the map can usefully
         // fit content into.
         const getAnimatedPositionBeforeMiddleSnapPoint = (callback) => {
-            const position = SCREEN_HEIGHT - crosshairsGpsIconAnimatedPosition.value;
-            callback(Math.min(Math.max(position, 0), MIDDLE_SNAP_POINT));
+            const position = windowHeight - crosshairsGpsIconAnimatedPosition.value;
+            callback(Math.min(Math.max(position, 0), middleSnapPointOf(windowHeight)));
         };
 
         const onchange = () => {

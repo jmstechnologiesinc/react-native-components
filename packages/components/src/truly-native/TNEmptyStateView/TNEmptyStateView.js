@@ -66,7 +66,6 @@ const TNEmptyStateView = ({
                 <Button
                     mode={buttonMode}
                     style={{ marginTop: appTheme.spacing.x12 }}
-                    uppercase
                     icon={emptyStateConfig.buttonIcon}
                     loading={isPastInstant}
                     disabled={emptyStateConfig.buttonDisabled || Boolean(isLoading)}

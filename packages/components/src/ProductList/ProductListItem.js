@@ -22,7 +22,8 @@ import { IMAGE_SIZE, imageKitListImage, imageKitListImagelqip } from '../utils';
 // `selected`: the product the detail beside the catalog shows (MD3 list-detail), marked as any selected row.
 // `descriptionStyle`: Paper's, for a row whose supporting text reports a problem (a cart line it cannot order as it is,
 // in the error color; owner, 2026-12-04). The catalog passes none. `disabled`: the row cannot be pressed while the
-// order it belongs to is on its way (owner, 2026-12-06).
+// order it belongs to is on its way (owner, 2026-12-06). `right`: Paper's, the row's trailing element (the M3 kit's
+// trailing slot: a cart line's quantity selector; owner, 2026-12-07 REV 3 and 2026-12-08). The catalog passes none.
 const ProductListItem = ({
     title,
     photo,
@@ -32,6 +33,7 @@ const ProductListItem = ({
     isOutofStock,
     formattedQuantity,
     left,
+    right,
     selected = false,
     descriptionStyle,
     disabled = false,
@@ -66,6 +68,7 @@ const ProductListItem = ({
             disabled={disabled}
             onPress={onPress}
             left={left}
+            right={right}
             // `photo` is the product's first photo (`{ path, kind, … }`), fetched at the size it is drawn at, with its
             // 40 px placeholder (every public photo's, owner 2026-12-04).
             photo={photo ? imageKitListImage(photo, IMAGE_SIZE.listPhoto) : undefined}
@@ -88,6 +91,7 @@ function areEqual(prevProps, nextProps) {
         prevProps.fulfillmentMethodFilter !== nextProps.fulfillmentMethodFilter ||
         prevProps.selected !== nextProps.selected ||
         prevProps.descriptionStyle !== nextProps.descriptionStyle ||
+        prevProps.right !== nextProps.right ||
         prevProps.disabled !== nextProps.disabled
     ) {
         return false;

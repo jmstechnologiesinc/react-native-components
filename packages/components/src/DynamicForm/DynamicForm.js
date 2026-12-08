@@ -5,7 +5,7 @@ import { FlatList, Animated, View } from 'react-native';
 const { dinero, toDecimal } = require('dinero.js');
 import I18n from 'i18n-js';
 
-import { List, MD3Colors } from 'react-native-paper';
+import { List } from 'react-native-paper';
 import {
     dynamicFormInitializeGroup,
     dynamicFormToggleCheckRadioValue,
@@ -14,6 +14,7 @@ import {
 import DynamicFormSwitch from './DynamicFormSwitch';
 import ListDivider from '../ListRow/ListDivider';
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
 const animatedValue = new Animated.Value(0);
@@ -50,6 +51,7 @@ const DynamicForm = ({
     onContentOffsetYScroll,
     contentOffsetY,
 }) => {
+    const { colors } = useAppTheme();
     const contentOffsetYRangeRef = useRef(false);
     const scrollY = useRef(animatedValue).current;
 
@@ -131,7 +133,7 @@ const DynamicForm = ({
                 title={item.title}
                 description={initialState[item.id]?.formattedQuantity || item.formattedQuantity}
                 descriptionStyle={{
-                    ...((initialState[item.id] || item)?.isValid ? null : { color: MD3Colors.error50 }),
+                    ...((initialState[item.id] || item)?.isValid ? null : { color: colors.error }),
                 }}
             >
                 {item.data?.map((data) => {

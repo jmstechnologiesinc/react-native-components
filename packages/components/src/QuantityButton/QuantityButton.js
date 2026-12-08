@@ -8,6 +8,7 @@ import { IconButton, Text } from 'react-native-paper';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
 import { useAppTheme } from '../Theme/appTheme';
+import { localized } from '../Localization/Localization';
 
 const QuantityButton = ({ value, minQuantity, maxQuantity, isDisabled, onPress }) => {
     const { colors, roundness, spacing } = useAppTheme();
@@ -56,6 +57,8 @@ const QuantityButton = ({ value, minQuantity, maxQuantity, isDisabled, onPress }
                 disabled={isDecreaseButtonDisabled}
                 icon={MATERIAL_ICONS.decrease}
                 iconColor={colors.onSecondaryContainer}
+                // An icon-only button needs an accessible name (reactnative.dev/docs/accessibility).
+                accessibilityLabel={localized('global.removeOne')}
                 onPress={onDecrease}
                 style={target}
             />
@@ -70,6 +73,7 @@ const QuantityButton = ({ value, minQuantity, maxQuantity, isDisabled, onPress }
                 disabled={isIncreaseButtonDisabled}
                 icon={MATERIAL_ICONS.increment}
                 iconColor={colors.onSecondaryContainer}
+                accessibilityLabel={localized('global.addOne')}
                 onPress={onIncrease}
                 style={target}
             />

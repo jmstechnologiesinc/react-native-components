@@ -18,7 +18,16 @@
 // Out of scope on purpose (used only by DriverApp, which the web stubs out entirely): DrawTurnByTurnRoute,
 // BusinessIconMarker and HeatMap stay no-ops, in index.web.js.
 
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import React, {
+    forwardRef,
+    useCallback,
+    useEffect,
+    useEffectEvent,
+    useImperativeHandle,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 import Map, { GeolocateControl, Layer, Marker, Source, useMap } from 'react-map-gl/mapbox';
@@ -30,6 +39,7 @@ import { Text, TouchableRipple } from 'react-native-paper';
 import { Config } from '../Config';
 import { appTheme } from '../Theme/appTheme';
 import MapboxGLWrapperContainer from './MapboxGLWrapperContainer';
+import { directionsError } from './directionsError';
 import carIcon from './assets/car.png';
 
 const DEFAULT_ZOOM = 15;
@@ -208,7 +218,7 @@ const routeFeature = (coordinates) => ({
 });
 
 export const MapboxGLWrapperDriverRouteMonitoring = forwardRef(
-    ({ originLocation, dropoffLocation, onLocationPress }, ref) => {
+    ({ originLocation, dropoffLocation, onLocationPress, onError }, ref) => {
         const [route, setRoute] = useState([]);
         const [snapPoint, setSnapPoint] = useState(0);
         const boundingBoxRef = useRef(null);
@@ -233,12 +243,25 @@ export const MapboxGLWrapperDriverRouteMonitoring = forwardRef(
             onCameraChanged: () => {},
         }));
 
+        // A failure is the host's to record (its error log), never swallowed: an Effect Event, so a new `onError`
+        // from the host does not fetch the route again (react.dev, «Separating Events from Effects»).
+        const reportError = useEffectEvent((error) => onError?.(error, { source: 'directions' }));
+
+        // The coordinates are the dependencies, as numbers: the arrays above are new on every render
+        // (react.dev, «Removing Effect dependencies»: depend on primitives, not on objects created while rendering).
+        const [originLongitude, originLatitude] = origin ?? [];
+        const [destinationLongitude, destinationLatitude] = destination ?? [];
         useEffect(() => {
-            if (!origin || !destination) return;
+            if (
+                !isCoordinate(originLongitude, originLatitude) ||
+                !isCoordinate(destinationLongitude, destinationLatitude)
+            ) {
+                return undefined;
+            }
 
             const url =
                 `https://api.mapbox.com/directions/v5/mapbox/driving/` +
-                `${origin[0]},${origin[1]};${destination[0]},${destination[1]}` +
+                `${originLongitude},${originLatitude};${destinationLongitude},${destinationLatitude}` +
                 `?geometries=geojson&overview=full&access_token=${Config.MAPBOX_ACCESS_TOKEN}`;
 
             let cancelled = false;
@@ -246,15 +269,21 @@ export const MapboxGLWrapperDriverRouteMonitoring = forwardRef(
             fetch(url)
                 .then((response) => response.json())
                 .then((json) => {
-                    if (!cancelled && json.routes?.length) setRoute(json.routes[0].geometry.coordinates);
+                    if (cancelled) return;
+                    if (json.routes?.length) {
+                        setRoute(json.routes[0].geometry.coordinates);
+                    } else {
+                        reportError(directionsError(json));
+                    }
                 })
-                .catch((error) => console.log('[route] directions error:', error?.message || error));
+                .catch((error) => {
+                    if (!cancelled) reportError(error);
+                });
 
             return () => {
                 cancelled = true;
             };
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-        }, [origin?.[0], origin?.[1], destination?.[0], destination?.[1]]);
+        }, [originLongitude, originLatitude, destinationLongitude, destinationLatitude]);
 
         const shape = useMemo(() => (route.length >= 2 ? routeFeature(route) : null), [route]);
 

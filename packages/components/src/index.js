@@ -23,7 +23,7 @@ export { default as StickySectionList } from './StickySectionList/StickySectionL
 export { default as PhotoGallery } from './PhotoGallery/PhotoGallery';
 export { default as Accounting } from './Accounting/Accounting';
 export { default as ChipList } from './ChipList/ChipList';
-export { default as Order, formatQuickOrderViewDescription, orderLeadingOf } from './Order';
+export { default as Order, formatQuickOrderViewDescription, orderLeadingOf, listenToDriverPosition } from './Order';
 export { default as Earnings, EARNINGS_RANGES, EARNINGS_RANGES_MAPPING, rangeLabelKeyOf } from './Earnings';
 export {
     orderListStatus,

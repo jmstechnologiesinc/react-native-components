@@ -26,10 +26,6 @@ export const checkAndAskForPermission = async () => {
             navigator.permissions
                 .query({ name: 'geolocation' })
                 .then((result) => {
-                    result.onchange = () => {
-                        console.log(result.state);
-                    };
-
                     if (result.state === 'prompt') {
                         gpsLocation();
                     }

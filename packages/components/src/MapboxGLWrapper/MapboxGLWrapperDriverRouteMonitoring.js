@@ -1,9 +1,10 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
 import Config from 'react-native-config';
 import MapboxGL from '@rnmapbox/maps';
 import { appTheme } from '../Theme/appTheme';
 import MapboxGLWrapper from './MapboxGLWrapper';
+import { directionsError } from './directionsError';
 
 // Uber-style follow camera: locked on the car at a close driving zoom.
 const FOLLOW_ZOOM = 16;
@@ -50,7 +51,11 @@ const lineFeatureCollection = (coordinates) => ({
 // then lock the camera onto the car. That is right for live trip tracking,
 // but wrong for a screen where the user is still COMPARING drivers — there
 // the destination must stay on screen, so those callers pass false.
-const MapboxGLWrapperDriverRouteMonitoring = forwardRef(({ originLocation, dropoffLocation, onLocationPress, autoFollow = true }, ref) => {
+//
+// `onError(error, { source: 'directions' })` reports a route the Directions
+// API could not give (a failed request, or an answer without a route), for the
+// host's error log; the map keeps drawing what it has.
+const MapboxGLWrapperDriverRouteMonitoring = forwardRef(({ originLocation, dropoffLocation, onLocationPress, autoFollow = true, onError }, ref) => {
     // Full route geometry, fetched ONLY when necessary (see the effect below).
     const [route, setRoute] = useState([]);
     const fetchingRef = useRef(false);
@@ -163,29 +168,43 @@ const MapboxGLWrapperDriverRouteMonitoring = forwardRef(({ originLocation, dropo
             : null;
 
     // Fetch the route ONLY when necessary: nothing fetched yet, or the driver
-    // has gone off the fetched route. Runs on movement but almost never fetches.
-    useEffect(() => {
-        if (!liveOrigin || !destinationCoords || fetchingRef.current) return;
-        const needsFetch = route.length === 0 || nearestOnRoute(route, liveOrigin).distance > OFF_ROUTE_METERS;
+    // has gone off the fetched route. The check is an Effect Event (react.dev,
+    // «Separating Events from Effects»): it runs on movement and reads the
+    // latest `route` and `onError` without reacting to them, so a new route
+    // never re-runs it (a driver still off a fresh route would otherwise fetch
+    // in a loop) and a new `onError` from the host fetches nothing. A failure is
+    // the host's to record (its error log), never swallowed.
+    const checkRoute = useEffectEvent((origin, destination) => {
+        if (fetchingRef.current) return;
+        const needsFetch = route.length === 0 || nearestOnRoute(route, origin).distance > OFF_ROUTE_METERS;
         if (!needsFetch) return;
 
         fetchingRef.current = true;
-        const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${liveOrigin[0]},${liveOrigin[1]};${destinationCoords[0]},${destinationCoords[1]}?geometries=geojson&overview=full&access_token=${Config.MAPBOX_ACCESS_TOKEN}`;
+        const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${origin[0]},${origin[1]};${destination[0]},${destination[1]}?geometries=geojson&overview=full&access_token=${Config.MAPBOX_ACCESS_TOKEN}`;
         fetch(url)
             .then((r) => r.json())
             .then((json) => {
                 if (json.routes?.length) {
                     setRoute(json.routes[0].geometry.coordinates);
                 } else {
-                    console.log('[route] no route returned:', json?.message);
+                    onError?.(directionsError(json), { source: 'directions' });
                 }
             })
-            .catch((e) => console.log('[route] directions error:', e?.message || e))
+            .catch((error) => onError?.(error, { source: 'directions' }))
             .finally(() => {
                 fetchingRef.current = false;
             });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [originLocation?.latitude, originLocation?.longitude, destinationCoords?.[0], destinationCoords?.[1]]);
+    });
+
+    // The coordinates are the dependencies, as numbers: `liveOrigin` and
+    // `destinationCoords` are new arrays on every render (react.dev, «Removing
+    // Effect dependencies»).
+    const [originLongitude, originLatitude] = liveOrigin ?? [];
+    const [destinationLongitude, destinationLatitude] = destinationCoords ?? [];
+    useEffect(() => {
+        if (!Number.isFinite(originLongitude) || !Number.isFinite(destinationLongitude)) return;
+        checkRoute([originLongitude, originLatitude], [destinationLongitude, destinationLatitude]);
+    }, [originLongitude, originLatitude, destinationLongitude, destinationLatitude]);
 
     // Which vertex the driver is currently at. Cheap loop; runs per frame but the
     // heavy part (the shape below) is memoized off its RESULT, not this.

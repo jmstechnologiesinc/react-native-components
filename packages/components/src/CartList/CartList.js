@@ -16,7 +16,17 @@ import { cartEntryKey } from './cartLineModel';
  * from the cart's pieces. A host that needs another arrangement composes its own (`renderStore`).
  */
 const DefaultCartStore = memo(
-    ({ store, addTitle, showProductDescription, disabled, onEdit, onDelete, onAdd, renderStoreFooter }) => {
+    ({
+        store,
+        addTitle,
+        showProductDescription,
+        disabled,
+        onEdit,
+        onDelete,
+        onAdd,
+        onQuantityChange,
+        renderStoreFooter,
+    }) => {
         const { vendor, cartIndustryId } = store;
 
         // The cart's handlers name the line by its store (CartListWrapper's contract); the line hands back itself.
@@ -29,6 +39,10 @@ const DefaultCartStore = memo(
             [onDelete, vendor, cartIndustryId]
         );
         const addLine = useCallback(() => onAdd?.(vendor, cartIndustryId), [onAdd, vendor, cartIndustryId]);
+        const changeQuantity = useCallback(
+            (line, quantity) => onQuantityChange(vendor.id, line.cartId, cartIndustryId, quantity),
+            [onQuantityChange, vendor, cartIndustryId]
+        );
 
         return (
             <>
@@ -41,6 +55,7 @@ const DefaultCartStore = memo(
                             disabled={disabled}
                             onPress={editLine}
                             onRemove={removeLine}
+                            onQuantityChange={onQuantityChange ? changeQuantity : undefined}
                         />
                     ))}
                 </CartStore>
@@ -59,7 +74,8 @@ DefaultCartStore.displayName = 'DefaultCartStore';
  *
  * Each store is the default composition (DefaultCartStore) unless the host composes its own with `renderStore(store)`
  * from the cart's pieces (Cart.Store, Cart.Line, Cart.AddItem). `renderStoreFooter(store)` draws under a store (the
- * review's tips). `isDisabled`: every action of the cart is disabled while its order is on its way (owner,
+ * review's tips). `onQuantityChange(vendorId, cartId, cartIndustryId, quantity)`: each line carries its quantity
+ * selector (the cart; the review leaves it out). `isDisabled`: every action of the cart is disabled while its order is on its way (owner,
  * 2026-12-06).
  */
 const CartList = ({
@@ -71,6 +87,7 @@ const CartList = ({
     onDelete,
     onEdit,
     onCheckout,
+    onQuantityChange,
     renderStore,
     renderStoreFooter,
     isDisabled = false,
@@ -109,6 +126,7 @@ const CartList = ({
                             onEdit={onEdit}
                             onDelete={onDelete}
                             onAdd={onAdd}
+                            onQuantityChange={onQuantityChange}
                             renderStoreFooter={renderStoreFooter}
                         />
                     );
@@ -123,6 +141,7 @@ const CartList = ({
             onDelete,
             onEdit,
             onCheckout,
+            onQuantityChange,
             renderStore,
             renderStoreFooter,
         ]

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { ActivityIndicator, Button, DataTable, Text } from 'react-native-paper';
@@ -70,7 +70,9 @@ const DataTableList = ({
     // «Instant (under 200ms) No indicator»); no page is asked for meanwhile (`onEndReached`).
     const isLoadingMorePastInstant = useInstantWait(loadingMore);
     const activeSort = sort === undefined ? ownSort : sort;
-    const keyOf = typeof rowKey === 'function' ? rowKey : (row) => row[rowKey];
+    // One function per `rowKey`, so the memoized row renderer below can list it as a dependency (react.dev,
+    // useCallback: every reactive value it reads is a dependency).
+    const keyOf = useMemo(() => (typeof rowKey === 'function' ? rowKey : (row) => row[rowKey]), [rowKey]);
     const shown = sortMode === SORT_MODE.CLIENT ? sortRows(rows, activeSort, columns) : rows;
     const sortLabel = (title) => (sortByLabel ? sortByLabel(title) : localized('global.sortBy', { column: title }));
     const onSort = (key) => {
@@ -98,9 +100,7 @@ const DataTableList = ({
                 />
             );
         },
-        // `keyOf` is derived from `rowKey`, a prop.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [columns, onRowPress, rowAccessibilityLabel, rowKey, selectedKey, testID]
+        [columns, keyOf, onRowPress, rowAccessibilityLabel, selectedKey, testID]
     );
 
     let footer = null;

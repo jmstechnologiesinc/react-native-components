@@ -12,13 +12,21 @@ import { IMAGE_SIZE } from '../utils';
  * arrives, its 40 px copy (`lqipUri`, imageKitListImagelqip) blurred behind it (ImageKitPlaceholderImage).
  * It is decorative: the row's title says what it shows.
  *
+ * Its corners are MD3 Expressive's (owner, 2026-12-08: «make the list item and item image according to material design
+ * 3 expressive», every list): Corner/Small, 8 dp (androidx compose material3 tokens/ListTokens.kt
+ * ItemLeadingImageExpressiveShape = CornerSmall; Baseline's ItemLeadingImageShape is CornerNone), on Paper's scale
+ * (2 × the theme's 4 dp `roundness`).
+ *
  * @param {{uri: string, lqipUri?: string, style?: any}} props `style` is the row's (`List.Item` passes its margins)
  */
 const ListPhoto = ({ uri, lqipUri, style }) => {
-    const { colors } = useAppTheme();
+    const { colors, roundness } = useAppTheme();
 
     return (
-        <View style={[style, styles.photo, { backgroundColor: colors.secondaryContainer }]} testID="list-image">
+        <View
+            style={[style, styles.photo, { backgroundColor: colors.secondaryContainer, borderRadius: 2 * roundness }]}
+            testID="list-image"
+        >
             <ImageKitPlaceholderImage uri={uri} placeholderUri={lqipUri} style={StyleSheet.absoluteFill} />
         </View>
     );

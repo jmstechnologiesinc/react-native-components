@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { Button, TextInput, Portal, Dialog, HelperText, Text, MD3Colors } from 'react-native-paper';
+import { Button, TextInput, Portal, Dialog, HelperText, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
@@ -79,7 +79,7 @@ const VerificationCodeBody = ({
                 </Dialog.Content>
             </Dialog.ScrollArea>
             <Dialog.Actions>
-                <Button onPress={onDismiss} textColor={MD3Colors.error50}>
+                <Button onPress={onDismiss}>
                     {localized('cancel')}
                 </Button>
                 <Button

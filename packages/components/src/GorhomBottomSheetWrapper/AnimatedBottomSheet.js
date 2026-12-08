@@ -1,13 +1,14 @@
 import React, { forwardRef, useCallback, useMemo } from 'react';
 import BottomSheet, { BottomSheetBackdrop } from '@jmstechnologiesinc/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Dimensions, Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { LayoutContext, useLayoutContext, useLayoutValue } from '../Layout/LayoutContext';
 import { PaneSurfaceProvider } from '../Layout/Pane';
 import { useAppTheme } from '../Theme/appTheme';
 
-const screenHeight = Dimensions.get('window').height;
-export const MIDDLE_SNAP_POINT = screenHeight * 0.75;
+// The middle snap point (the 75 % below) for the window as it is now: callers pass the height from
+// `useWindowDimensions()`, so a rotation or a resize moves it (reactnative.dev/docs/dimensions).
+export const middleSnapPointOf = (windowHeight) => windowHeight * 0.75;
 
 const SNAP_POINTS = ['50%', '75%', '100%'];
 

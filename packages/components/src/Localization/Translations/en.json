@@ -290,7 +290,9 @@
         "loadMore": "Load more",
         "sortBy": "Sort by %{column}",
         "profilePhoto": "Profile photo",
-        "noProfilePhoto": "No profile photo"
+        "noProfilePhoto": "No profile photo",
+        "removeOne": "Remove one",
+        "addOne": "Add one"
     },
     "noLocation": "No Location",
     "taxCode": "Tax Code",
@@ -497,6 +499,7 @@
     "atLeast": "at least",
     "requiredLeast": "Required at least",
     "selected": "selected",
+    "quantity": "Quantity",
     "quantityExceedsStock": "Quantity exceeds stock on hand. Only ",
     "available": "available",
     "of": "of",

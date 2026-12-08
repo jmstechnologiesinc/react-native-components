@@ -1,9 +1,9 @@
 import React from 'react';
 
-import { MD3Colors } from 'react-native-paper';
 import { TONES } from '@jmstechnologiesinc/order-narration';
 import * as ActionGroup from '../ActionGroup/ActionGroup';
 import ScreenWrapper from '../ScreenWrapper';
+import { useAppTheme } from '../Theme/appTheme';
 
 // ADR-0017 §5.4 — the buttons stop reading the status.
 //
@@ -21,11 +21,12 @@ import ScreenWrapper from '../ScreenWrapper';
 // Now the narration declares a TONE and this component decides what a tone
 // looks like here. `order-narration` ships no colour on purpose — it cannot
 // see the theme — so this table is the other half of that contract, and it is
-// the only place in the slice where MD3 tokens meet the narration.
-const styleForTone = (tone) => {
+// the only place in the slice where MD3 tokens meet the narration. The red is
+// the theme's `error` role (the theme in use), never a fixed palette tone.
+const styleForTone = (tone, colors) => {
     switch (tone) {
         case TONES.destructive:
-            return { mode: 'text', compact: true, textColor: MD3Colors.error50, contentStyle: { flexGrow: 2 } };
+            return { mode: 'text', compact: true, textColor: colors.error, contentStyle: { flexGrow: 2 } };
         case TONES.neutral:
             return { mode: 'text', compact: true, contentStyle: { flexGrow: 2 } };
         default:
@@ -33,13 +34,13 @@ const styleForTone = (tone) => {
     }
 };
 
-const fromAction = (action) => ({
+const fromAction = (action, colors) => ({
     ...action,
     // `value` is what `onPress` has always carried to the caller. It is the
     // INTENT now, not a status: nothing downstream can write it by accident.
     value: action.intent,
     icon: action.icon || undefined,
-    ...styleForTone(action.tone),
+    ...styleForTone(action.tone, colors),
 });
 
 // C6 (M96): the legacy `buttons` shape (`[{ title, value }]`, a status or an
@@ -51,8 +52,9 @@ const fromAction = (action) => ({
 // (m3.material.io, Loading indicator › Placement; Progress indicators › Usage:
 // one indicator per wait; owner, 2026-12-05).
 const OrderTransitionButtons = ({ actions, onPress, pendingIntent = null }) => {
+    const { colors } = useAppTheme();
     const rendered = actions?.map((action) => ({
-        ...fromAction(action),
+        ...fromAction(action, colors),
         isLoading: pendingIntent !== null && action.intent === pendingIntent,
     }));
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { Button, TextInput, Portal, Dialog, HelperText, Text, ProgressBar, MD3Colors } from 'react-native-paper';
+import { Button, TextInput, Portal, Dialog, HelperText, Text, ProgressBar } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
 import { StyleSheet } from 'react-native';
@@ -22,7 +22,7 @@ const CustomAlert = ({ isVisible, onDismiss, title, description }) => {
                     </Dialog.ScrollArea>
                 ) : null}
                 <Dialog.Actions>
-                    <Button onPress={onDismiss} textColor={MD3Colors.error50}>
+                    <Button onPress={onDismiss}>
                         {localized('cancel')}
                     </Button>
                 </Dialog.Actions>
