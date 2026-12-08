@@ -15,8 +15,12 @@ import { EXPRESSIVE_SPRINGS, springConfig } from '../Theme/motion';
  * cart and review lines only, the product view keeps its selector): the count in a circle of the selector's own tonal
  * fill, MD3's 40 dp icon button container within its 48 dp target, that grows into the line's QuantityButton, as it is.
  *
- * It opens while the pointer is on it and folds when the pointer leaves (Pressable's `onHoverIn`/`onHoverOut`), and
- * opens when pressed (a click, Enter or a touch). Nothing folds it on a timer (owner: «without atajos or invento»): no
+ * It opens while a mouse or pen pointer is on it and folds when that pointer leaves, and opens when pressed (a click,
+ * Enter or a touch). The pointer is followed with the DOM's `pointerenter`/`pointerleave` (React Native's
+ * `onPointerEnter`/`onPointerLeave`), which a child's own pointer events never end; Pressable's `onHoverIn`/`onHoverOut`
+ * would not do: react-native-web ends a Pressable's hover when the pointer enters a Pressable inside it (useHover
+ * `contain`), so the selector's − and + would fold it the moment it opened under the pointer. A touch's enter and leave
+ * are its press, so only a press opens it under a finger, as react-native-web's hover ignores touch. Nothing folds it on a timer (owner: «without atajos or invento»): no
  * standard defines one, so without a pointer it stays open. It grows toward the line's text, the remove button beside
  * it staying where it is, on MD3 Expressive's fast spatial spring (a small component's; Theme/motion), as the rail's
  * width moves on its spring.
@@ -57,7 +61,15 @@ const CartLineQuantity = ({ value, minQuantity, maxQuantity, isDisabled = false,
     const expand = useCallback(() => {
         if (!isDisabled) setIsExpanded(true);
     }, [isDisabled]);
-    const collapse = useCallback(() => setIsExpanded(false), []);
+    const onPointerEnter = useCallback(
+        ({ nativeEvent }) => {
+            if (nativeEvent.pointerType !== 'touch') expand();
+        },
+        [expand]
+    );
+    const onPointerLeave = useCallback(({ nativeEvent }) => {
+        if (nativeEvent.pointerType !== 'touch') setIsExpanded(false);
+    }, []);
 
     const onAccessibilityAction = useCallback(
         ({ nativeEvent }) => {
@@ -72,8 +84,8 @@ const CartLineQuantity = ({ value, minQuantity, maxQuantity, isDisabled = false,
 
     return (
         <Pressable
-            onHoverIn={expand}
-            onHoverOut={collapse}
+            onPointerEnter={onPointerEnter}
+            onPointerLeave={onPointerLeave}
             onPress={isExpanded ? undefined : expand}
             disabled={isDisabled}
             accessibilityRole="adjustable"
