@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Card, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 import { calculatableAccoutingList } from '@jmstechnologiesinc/cart';
 
 import * as JMSList from '../List/List';
@@ -14,8 +14,8 @@ const TOTAL = 'total';
  * The order's charges as a receipt (owner, 2026-12-04): each charge as an MD3 list item (Paper's List.Item, its
  * trailing supporting text), then the list's inset divider and the total last, next to the action that places the order (m3 layout,
  * spacing: «buttons should be close to the content they're affecting»), in titleMedium. The terms, a long text, follow
- * in a Paper contained card, MD3's filled card (codelab «Adaptive Material guidance», step 7: a long text in a surface
- * container). The order's review and the customer's order draw it (owner, 2026-12-04: the order «reuse the
+ * as plain bodySmall text on the pane's own surface, no card behind them (owner, 2026-12-08: «remove the background
+ * color to the notice box»). The order's review and the customer's order draw it (owner, 2026-12-04: the order «reuse the
  * component»); the other charge lists keep Accounting.
  */
 const CheckoutSummary = ({ netFeeList = [], termsAndConditions }) => {
@@ -55,11 +55,7 @@ const CheckoutSummary = ({ netFeeList = [], termsAndConditions }) => {
             ) : null}
             {termsAndConditions ? (
                 <ScreenWrapper.Container>
-                    <Card mode="contained">
-                        <Card.Content>
-                            <Text variant="bodySmall">{localized(termsAndConditions)}</Text>
-                        </Card.Content>
-                    </Card>
+                    <Text variant="bodySmall">{localized(termsAndConditions)}</Text>
                 </ScreenWrapper.Container>
             ) : null}
         </>
