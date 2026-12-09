@@ -37,7 +37,6 @@ const CheckoutSummary = ({ netFeeList = [], termsAndConditions }) => {
                         title={localizeWithParam(feeItem.label)}
                         description={feeItem.description}
                         metaTitle={feeItem.formattedValue}
-                        style={JMSList.receiptRowStyle}
                     />
                 ))}
             </JMSList.Section>
