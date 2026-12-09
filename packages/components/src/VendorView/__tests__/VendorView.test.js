@@ -117,6 +117,30 @@ describe('VendorView', () => {
         expect(details).toHaveLength(0);
     });
 
+    // Owner, 2026-12-09: while the host reads them the line keeps one line's height, empty and hidden from assistive
+    // technology, so nothing under the header moves.
+    it('keeps the line’s place while its details are read', () => {
+        const byTestID = (tree, testID) => tree.root.findAll((node) => node.props.testID === testID);
+        const pending = render(<VendorView title="Store" photos={['vendors/a.jpg']} fulfillmentDetailsLoading />);
+        const [place] = byTestID(pending, 'vendor-view-fulfillment-details-pending');
+        expect(place.props).toMatchObject({
+            style: { height: appTheme.fonts.bodySmall.lineHeight },
+            'aria-hidden': true,
+            importantForAccessibility: 'no-hide-descendants',
+        });
+
+        const answered = render(
+            <VendorView
+                title="Store"
+                photos={['vendors/a.jpg']}
+                formattedFulfillmentDetails="25 minutes"
+                fulfillmentDetailsLoading
+            />
+        );
+        expect(byTestID(answered, 'vendor-view-fulfillment-details-pending')).toHaveLength(0);
+        expect(answered.root.findAllByType(Text).map((node) => node.props.children)).toContain('25 minutes');
+    });
+
     it('draws no photo for a store without one', () => {
         const tree = render(<VendorView title="Store" photos={[]} />);
         expect(tree.root.findAll((node) => node.props.testID === 'photo-gallery-band')).toHaveLength(0);

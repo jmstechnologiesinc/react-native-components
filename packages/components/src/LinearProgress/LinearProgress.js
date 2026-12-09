@@ -23,13 +23,18 @@ const TRACK_HEIGHT = appTheme.spacing.x1;
  */
 const LinearProgress = ({ style, indeterminate, visible = true, ...rest }) => {
     const isPastInstant = useInstantWait(indeterminate && visible);
+    const shown = visible && (!indeterminate || isPastInstant);
+    // Hidden, its box keeps its place but it is no progress bar to assistive technology: Paper's own stays in the tree
+    // with its label (only `busy` changes), so a screen reader found «Loading …» with nothing loading (owner,
+    // 2026-12-09).
     return (
-        <View style={[{ height: TRACK_HEIGHT }, style]}>
-            <ProgressBar
-                {...rest}
-                indeterminate={indeterminate}
-                visible={visible && (!indeterminate || isPastInstant)}
-            />
+        <View
+            style={[{ height: TRACK_HEIGHT }, style]}
+            aria-hidden={!shown}
+            accessibilityElementsHidden={!shown}
+            importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
+        >
+            <ProgressBar {...rest} indeterminate={indeterminate} visible={shown} />
         </View>
     );
 };

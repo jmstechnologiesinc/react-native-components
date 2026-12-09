@@ -29,6 +29,7 @@ const VendorView = ({
     photos,
     formattedAddress,
     formattedFulfillmentDetails,
+    fulfillmentDetailsLoading = false,
     formattedErrors = [],
     onPressVendorOverview,
     formattedHours,
@@ -113,7 +114,9 @@ const VendorView = ({
                         {/* How long and at what fee for the way of getting the order picked, worded by the host: the
                             header's subtitle as the address (the kit's Reviews header: title, subtitle, chips), not
                             under the way's button (MD3 segmented buttons: a segment holds its label text alone) nor
-                            a chip (MD3 chips: interactive elements). Owner, 2026-12-09. */}
+                            a chip (MD3 chips: interactive elements). Owner, 2026-12-09. While the host reads them
+                            (`fulfillmentDetailsLoading`) the line keeps its place, empty and silent, so what is under
+                            the header does not move when they arrive (owner, 2026-12-09). */}
                         {formattedFulfillmentDetails ? (
                             <Text
                                 variant="bodySmall"
@@ -122,6 +125,14 @@ const VendorView = ({
                             >
                                 {formattedFulfillmentDetails}
                             </Text>
+                        ) : fulfillmentDetailsLoading ? (
+                            <View
+                                style={{ height: theme.fonts.bodySmall.lineHeight }}
+                                aria-hidden
+                                accessibilityElementsHidden
+                                importantForAccessibility="no-hide-descendants"
+                                testID="vendor-view-fulfillment-details-pending"
+                            />
                         ) : null}
                     </View>
                     {chips.length > 0 && !hasPhoto ? chipRow() : null}
