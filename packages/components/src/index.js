@@ -176,6 +176,8 @@ export { default as SectionPhoto } from './Landing/SectionPhoto';
 export { default as SectionPhotoAvatar } from './Landing/SectionPhotoAvatar';
 export { default as IconCards } from './Landing/IconCards';
 export { default as PromoCards } from './Landing/PromoCards';
+// The promotional cards' 2:1 picture frame, for a host card that shows the same photographs (the app's role cards).
+export { CARD_MEDIA_ASPECT_RATIO } from './Landing/landingLayout';
 export { default as IconList } from './Landing/IconList';
 export { default as ImageCards } from './Landing/ImageCards';
 export { default as StepList } from './Landing/StepList';
