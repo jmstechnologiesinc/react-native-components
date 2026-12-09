@@ -78,6 +78,24 @@ describe('VendorView', () => {
         expect(onLayoutTitleOffsetY).toHaveBeenLastCalledWith(240);
     });
 
+    // Plan 2026-12-08, item 36: when an order placed now arrives, between the hours and the call; none untold.
+    it('shows when an order arrives, between its hours and its call, only when told', () => {
+        const props = { title: 'Store', photos: ['vendors/a.jpg'], formattedHours: 'Open until 10:00 PM' };
+        const told = render(<VendorView {...props} formattedArrival="Arrives around 7:35 PM" onPressCall={jest.fn()} />);
+        const [, arrival, call] = told.root.findAllByType(Chip);
+        expect(arrival.props).toMatchObject({
+            mode: 'outlined',
+            icon: 'timer-outline',
+            accessibilityRole: 'text',
+            children: 'Arrives around 7:35 PM',
+        });
+        expect(arrival.props.onPress).toBeUndefined();
+        expect(call.props.icon).toBe('phone');
+
+        const untold = render(<VendorView {...props} />);
+        expect(untold.root.findAll((node) => node.props.testID === 'vendor-view-arrival')).toHaveLength(0);
+    });
+
     it('draws no photo for a store without one', () => {
         const tree = render(<VendorView title="Store" photos={[]} />);
         expect(tree.root.findAll((node) => node.props.testID === 'photo-gallery-band')).toHaveLength(0);

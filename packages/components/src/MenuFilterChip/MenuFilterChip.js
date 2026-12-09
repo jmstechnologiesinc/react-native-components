@@ -8,6 +8,7 @@ import { localized } from '../Localization/Localization';
  * @typedef {object} MenuFilterOption
  * @property {string} value
  * @property {string} label as shown, localized by the host
+ * @property {boolean} [disabled] listed but not choosable yet (Paper `Menu.Item` disabled)
  */
 
 /**
@@ -80,6 +81,7 @@ const MenuFilterChip = ({
                     key={option.value}
                     title={option.label}
                     leadingIcon={current && current.value === option.value ? 'check' : undefined}
+                    disabled={option.disabled}
                     onPress={() => choose(option.value)}
                     testID={`${testID}.${option.value}`}
                 />

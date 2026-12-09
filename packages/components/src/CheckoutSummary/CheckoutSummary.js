@@ -19,8 +19,11 @@ const TOTAL = 'total';
  * on the pane's own surface, no card behind them (owner, 2026-12-08: «remove the background color to the notice box»).
  * The order's review and the customer's order draw it (owner, 2026-12-04: the order «reuse the component»); the other
  * charge lists keep Accounting.
+ *
+ * `totalTitle`: the total's title where it is not the order's final total, as the cart's estimate before its review
+ * («Estimated total», plan 2026-12-08, item 34; Baymard 2384); the total's own label otherwise.
  */
-const CheckoutSummary = ({ netFeeList = [], termsAndConditions }) => {
+const CheckoutSummary = ({ netFeeList = [], termsAndConditions, totalTitle }) => {
     if (!netFeeList.length) return null;
 
     const rows = calculatableAccoutingList(netFeeList);
@@ -47,7 +50,10 @@ const CheckoutSummary = ({ netFeeList = [], termsAndConditions }) => {
                     {/* The list's own divider, inset as its rows are (MD3 lists: 16 dp leading, 24 trailing), sets
                         the total apart from the charges. */}
                     <ListDivider />
-                    <SummaryTotal title={localizeWithParam(total.label)} value={total.formattedValue} />
+                    <SummaryTotal
+                        title={totalTitle ?? localizeWithParam(total.label)}
+                        value={total.formattedValue}
+                    />
                 </>
             ) : null}
             {termsAndConditions ? (

@@ -17,7 +17,8 @@ import { useAppTheme } from '../Theme/appTheme';
  * (28, the kit's web hero); as the whole screen it spans it edge to edge, square (the kit's mobile hero). Under it the
  * name, at the product's size, headlineSmall (owner, 2026-12-02 and 2026-12-04: not the kit's Display Medium), and the
  * address, the kit's bodySmall. Over the photo the store's chips (owner, 2026-12-04: «just leave the time and phone
- * chips»): its hours now (`formattedHours`) and an assist chip, an action, its call (`onPressCall`).
+ * chips»): its hours now (`formattedHours`) and an assist chip, an action, its call (`onPressCall`). Between them, when
+ * the host tells it, when an order placed now arrives or is ready (`formattedArrival`, plan 2026-12-08 item 36).
  *
  * `onLayoutTitleOffsetY` receives the name's distance from the view's top, so the host puts the name in its app bar
  * once the content scrolls past it (owner, 2026-12-04: the bar shows only its way back until then).
@@ -30,6 +31,7 @@ const VendorView = ({
     formattedErrors = [],
     onPressVendorOverview,
     formattedHours,
+    formattedArrival,
     onPressCall,
 }) => {
     const theme = useAppTheme();
@@ -45,6 +47,18 @@ const VendorView = ({
         formattedHours ? (
             <Chip key="hours" mode="outlined" icon="clock-outline" accessibilityRole="text" testID="vendor-view-hours">
                 {formattedHours}
+            </Chip>
+        ) : null,
+        // When an order placed now arrives or is ready («Llega hacia las 7:35 PM»), worded by the host; read as text.
+        formattedArrival ? (
+            <Chip
+                key="arrival"
+                mode="outlined"
+                icon="timer-outline"
+                accessibilityRole="text"
+                testID="vendor-view-arrival"
+            >
+                {formattedArrival}
             </Chip>
         ) : null,
         onPressCall ? (

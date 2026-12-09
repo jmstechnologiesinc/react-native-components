@@ -165,4 +165,20 @@ describe('VendorList', () => {
         expect(publicPhoto.uri).toBe('https://example.com/b.jpg');
         expect(publicPhoto.lqipUri).toBeUndefined();
     });
+
+    // Plan 2026-12-08, item 33: what the store offers now, as the host words it, then how far; every line shown.
+    it("reads a store's details and distance in its subhead, or how it serves and how far without them", () => {
+        const detailed = {
+            ...vendor('c'),
+            formattedCardDetails: ['Open until 10:00 PM', '25–35 min', 'Delivery $3.99'],
+        };
+        const tree = render(
+            <VendorList sections={[{ data: [detailed, vendor('d')] }]} withPaddingHorizontal onPress={() => {}} />
+        );
+        const [withDetails, without] = tree.root.findAllByType(Card.Title).map((title) => title.props);
+
+        expect(withDetails.subtitle).toBe('Open until 10:00 PM · 25–35 min · Delivery $3.99 · 0.9 mi');
+        expect(withDetails.subtitleNumberOfLines).toBe(0);
+        expect(without.subtitle).toBe('Delivery · 0.9 mi');
+    });
 });

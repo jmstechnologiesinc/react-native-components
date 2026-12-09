@@ -10,6 +10,13 @@ import { useAppTheme } from '../Theme/appTheme';
 import CardCoverImage from '../CardCoverImage/CardCoverImage';
 import { CARD_MEDIA_ASPECT_RATIO } from '../Landing/landingLayout';
 
+// The subhead's parts: the store's details as the host words them (`formattedCardDetails`: its hours, its time and its
+// fee, plan 2026-12-08, item 33; Baymard), then how far it is; without them, how it serves and how far, as before.
+const subheadOf = (item) =>
+    item.formattedCardDetails?.length
+        ? [...item.formattedCardDetails, item.formattedHitDistance]
+        : [localized(item.formattedFulfillmentMethod), item.formattedHitDistance];
+
 /**
  * One vendor's card in the feed (VendorList), as wide as its cell: `photoWidth` is the width its photo is fetched at
  * (without it the cover keeps its shape and surface, and nothing is fetched); `style` is the list's layout for it (its
@@ -37,14 +44,16 @@ const VendorListItem = ({ item, photoWidth, style, onPress }) => {
                 }
                 style={styles.cover}
             />
-            {/* MD3 card anatomy (m3 cards guidelines): the name is the headline, how it serves and how far is the
-                subhead («a tagged location»), right under it in Paper's own header (Card.Title `subtitle`, its default
-                spaces and variant). No supporting text: the industries are the list's chips above (owner, 2026-12-04). */}
+            {/* MD3 card anatomy (m3 cards guidelines): the name is the headline, what the store offers now and how far
+                is the subhead («a tagged location»), right under it in Paper's own header (Card.Title `subtitle`, its
+                default spaces and variant), every line shown. No supporting text: the industries are the list's chips
+                above (owner, 2026-12-04). */}
             <Card.Title
                 title={item.title}
                 titleVariant="headlineSmall"
                 titleNumberOfLines={0}
-                subtitle={interpunct([localized(item.formattedFulfillmentMethod), item.formattedHitDistance])}
+                subtitle={interpunct(subheadOf(item))}
+                subtitleNumberOfLines={0}
             />
         </Card>
     );
