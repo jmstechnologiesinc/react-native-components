@@ -81,7 +81,9 @@ describe('VendorView', () => {
     // Plan 2026-12-08, item 36: when an order placed now arrives, between the hours and the call; none untold.
     it('shows when an order arrives, between its hours and its call, only when told', () => {
         const props = { title: 'Store', photos: ['vendors/a.jpg'], formattedHours: 'Open until 10:00 PM' };
-        const told = render(<VendorView {...props} formattedArrival="Arrives around 7:35 PM" onPressCall={jest.fn()} />);
+        const told = render(
+            <VendorView {...props} formattedArrival="Arrives around 7:35 PM" onPressCall={jest.fn()} />
+        );
         const [, arrival, call] = told.root.findAllByType(Chip);
         expect(arrival.props).toMatchObject({
             mode: 'outlined',
@@ -94,6 +96,25 @@ describe('VendorView', () => {
 
         const untold = render(<VendorView {...props} />);
         expect(untold.root.findAll((node) => node.props.testID === 'vendor-view-arrival')).toHaveLength(0);
+    });
+
+    // The way's time and fee: the header's subtitle under the address, not a chip (owner, 2026-12-09).
+    it('writes how long and at what fee under the address, only when told', () => {
+        const tree = render(
+            <VendorView
+                title="Store"
+                photos={['vendors/a.jpg']}
+                formattedAddress="1 City Hall Square"
+                formattedFulfillmentDetails="25 minutes · Delivery $3.99"
+            />
+        );
+        const texts = tree.root.findAllByType(Text).map((node) => node.props.children);
+        expect(texts.indexOf('25 minutes · Delivery $3.99')).toBe(texts.indexOf('1 City Hall Square') + 1);
+        expect(tree.root.findAllByType(Chip)).toHaveLength(0);
+
+        const untold = render(<VendorView title="Store" photos={['vendors/a.jpg']} formattedFulfillmentDetails="" />);
+        const details = untold.root.findAll((node) => node.props.testID === 'vendor-view-fulfillment-details');
+        expect(details).toHaveLength(0);
     });
 
     it('draws no photo for a store without one', () => {

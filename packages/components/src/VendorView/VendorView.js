@@ -28,6 +28,7 @@ const VendorView = ({
     onLayoutTitleOffsetY,
     photos,
     formattedAddress,
+    formattedFulfillmentDetails,
     formattedErrors = [],
     onPressVendorOverview,
     formattedHours,
@@ -107,6 +108,19 @@ const VendorView = ({
                         {formattedAddress ? (
                             <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
                                 {formattedAddress}
+                            </Text>
+                        ) : null}
+                        {/* How long and at what fee for the way of getting the order picked, worded by the host: the
+                            header's subtitle as the address (the kit's Reviews header: title, subtitle, chips), not
+                            under the way's button (MD3 segmented buttons: a segment holds its label text alone) nor
+                            a chip (MD3 chips: interactive elements). Owner, 2026-12-09. */}
+                        {formattedFulfillmentDetails ? (
+                            <Text
+                                variant="bodySmall"
+                                style={{ color: colors.onSurfaceVariant }}
+                                testID="vendor-view-fulfillment-details"
+                            >
+                                {formattedFulfillmentDetails}
                             </Text>
                         ) : null}
                     </View>
