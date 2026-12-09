@@ -147,6 +147,14 @@ describe('Cart', () => {
         expect(onEdit).toHaveBeenCalledWith(burger, VENDOR, 'Restaurant');
     });
 
+    it('heads each store with its row unless the host shows the store in its summary', () => {
+        expect(texts(renderCart())).toContain('Store A');
+
+        const hidden = renderCart({ isStoreHeaderHidden: true });
+        expect(texts(hidden)).not.toContain('Store A');
+        expect(texts(hidden)).toEqual(expect.arrayContaining(['Burger', 'Fries']));
+    });
+
     it('draws no divider between lines', () => {
         const tree = renderCart();
 
