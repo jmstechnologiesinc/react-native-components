@@ -8,7 +8,9 @@ import OrderTransitionButtons from './OrderTransitionButtons';
 import OrderDriverAvatar from './OrderDriverAvatar';
 import OrderOngoingTrip from './OrderOngoingTrip';
 import OrderHistoryOrderItem from './OrderHistoryOrderItem';
+import OrderProductList from './OrderProductList';
 import { orderViewModel, statusLabel } from './viewModel';
+import { NUGGETS_MEAL, NUGGETS_REFUSED, NUGGETS_WITH_SAUCES } from '../CartList/mockData';
 
 // ADR-0017 §7 rebanada 2 — `Order/` had no stories at all (§2.2), which is
 // how a table with ~10 paths returning `undefined` went unseen: nobody could
@@ -126,3 +128,10 @@ export const ButtonsByTone = () => {
     const model = orderViewModel({ order: order(C.placed), actor: 'vendor' });
     return <OrderTransitionButtons actions={model.actions} onPress={() => {}} />;
 };
+
+// ---------------------------------------------------------------------------
+// The order's lines: each its units, its unit price and one row per option, read as the cart's lines (cartLineModel).
+// ---------------------------------------------------------------------------
+export const ProductLines = () => (
+    <OrderProductList products={[NUGGETS_MEAL, NUGGETS_WITH_SAUCES, NUGGETS_REFUSED]} quantity={13} />
+);

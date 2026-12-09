@@ -31,7 +31,7 @@ import { EXPRESSIVE_SPRINGS, springConfig } from '../Theme/motion';
  * @param {{value: number, minQuantity?: number, maxQuantity?: number, isDisabled?: boolean,
  *     onPress: (quantity: number) => void}} props QuantityButton's own
  */
-const CartLineQuantity = ({ value, minQuantity, maxQuantity, isDisabled = false, onPress }) => {
+const CartLineQuantityControl = ({ value, minQuantity, maxQuantity, isDisabled = false, onPress }) => {
     const { colors, spacing } = useAppTheme();
     const collapsedWidth = spacing.x10;
     const count = isNumeric(value) ? value : 0;
@@ -143,4 +143,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default CartLineQuantity;
+export default CartLineQuantityControl;

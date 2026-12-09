@@ -10,7 +10,7 @@ import { Provider, Text } from 'react-native-paper';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import QuantityButton from '../../QuantityButton/QuantityButton';
-import CartLineQuantity from '../CartLineQuantity.web';
+import CartLineQuantityControl from '../CartLineQuantityControl.web';
 
 // The web's cart line quantity (owner, 2026-12-08: Uber's collapsed count, web only): its count until pointed at or
 // pressed, then the product view's selector; folded only when a mouse leaves it, never on a timer.
@@ -28,7 +28,7 @@ const render = (props = {}) => {
     act(() => {
         tree = renderer.create(
             <Provider theme={appTheme}>
-                <CartLineQuantity value={2} minQuantity={1} onPress={jest.fn()} {...props} />
+                <CartLineQuantityControl value={2} minQuantity={1} onPress={jest.fn()} {...props} />
             </Provider>
         );
     });
@@ -50,7 +50,7 @@ const touch = { nativeEvent: { pointerType: 'touch' } };
 
 const isOpen = (tree) => tree.root.findAllByType(QuantityButton).length > 0;
 
-describe('CartLineQuantity (web)', () => {
+describe('CartLineQuantityControl (web)', () => {
     it('shows only its count until pressed, then the selector, which stays open', () => {
         const tree = render();
 
