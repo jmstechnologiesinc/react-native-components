@@ -8,15 +8,17 @@ import ListDivider from '../ListRow/ListDivider';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { localizeWithParam } from '../Accounting/Accounting';
+import SummaryRow from './SummaryRow';
+import SummaryTotal from './SummaryTotal';
+
 const TOTAL = 'total';
 
 /**
- * The order's charges as a receipt (owner, 2026-12-04): each charge as an MD3 list item (Paper's List.Item, its
- * trailing supporting text), then the list's inset divider and the total last, next to the action that places the order (m3 layout,
- * spacing: «buttons should be close to the content they're affecting»), in titleMedium. The terms, a long text, follow
- * as plain bodySmall text on the pane's own surface, no card behind them (owner, 2026-12-08: «remove the background
- * color to the notice box»). The order's review and the customer's order draw it (owner, 2026-12-04: the order «reuse the
- * component»); the other charge lists keep Accounting.
+ * The order's charges as a receipt (owner, 2026-12-04): each charge a receipt row (SummaryRow), then its total
+ * (SummaryTotal), as the cart's summary closes (Cart.Summary). The terms, a long text, follow as plain bodySmall text
+ * on the pane's own surface, no card behind them (owner, 2026-12-08: «remove the background color to the notice box»).
+ * The order's review and the customer's order draw it (owner, 2026-12-04: the order «reuse the component»); the other
+ * charge lists keep Accounting.
  */
 const CheckoutSummary = ({ netFeeList = [], termsAndConditions }) => {
     if (!netFeeList.length) return null;
@@ -32,25 +34,20 @@ const CheckoutSummary = ({ netFeeList = [], termsAndConditions }) => {
                 «it should use the spaces of the system»). */}
             <JMSList.Section>
                 {charges.map((feeItem) => (
-                    <JMSList.Item
+                    <SummaryRow
                         key={feeItem.id}
                         title={localizeWithParam(feeItem.label)}
                         description={feeItem.description}
-                        metaTitle={feeItem.formattedValue}
-                        style={JMSList.receiptRowStyle}
+                        value={feeItem.formattedValue}
                     />
                 ))}
             </JMSList.Section>
             {total ? (
                 <>
-                    {/* The list's own divider, inset as its rows are (MD3 lists: 16 dp leading, 24 trailing). */}
+                    {/* The list's own divider, inset as its rows are (MD3 lists: 16 dp leading, 24 trailing), sets
+                        the total apart from the charges. */}
                     <ListDivider />
-                    <JMSList.Item
-                        title={localizeWithParam(total.label)}
-                        titleVariant="titleMedium"
-                        metaTitle={total.formattedValue}
-                        metaTitleVariant="titleMedium"
-                    />
+                    <SummaryTotal title={localizeWithParam(total.label)} value={total.formattedValue} />
                 </>
             ) : null}
             {termsAndConditions ? (

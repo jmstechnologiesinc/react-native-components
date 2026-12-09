@@ -13,6 +13,8 @@ module.exports = {
     '../packages/components/src/Accounting/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/ActionGroup/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/CartList/*.stories.?(ts|tsx|js|jsx)',
+    // The review's receipt and the rows it shares with the cart's summary.
+    '../packages/components/src/CheckoutSummary/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/ChipList/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/DecisionDialog/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/DocumentViewer/*.stories.?(ts|tsx|js|jsx)',

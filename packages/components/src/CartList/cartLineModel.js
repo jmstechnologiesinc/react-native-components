@@ -5,8 +5,8 @@ import I18n from 'i18n-js';
 const { dinero, toDecimal } = require('dinero.js');
 
 /**
- * What a cart line says, apart from how it is drawn: the cart's line (Cart.Line) and the order's line
- * (CartListProductItem) read a line through these, so both name its options and count its money the same way.
+ * What a cart line says, apart from how it is drawn: the cart's pieces (Cart.Line, Cart.LineOptions) and the order's
+ * line (Order.ProductList) read a line through these, so all of them name its options and count its money the same way.
  */
 
 const collectChildOptions = (parentId, attributeGroup) => {
@@ -42,20 +42,18 @@ export const formatCurrency = (amount) => I18n.l('currency', toDecimal(amount));
 /** A line's unit price, read from its snapshot (the cart's lines and the server's review lines both carry it). */
 export const linePrice = (line) => dinero(line.price);
 
+/** A chosen option's price, read from its snapshot. */
+export const optionPrice = (option) => dinero(option.price);
+
 /** What the line costs: its units and its options, as the cart totals it (calculateCartProductTotal). */
 export const lineTotal = (line) => calculateCartProductTotal([{ ...line, price: linePrice(line) }]);
 
 /**
- * The line's supporting text: its units at their price, then its chosen options and, where the host shows it, its
- * description, one after another. `withSelector`: the line carries its quantity selector, which shows its units, so
- * the text starts with what the line costs (owner, 2026-12-08: «put the price on the description»).
+ * The cart line's supporting text: what the line costs, then its chosen options (owner, 2026-12-08: «put the price on
+ * the description»; its units are its quantity control's).
  */
-export const lineSupportingText = (line, { showDescription = false, withSelector = false } = {}) =>
-    interpunct([
-        withSelector ? formatCurrency(lineTotal(line)) : `${line.cartQuantity} × ${formatCurrency(linePrice(line))}`,
-        ...chosenOptions(line.attributeGroup).map((option) => option.title),
-        showDescription ? line.description : null,
-    ]);
+export const lineSupportingText = (line) =>
+    interpunct([formatCurrency(lineTotal(line)), ...chosenOptions(line.attributeGroup).map((option) => option.title)]);
 
 /** A line the cart cannot order as it is: the server refused its quantity, or it is out of stock. */
 export const lineHasProblem = (line) => line.isValid === false || Boolean(line.availability?.isOutofStock);
@@ -65,3 +63,9 @@ export const lineHasProblem = (line) => line.isValid === false || Boolean(line.a
  * store's. A store carries none, and `<store>-<industry>` is already its industry title's key (formattedCartList).
  */
 export const cartEntryKey = (entry) => entry.key ?? `store-${entry.vendor?.id}-${entry.cartIndustryId}`;
+
+/**
+ * A store among a formatted cart list's entries (formattedCartList): its industry titles carry no store and draw
+ * nothing, so a host lists only these (Cart.List `stores`).
+ */
+export const isCartStore = (entry) => Boolean(entry?.vendor);

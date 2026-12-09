@@ -7,12 +7,14 @@ import {
     cartEntryKey,
     chosenOptions,
     formatCurrency,
+    isCartStore,
     lineHasProblem,
     lineSupportingText,
     lineTotal,
+    optionPrice,
 } from '../cartLineModel';
 
-// What a cart line says, apart from how it is drawn: the cart's line and the order's line read it the same way.
+// What a cart line says, apart from how it is drawn: the cart's pieces and the order's line read it the same way.
 
 beforeAll(() => setI18nConfig());
 
@@ -44,17 +46,13 @@ describe('cartLineModel', () => {
         expect(formatCurrency(lineTotal(line({ attributeGroup: SIZE })))).toBe('$16.50');
     });
 
-    it('says its units at their price, then its options, then its description only when asked', () => {
-        const withOptions = line({ attributeGroup: SIZE, description: 'Grilled' });
-
-        expect(lineSupportingText(withOptions)).toBe('2 × $7.00 · Large');
-        expect(lineSupportingText(withOptions, { showDescription: true })).toBe('2 × $7.00 · Large · Grilled');
+    it('says what the line costs, then its options, its units being its quantity control', () => {
+        expect(lineSupportingText(line({ attributeGroup: SIZE, description: 'Grilled' }))).toBe('$16.50 · Large');
+        expect(lineSupportingText(line())).toBe('$14.00');
     });
 
-    it('starts with what the line costs when its selector shows its units', () => {
-        const withOptions = line({ attributeGroup: SIZE });
-
-        expect(lineSupportingText(withOptions, { withSelector: true })).toBe('$16.50 · Large');
+    it("reads an option's price from its snapshot", () => {
+        expect(formatCurrency(optionPrice(SIZE.large))).toBe('$2.50');
     });
 
     it('flags a refused or out-of-stock line only', () => {
@@ -68,5 +66,10 @@ describe('cartLineModel', () => {
 
         expect(cartEntryKey(store)).toBe('store-a-Restaurant');
         expect(cartEntryKey({ key: 'a-Restaurant' })).toBe('a-Restaurant');
+    });
+
+    it("tells a store from a formatted list's titles", () => {
+        expect(isCartStore({ vendor: { id: 'a' }, cartIndustryId: 'Restaurant' })).toBe(true);
+        expect(isCartStore({ key: 'Restaurant-industryTitle', type: 'industryTitle', data: [{}] })).toBe(false);
     });
 });
