@@ -39,10 +39,19 @@ export const isMoney = (value) =>
     Number.isInteger(value.amount) &&
     (typeof value.currency === 'string' || (Boolean(value.currency) && typeof value.currency.code === 'string'));
 
+// The locale amounts are written in: the app's own when it names a country, else its language with the market's. A
+// language alone takes its first country's conventions, Spanish those of Spain («16,00 US$»).
+const MARKET_COUNTRY = 'US';
+const moneyLocale = () => {
+    const locale = currentLocale();
+    return locale.includes('-') ? locale : `${locale}-${MARKET_COUNTRY}`;
+};
+
 /**
- * A dinero snapshot in the app's locale: «$16.00» / «16,00 US$», or `null` when `value` is not one. The same rule the
- * notification platform renders the narration's money with (fleet-management notification-platform/bridge/render.js
- * `formatMoney`), so a sentence reads alike on the screen and in its notification.
+ * A dinero snapshot in the app's language and the market's format: «$16.00», or `null` when `value` is not one. The
+ * same rule the notification platform renders the narration's money with (fleet-management
+ * notification-platform/bridge/render.js `formatLocaleOf`), so a sentence reads alike on the screen and in its
+ * notification.
  */
 export const formatMoney = (value) => {
     if (!isMoney(value)) return null;
@@ -54,7 +63,7 @@ export const formatMoney = (value) => {
         : 2;
     const units = value.amount / 10 ** exponent;
     try {
-        return new Intl.NumberFormat(currentLocale(), { style: 'currency', currency }).format(units);
+        return new Intl.NumberFormat(moneyLocale(), { style: 'currency', currency }).format(units);
     } catch (error) {
         return `${units.toFixed(exponent)} ${currency}`;
     }

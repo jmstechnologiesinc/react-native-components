@@ -20,7 +20,7 @@ jest.mock('react-native-localize', () => ({
 import * as RNLocalize from 'react-native-localize';
 
 import { localized, setI18nConfig, registerFlatCatalog, currentLocale } from '../Localization';
-import { formatDateTime } from '../format';
+import { formatDateTime, formatMoney } from '../format';
 import { narrationText, merge, SUPPORTED_LOCALES, FALLBACK_LOCALE } from '../catalog';
 
 const useLocale = (tag) => {
@@ -186,6 +186,13 @@ describe('format.js — the locale is the app\'s, read from the active twin', ()
         expect(formatDateTime(INSTANT, LONG_DATE)).toBe('26 de septiembre de 2026');
         useLocale('en');
         expect(formatDateTime(INSTANT, LONG_DATE)).toBe('September 26, 2026');
+    });
+
+    it("writes an amount the market's way in both languages", () => {
+        const total = { amount: 123450, currency: { code: 'USD' }, scale: 2 };
+        expect(formatMoney(total)).toBe('$1,234.50');
+        useLocale('en');
+        expect(formatMoney(total)).toBe('$1,234.50');
     });
 
     it('answers null for an absent instant instead of «Invalid Date»', () => {
