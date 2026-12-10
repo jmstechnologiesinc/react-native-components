@@ -55,8 +55,12 @@ export const lineTotal = (line) => calculateCartProductTotal([{ ...line, price: 
 export const lineSupportingText = (line) =>
     interpunct([formatCurrency(lineTotal(line)), ...chosenOptions(line.attributeGroup).map((option) => option.title)]);
 
-/** A line the cart cannot order as it is: the server refused its quantity, or it is out of stock. */
-export const lineHasProblem = (line) => line.isValid === false || Boolean(line.availability?.isOutofStock);
+/**
+ * A line the cart cannot order as it is: the server refused its quantity or the line itself (`refusedText`, why, in
+ * its words), or it is out of stock.
+ */
+export const lineHasProblem = (line) =>
+    line.isValid === false || Boolean(line.refusedText) || Boolean(line.availability?.isOutofStock);
 
 /**
  * An entry's key in the cart's list: the formatted list's own key (its titles and checkouts carry one), else the

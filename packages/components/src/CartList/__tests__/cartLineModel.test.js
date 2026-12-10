@@ -58,6 +58,7 @@ describe('cartLineModel', () => {
     it('flags a refused or out-of-stock line only', () => {
         expect(lineHasProblem(line())).toBe(false);
         expect(lineHasProblem(line({ isValid: false }))).toBe(true);
+        expect(lineHasProblem(line({ refusedText: 'No longer available' }))).toBe(true);
         expect(lineHasProblem(line({ availability: { isOutofStock: true } }))).toBe(true);
     });
 

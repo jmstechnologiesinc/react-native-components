@@ -15,7 +15,7 @@ import { lineHasProblem, lineSupportingText } from './cartLineModel';
  * button on the right side where price are»). It is a plain one- or two-line list item, with MD3's spacing
  * (listItemSize.js). Pressed, it opens (`openLine`); swiped, it leaves the cart (`removeLine`; no remove button, owner,
  * 2026-12-08: «remove the trash button on cart and checkout»). Its supporting text is in the theme's error color while
- * the cart cannot order it as it is.
+ * the cart cannot order it as it is, and starts with why (`line.refusedText`).
  *
  * The swipe and the press are one gesture's two ends: while the row is being swiped, the press its release fires is
  * not the line's (each line keeps its own, so one line's swipe never blocks another's press).
@@ -38,6 +38,9 @@ const CartLine = ({ line, trailing }) => {
         isPressableRef.current = value;
     }, []);
 
+    // The one problem the row names: why the line is refused, else its quantity's.
+    const problem = line.refusedText ?? (line.isValid === false ? line.formattedQuantity : undefined);
+
     const { colors } = useAppTheme();
     const problemText = useMemo(() => ({ color: colors.error }), [colors.error]);
 
@@ -57,8 +60,8 @@ const CartLine = ({ line, trailing }) => {
                     photo={line.photo}
                     description={lineSupportingText(line)}
                     right={trailing ? renderTrailing : undefined}
-                    isOutofStock={line.availability?.isOutofStock}
-                    formattedQuantity={line.isValid === false ? line.formattedQuantity : undefined}
+                    isOutofStock={line.availability?.isOutofStock && !line.refusedText}
+                    formattedQuantity={problem}
                     descriptionStyle={lineHasProblem(line) ? problemText : undefined}
                     disabled={disabled || !actions.openLine}
                     onPress={press}

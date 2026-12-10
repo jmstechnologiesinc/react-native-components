@@ -86,9 +86,6 @@ const everyDay = (range) => Object.fromEntries(DAYS_OF_WEEK.map((day) => [day, [
 
 export const ALL_DAY_WEEK = everyDay(ALL_DAY_RANGE);
 
-/** The default hours every day: what a menu open all day starts from once it is not. */
-export const DEFAULT_WEEK = everyDay(DEFAULT_RANGE);
-
 export const isOpenAllDay = (schedule) =>
     DAYS_OF_WEEK.every((day) =>
         rangesOf(schedule, day).some(
@@ -117,6 +114,8 @@ export const withRangeUpdated = (schedule, day, index, field, value) => {
     );
 };
 
+export const RANGE_PROBLEM = Object.freeze({ format: 'format', sameTime: 'sameTime' });
+
 // Used to block the save button: the backend would reject these schedules anyway, and it is better
 // to say so before the call.
 export const invalidRanges = (schedule) => {
@@ -125,9 +124,9 @@ export const invalidRanges = (schedule) => {
     for (const day of DAYS_OF_WEEK) {
         rangesOf(schedule, day).forEach((range, index) => {
             if (!isValidTime(range.startTime) || !isValidEndTime(range.endTime)) {
-                results.push({ day, index, reason: 'format' });
+                results.push({ day, index, reason: RANGE_PROBLEM.format });
             } else if (range.startTime === range.endTime) {
-                results.push({ day, index, reason: 'zeroLength' });
+                results.push({ day, index, reason: RANGE_PROBLEM.sameTime });
             }
         });
     }
@@ -137,8 +136,9 @@ export const invalidRanges = (schedule) => {
 
 export const hasInvalidRanges = (schedule) => invalidRanges(schedule).length > 0;
 
-export const isRangeInvalid = (schedule, day, index) =>
-    invalidRanges(schedule).some((entry) => entry.day === day && entry.index === index);
+/** Why a range is one of those (`RANGE_PROBLEM`), or undefined. */
+export const rangeProblem = (schedule, day, index) =>
+    invalidRanges(schedule).find((entry) => entry.day === day && entry.index === index)?.reason;
 
 // Two ranges share some time of the week, which goes round: Sunday's night goes on into Monday.
 const overlap = (a, b) =>
@@ -153,7 +153,7 @@ const overlap = (a, b) =>
 export const overlappingDays = (schedule) => {
     const ranges = DAYS_OF_WEEK.flatMap((day, dayIndex) =>
         rangesOf(schedule, day)
-            .filter((_range, index) => !isRangeInvalid(schedule, day, index))
+            .filter((_range, index) => !rangeProblem(schedule, day, index))
             .map(({ startTime, endTime }) => {
                 const start = dayIndex * MINUTES_IN_DAY + toMinutes(startTime);
                 const end = dayIndex * MINUTES_IN_DAY + toMinutes(endTime);

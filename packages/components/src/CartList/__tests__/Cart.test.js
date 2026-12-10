@@ -285,6 +285,21 @@ describe('Cart', () => {
         expect(tree.root.findByType(CartLineQuantityControl).props.isDisabled).toBe(true);
     });
 
+    it('says why a line is refused once, before its cost, in the error color', () => {
+        const tree = renderCart({
+            stores: [
+                {
+                    ...STORE,
+                    data: [{ ...fries, availability: { isOutofStock: true }, refusedText: 'No longer available' }],
+                },
+            ],
+        });
+        const row = tree.root.findByType(ProductListItem).props;
+
+        expect(row).toMatchObject({ formattedQuantity: 'No longer available', isOutofStock: false });
+        expect(row.descriptionStyle).toEqual({ color: appTheme.colors.error });
+    });
+
     it("sums the cart up as the review's receipt closes: its subtotal alone, no count, no divider", () => {
         const tree = render(<Cart.Summary store={{ cartQuantity: 3, total: { formattedValue: '$17.00' } }} />);
 

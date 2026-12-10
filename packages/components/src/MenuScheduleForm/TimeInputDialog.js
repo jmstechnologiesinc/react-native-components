@@ -35,7 +35,6 @@ const ClockField = ({ label, value, error, onChangeText, ...rest }) => {
                 keyboardType="number-pad"
                 maxLength={2}
                 selectTextOnFocus
-                outlineColor="transparent"
                 textColor={isFocused ? theme.colors.onPrimaryContainer : theme.colors.onSurface}
                 outlineStyle={{ borderRadius: theme.roundness * 2 }}
                 style={[
@@ -150,7 +149,7 @@ const TimeInputDialog = ({ title, value, is24Hour, onDismiss, onConfirm }) => {
             <Dialog.Actions>
                 <Button onPress={onDismiss}>{localized('cancel')}</Button>
                 <Button disabled={!time} onPress={() => onConfirm(time)}>
-                    {localized('done')}
+                    {localized('ok')}
                 </Button>
             </Dialog.Actions>
         </Dialog>

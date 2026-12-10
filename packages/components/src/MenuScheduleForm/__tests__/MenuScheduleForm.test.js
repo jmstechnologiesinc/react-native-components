@@ -14,7 +14,7 @@ import { Button, HelperText, Provider, Switch, TextInput, TouchableRipple } from
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import MenuScheduleForm from '../MenuScheduleForm';
-import { ALL_DAY_WEEK, DEFAULT_WEEK, hasInvalidRanges } from '../utils';
+import { ALL_DAY_WEEK, hasInvalidRanges } from '../utils';
 
 jest.useFakeTimers();
 setI18nConfig();
@@ -79,10 +79,21 @@ describe('24 hours', () => {
         expect(schedule).toEqual(MONDAY);
     });
 
-    it('a menu that was always open all day starts from the default hours', () => {
+    it('a menu that was always open all day is left with no hours, for its store to set', () => {
         const root = render(ALL_DAY_WEEK);
         toggle(root, false);
-        expect(schedule).toEqual(DEFAULT_WEEK);
+        expect(schedule).toEqual({});
+        expect(helpTexts(root).filter((text) => text === 'Closed')).toHaveLength(7);
+    });
+});
+
+describe('hours the server would refuse', () => {
+    it.each([
+        ['the same time', '09:00', 'The start and end times can’t be the same.'],
+        ['no time', '', 'One of these times isn’t valid. Choose it again.'],
+    ])('say why: %s', (_, endTime, text) => {
+        const root = render({ monday: [{ startTime: '09:00', endTime }] });
+        expect(helpTexts(root)).toContain(text);
     });
 });
 
@@ -122,18 +133,18 @@ describe('a time', () => {
         type(root, 'minute', '05');
         expect(schedule).toEqual(MONDAY);
 
-        act(() => button(root, 'Done').props.onPress());
+        act(() => button(root, 'OK').props.onPress());
 
         expect(schedule.monday).toEqual([{ startTime: '09:00', endTime: '22:05' }]);
         expect(shownTimes(root)).toEqual(['9:00 AM', '10:05 PM']);
-        expect(button(root, 'Done')).toBeUndefined();
+        expect(button(root, 'OK')).toBeUndefined();
     });
 
     it('changes between morning and afternoon', () => {
         const root = render(MONDAY);
         open(root, 'Start, 9:00 AM');
         choose(root, 'PM');
-        act(() => button(root, 'Done').props.onPress());
+        act(() => button(root, 'OK').props.onPress());
         expect(schedule.monday[0].startTime).toBe('21:00');
     });
 
@@ -141,7 +152,7 @@ describe('a time', () => {
         const root = render(MONDAY);
         open(root, 'End, 5:30 PM');
         type(root, 'hour', '13');
-        expect(button(root, 'Done').props.disabled).toBe(true);
+        expect(button(root, 'OK').props.disabled).toBe(true);
 
         act(() => button(root, 'Cancel').props.onPress());
         expect(schedule).toEqual(MONDAY);
@@ -153,7 +164,7 @@ describe('a time', () => {
         open(root, 'End, 17:30');
         expect(root.findAll((node) => node.props.accessibilityRole === 'radio')).toEqual([]);
         type(root, 'hour', '23');
-        act(() => button(root, 'Done').props.onPress());
+        act(() => button(root, 'OK').props.onPress());
         expect(schedule.monday[0].endTime).toBe('23:30');
     });
 });

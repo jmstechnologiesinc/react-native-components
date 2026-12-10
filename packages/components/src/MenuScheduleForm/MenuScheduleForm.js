@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { TextInput, IconButton, Button, Portal, HelperText, Switch } from 'react-native-paper';
-import * as RNLocalize from 'react-native-localize';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
 import ListItem from '../List/ListItem';
@@ -12,19 +11,26 @@ import { localized } from '../Localization/Localization';
 import { appTheme } from '../Theme/appTheme';
 
 import TimeInputDialog from './TimeInputDialog';
+import uses24HourClock from './uses24HourClock';
 import {
     ALL_DAY_WEEK,
     clockOf,
     DAYS_OF_WEEK,
-    DEFAULT_WEEK,
     isOpenAllDay,
-    isRangeInvalid,
     overlappingDays,
+    RANGE_PROBLEM,
+    rangeProblem,
     rangesOf,
     withRangeAdded,
     withRangeRemoved,
     withRangeUpdated,
 } from './utils';
+
+// Why the server would refuse a range, as its hours say it.
+const RANGE_PROBLEM_TEXT = {
+    [RANGE_PROBLEM.format]: 'menuHoursInvalid',
+    [RANGE_PROBLEM.sameTime]: 'menuHoursSameTime',
+};
 
 // A time as its reader's clock shows it: «9:00 AM», or «09:00» where the device's clock is of 24 hours.
 const formattedTime = (value, is24Hour) => {
@@ -35,7 +41,7 @@ const formattedTime = (value, is24Hour) => {
 
 const TimeField = ({ label, value, error, onChange }) => {
     const [isOpen, setIsOpen] = useState(false);
-    const is24Hour = RNLocalize.uses24HourClock();
+    const is24Hour = uses24HourClock();
     const time = formattedTime(value, is24Hour);
 
     return (
@@ -81,8 +87,9 @@ const TimeField = ({ label, value, error, onChange }) => {
 // Editor of a menu's weekly schedule. The state lives above (the consuming screen); here we only
 // paint and report changes with the whole updated map.
 const MenuScheduleForm = ({ schedule, onChange }) => {
-    // The hours the menu had before its switch opened it all day, to have them back when it is turned off again.
-    const [earlierHours, setEarlierHours] = useState(DEFAULT_WEEK);
+    // The hours the menu had before its switch opened it all day, to have them back when it is turned off again: none
+    // for a menu that always was, which its store then sets.
+    const [earlierHours, setEarlierHours] = useState({});
     const openAllDay = isOpenAllDay(schedule);
     const overlapping = overlappingDays(schedule);
 
@@ -92,7 +99,7 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
     };
 
     const renderRange = (day) => (range, index) => {
-        const hasError = isRangeInvalid(schedule, day, index);
+        const problem = rangeProblem(schedule, day, index);
 
         return (
             <View key={`${day}-${index}`}>
@@ -100,7 +107,7 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
                     <TimeField
                         label={localized('startTime')}
                         value={range.startTime}
-                        error={hasError}
+                        error={Boolean(problem)}
                         onChange={(value) => onChange(withRangeUpdated(schedule, day, index, 'startTime', value))}
                     />
 
@@ -109,7 +116,7 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
                     <TimeField
                         label={localized('endTime')}
                         value={range.endTime}
-                        error={hasError}
+                        error={Boolean(problem)}
                         onChange={(value) => onChange(withRangeUpdated(schedule, day, index, 'endTime', value))}
                     />
 
@@ -119,7 +126,7 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
                         onPress={() => onChange(withRangeRemoved(schedule, day, index))}
                     />
                 </View>
-                {hasError ? <HelperText type="error">{localized('menuHoursInvalid')}</HelperText> : null}
+                {problem ? <HelperText type="error">{localized(RANGE_PROBLEM_TEXT[problem])}</HelperText> : null}
             </View>
         );
     };
