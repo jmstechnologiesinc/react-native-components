@@ -1,24 +1,55 @@
 import React from 'react';
 
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ActivityIndicator } from 'react-native-paper';
 
-import { appTheme } from '../../Theme/appTheme';
+import { usePaneSurfaceColor } from '../../Layout/Pane';
+import { localized } from '../../Localization/Localization';
+import { useInstantWait } from '../../useInstantWait';
 
-const TNActivityIndicator = ({ isLoading = true }) =>
-    isLoading ? (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: appTheme.colors.background, }} collapsable={false} pointerEvents="box-none">
-            <ActivityIndicator size="large" />
+// MD3's «instant» wait (`useInstantWait`), exported here as before.
+export { INSTANT_WAIT_MS } from '../../useInstantWait';
+
+// It paints what it stands on (`usePaneSurfaceColor`): its pane's color in a layout, the sheet's in a sheet, the
+// SurfaceConfig's `oneColumnWindow` outside one, so a loading pane keeps its surface (owner, 2026-12-03, Rev 6). It
+// stays opaque, so a boot or Suspense screen is still painted.
+//
+// It is the wait's one `progressbar`, named `label` from its first frame (m3.material.io, Progress indicators ›
+// Accessibility: «Use the progress bar accessibility role, and write an accessibility label that describes the
+// purpose», the process and the content, e.g. «Loading news article»). Paper's indicator inside is hidden from assistive
+// technology, so the wait is announced once; it is drawn only past MD3's instant wait (owner, 2026-12-05).
+const LoadingIndicator = ({ label, testID }) => {
+    // Mounted only while the wait lasts (`isLoading`): the wait starts with it.
+    const isPastInstant = useInstantWait(true);
+
+    return (
+        <View
+            style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: usePaneSurfaceColor() }}
+            collapsable={false}
+            pointerEvents="box-none"
+            accessible
+            role="progressbar"
+            aria-busy
+            aria-label={label ?? localized('global.loading')}
+            testID={testID}
+        >
+            {isPastInstant ? (
+                <View importantForAccessibility="no-hide-descendants" aria-hidden>
+                    <ActivityIndicator size="large" />
+                </View>
+            ) : null}
         </View>
-    ) : null;
-
-const styles = {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: appTheme.colors.background,
-    justifyContent: 'center',
-    zIndex: 1,
-    
+    );
 };
+
+/**
+ * A wait, centred in what it fills: MD3's circular indicator, shown past the instant wait (`INSTANT_WAIT_MS`).
+ *
+ * @param {{isLoading?: boolean, label?: string, testID?: string}} props `label` names the process and its content
+ *     («Loading orders»), default `global.loading`
+ */
+const TNActivityIndicator = ({ isLoading = true, label, testID }) =>
+    isLoading ? <LoadingIndicator label={label} testID={testID} /> : null;
 
 export default TNActivityIndicator;

@@ -9,6 +9,8 @@ import OrderTripTelemetry from './OrderTripTelemetry';
 import OrderQuickOverView from './OrderQuickOverView';
 import OrderSectionList from './OrderSectionList';
 export { formatQuickOrderViewDescription } from './OrderQuickOverView';
+export { orderLeadingOf } from './OrderHistoryOrderItem';
+export { listenToDriverPosition } from './listenToDriverPosition';
 export { orderViewModel, fromDescriptor, statusLabel } from './viewModel';
 
 export default Object.assign(

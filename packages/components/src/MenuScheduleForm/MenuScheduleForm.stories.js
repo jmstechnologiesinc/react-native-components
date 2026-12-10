@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 
 import MenuScheduleForm from './MenuScheduleForm';
+import { ALL_DAY_WEEK } from './utils';
 
 export default {
     title: 'packages/MenuScheduleForm',
@@ -24,9 +25,26 @@ export const Default = () => {
     return <MenuScheduleForm schedule={schedule} onChange={setSchedule} />;
 };
 
-// An empty map is a menu on sale at any hour: every day reads as closed until hours are added.
-export const AlwaysOpen = () => {
+// An empty map is a closed menu: every day reads as closed until hours are added.
+export const Closed = () => {
     const [schedule, setSchedule] = useState({});
+
+    return <MenuScheduleForm schedule={schedule} onChange={setSchedule} />;
+};
+
+// A new menu: open all day, with its switch on and no days to edit.
+export const AllDay = () => {
+    const [schedule, setSchedule] = useState(ALL_DAY_WEEK);
+
+    return <MenuScheduleForm schedule={schedule} onChange={setSchedule} />;
+};
+
+// Hours that overlap, the second day's with the night before: they only warn.
+export const WithOverlappingHours = () => {
+    const [schedule, setSchedule] = useState({
+        monday: [{ startTime: '18:00', endTime: '02:00' }],
+        tuesday: [{ startTime: '01:00', endTime: '09:00' }],
+    });
 
     return <MenuScheduleForm schedule={schedule} onChange={setSchedule} />;
 };

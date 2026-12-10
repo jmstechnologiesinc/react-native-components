@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { TextInput, Button, HelperText } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
+import { useInstantWait } from '../useInstantWait';
 
 import SecretInputText from './SecretInputText';
 
@@ -31,6 +32,10 @@ const FormEmailPassword = ({
     onPasswordReset,
     inputActionHandler,
 }) => {
+    // Each button's wait is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage: «Instant
+    // (under 200ms) No indicator»); the button is disabled from its first frame.
+    const isLoginPastInstant = useInstantWait(isLoading);
+    const isPasswordButtonPastInstant = useInstantWait(isPasswordButtonLoading);
     return (
         <>
             <ScreenWrapper.Section title={title}>
@@ -74,7 +79,7 @@ const FormEmailPassword = ({
 
             {showLoginButton ? (
                 <ScreenWrapper.Section>
-                    <Button mode="contained" loading={isLoading} disabled={isLoading} onPress={onLoginPress}>
+                    <Button mode="contained" loading={isLoginPastInstant} disabled={isLoading} onPress={onLoginPress}>
                         {localized(loginTitle)}
                     </Button>
                 </ScreenWrapper.Section>
@@ -90,7 +95,13 @@ const FormEmailPassword = ({
 
             {showResetPassword && (
                 <ScreenWrapper.Section>
-                    <Button mode="text" disabled={isPasswordButtonLoading} loading={isPasswordButtonLoading} style={resetPasswordStyle} onPress={onPasswordReset}>
+                    <Button
+                        mode="text"
+                        disabled={isPasswordButtonLoading}
+                        loading={isPasswordButtonPastInstant}
+                        style={resetPasswordStyle}
+                        onPress={onPasswordReset}
+                    >
                         {localized('resetPassword')}
                     </Button>
                 </ScreenWrapper.Section>

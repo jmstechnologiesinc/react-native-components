@@ -4,7 +4,8 @@ import { appTheme } from '../Theme/appTheme';
 import { calculatableAccoutingList } from '@jmstechnologiesinc/cart';
 import { localized } from '../Localization/Localization';
 
-const localizeWithParam = (title) => {
+// A fee's label: its key localized, a parameter kept as given («platformCommission(0%)»). Also the checkout summary's.
+export const localizeWithParam = (title) => {
     const regex = /^(\w+)\((.+)\)$/;
     const match = title?.match(regex);
     if (match) {

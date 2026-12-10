@@ -9,6 +9,7 @@ import DocumentViewer from '../DocumentViewer/DocumentViewer';
 import { paneMetrics } from '../Layout/metrics';
 import { useLayoutWidth } from '../Layout/useLayoutWidth';
 import SheetHeader from '../Layout/SheetHeader';
+import ListItem from '../List/ListItem';
 import { localized } from '../Localization/Localization';
 import { PDF_MIME_TYPE } from '../ImagePicker/utils';
 import { useAppTheme } from '../Theme/appTheme';
@@ -132,7 +133,7 @@ const DocumentCovers = ({ covers, testID }) => {
                 testID={`${testID}-cover-${index}`}
             >
                 {pdf ? (
-                    <List.Item
+                    <ListItem
                         title={label}
                         description={name}
                         left={(iconProps) => <List.Icon {...iconProps} icon="file-pdf-box" />}

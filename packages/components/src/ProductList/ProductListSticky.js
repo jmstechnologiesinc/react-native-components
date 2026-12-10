@@ -1,7 +1,6 @@
 import React from 'react';
 
-import { List } from 'react-native-paper';
-
+import ListSubheader from '../List/ListSubheader';
 import StickySectionList from '../StickySectionList/StickySectionList';
 import ProductListItem from './ProductListItem';
 
@@ -29,7 +28,7 @@ const ProductListSticky = ({
         {...props}
         sections={sections}
         renderSectionHeader={({ section: { title } }) => (
-            <List.Subheader style={SUBHEADER_STYLE}>{title}</List.Subheader>
+            <ListSubheader style={SUBHEADER_STYLE}>{title}</ListSubheader>
         )}
         renderSectionFooter={renderSectionFooter}
         keyExtractor={keyExtractor}

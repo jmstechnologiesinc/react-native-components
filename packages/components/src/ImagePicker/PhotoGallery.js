@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import ImagePicker from './ImagePickerAvatar';
 import { localized } from '../Localization/Localization';
-import DraggablePhotoGallery from '../PhotoGallery/DraggablePhotoGallery';
+import DraggablePhotoGallery, { withPhotoOptions } from '../PhotoGallery/DraggablePhotoGallery';
 import ScreenWrapper from '../ScreenWrapper';
 import { HelperText } from 'react-native-paper';
 import { PHOTO_CAPTURE_OPTIONS, PHOTO_MIN_SIDE, isPhotoLargeEnough } from './ImagePickerAPI';
@@ -10,10 +10,14 @@ import { PHOTO_CAPTURE_OPTIONS, PHOTO_MIN_SIDE, isPhotoLargeEnough } from './Ima
  * An editable photo gallery with a button to add photos. A photo smaller than the server takes (PHOTO_MIN_SIDE) is not
  * added: the requirement shows as an error instead, before anything is uploaded.
  *
+ * A product photo is added with its options already set, as the product save requires them (`{ kind,
+ * removeBackground }`): `defaultPhotoKind` until the partner changes it (food for a restaurant, owner 2026-12-03), its
+ * background kept.
+ *
  * @param {{photos: Array<string|object>, onChange: Function, isDisabled?: boolean,
- *     kind?: 'product'|'store'|'vehicle'}} props
+ *     kind?: 'product'|'store'|'vehicle', defaultPhotoKind?: 'item'|'food'}} props
  */
-const PhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' }) => {
+const PhotoGallery = ({ photos, onChange, isDisabled, kind = 'product', defaultPhotoKind = 'item' }) => {
     const [isTooSmall, setIsTooSmall] = useState(false);
 
     return (
@@ -29,7 +33,8 @@ const PhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' }) => {
                     const isLargeEnough = isPhotoLargeEnough(photo, PHOTO_MIN_SIDE.photo);
                     setIsTooSmall(!isLargeEnough);
                     if (!isLargeEnough) return;
-                    onChange(photos ? [...photos, photo] : [photo]);
+                    const added = kind === 'product' ? withPhotoOptions(photo, { kind: defaultPhotoKind }) : photo;
+                    onChange(photos ? [...photos, added] : [added]);
                 }}
             />
 

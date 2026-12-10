@@ -5,6 +5,19 @@ import { Button, Card, Icon, Text } from 'react-native-paper';
 
 import { useAppTheme } from '../Theme/appTheme';
 import { STATUS_TONES, TONE_ICONS, toneColors } from '../tones';
+import { useInstantWait } from '../useInstantWait';
+
+// One action, so each counts its own wait: Paper's wait is drawn only past MD3's instant wait (`useInstantWait`;
+// m3.material.io, Loading indicator › Usage: «Instant (under 200ms) No indicator»), the button disabled from its first
+// frame. The rest of its props (Card.Actions' `mode`, `compact`, `style` among them) go to Paper's Button as they are.
+const BannerAction = ({ loading, disabled, children, ...rest }) => {
+    const isPastInstant = useInstantWait(loading);
+    return (
+        <Button {...rest} loading={isPastInstant} disabled={disabled || loading}>
+            {children}
+        </Button>
+    );
+};
 
 /**
  * A prominent message with its actions, toned like a status. MD3 has no banner (m3.material.io/components lists none;
@@ -22,8 +35,14 @@ import { STATUS_TONES, TONE_ICONS, toneColors } from '../tones';
  *
  * Where it sits is the host's: it fills the width it is given and adds no margin around it.
  *
+ * An action's `loading` is its request on its way: Paper's own wait inside that button, which is disabled meanwhile
+ * (m3.material.io, Loading indicator › Placement: inside the button of the action in progress; owner, 2026-12-06), drawn
+ * only past MD3's instant wait (`BannerAction`). An action's other props (its `testID` among them) go to its button,
+ * as Paper's Banner gave them (`actions.map(({ label, ...others }) => <Button {...others}>)`) before the card.
+ *
  * @param {{message: React.ReactNode, tone?: string|null, icon?: string|null, actions?: Array<{label: string,
- *     onPress: () => void, disabled?: boolean}>, visible?: boolean, style?: any, testID?: string}} props
+ *     onPress: () => void, disabled?: boolean, loading?: boolean, testID?: string}>, visible?: boolean, style?: any,
+ *     testID?: string}} props
  *     `tone` defaults to `info`; `icon={null}` draws none
  */
 const StatusBanner = ({ message, tone = STATUS_TONES.info, icon, actions = [], visible = true, style, testID }) => {
@@ -52,10 +71,10 @@ const StatusBanner = ({ message, tone = STATUS_TONES.info, icon, actions = [], v
     if (actions.length > 0) {
         parts.push(
             <Card.Actions key="actions">
-                {actions.map(({ label, onPress, disabled }) => (
-                    <Button key={label} mode="text" textColor={actionColor} onPress={onPress} disabled={disabled}>
+                {actions.map(({ label, ...action }) => (
+                    <BannerAction key={label} mode="text" textColor={actionColor} {...action}>
                         {label}
-                    </Button>
+                    </BannerAction>
                 ))}
             </Card.Actions>
         );

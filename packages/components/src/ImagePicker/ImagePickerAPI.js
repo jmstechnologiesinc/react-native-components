@@ -13,12 +13,19 @@ const DEFAULT_OPTIONS = Object.freeze({ mediaType: 'photo', quality: 1, includeB
  * quality (ImageKit: «always start with a high-quality master image»), with no base64, since the file itself is
  * uploaded. `compatible`: iOS hands a JPEG instead of a HEIC, which the server cannot decode; `conversionQuality` 1:
  * Android converts a HEIC to JPEG at full quality (react-native-image-picker's README, as DocumentCaptureCard does).
+ *
+ * `maxWidth`/`maxHeight` (the picker's own resize, iOS and Android; the web picker has none): a 48 or 50 MP camera
+ * photo is brought within 4096 px on the device, instead of being refused by the server (ImageKit transforms at most
+ * 25 MP, server storage.js). 4096 keeps every size the SDK can ask for (its largest breakpoint is 3840) and stays under
+ * the cap at any shape (4096² ≈ 16.8 MP); a smaller photo is not resized.
  */
 export const PHOTO_CAPTURE_OPTIONS = Object.freeze({
     quality: 1,
     includeBase64: false,
     assetRepresentationMode: 'compatible',
     conversionQuality: 1,
+    maxWidth: 4096,
+    maxHeight: 4096,
 });
 
 /**

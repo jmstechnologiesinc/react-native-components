@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { List, Text } from 'react-native-paper';
 
+import ListItem from '../List/ListItem';
 import { localized } from '../Localization/Localization';
 import ScreenWrapperSection from '../ScreenWrapper/ScreenWrapperSection';
 import { appTheme } from '../Theme/appTheme';
@@ -72,7 +73,7 @@ const DocumentUpload = ({
                     </ScreenWrapperSection>
                     {/* How to take a good photo of it (owner, 2026-12-01): a list item led by the info icon, after the
                         pages; a short headline with the advice as its supporting text (MD3 list item). */}
-                    <List.Item
+                    <ListItem
                         title={localized('photoTips')}
                         description={localized('imageQualityRequirements')}
                         descriptionNumberOfLines={0}

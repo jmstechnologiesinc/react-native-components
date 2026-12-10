@@ -1,17 +1,18 @@
 import React, { forwardRef } from 'react';
-import { Dimensions, Image, Platform, ScrollView, StyleSheet } from 'react-native';
+import { Image, Platform, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 
 import ActionSheet, { useScrollHandlers } from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { List } from 'react-native-paper';
 
-const WINDOW_HEIGHT = Dimensions.get('window').height;
+import ListItem from '../List/ListItem';
 
 const CountryPicker = forwardRef(({ data, onSelect }, ref) => {
     const insets = useSafeAreaInsets();
+    // The window as it is now, not at module load (reactnative.dev/docs/dimensions: «prefer useWindowDimensions»).
+    const { height: windowHeight } = useWindowDimensions();
     const HEADER_HEIGHT = useHeaderHeight();
-    const actionSheetHeight = Platform.OS === 'ios' ? WINDOW_HEIGHT - HEADER_HEIGHT : null;
+    const actionSheetHeight = Platform.OS === 'ios' ? windowHeight - HEADER_HEIGHT : null;
 
     return (
         <ActionSheet
@@ -27,7 +28,7 @@ const CountryPicker = forwardRef(({ data, onSelect }, ref) => {
             }}
         >
             {data?.map((item) => (
-                <List.Item
+                <ListItem
                     key={item.key}
                     title={item.label}
                     description={item.dialCode}

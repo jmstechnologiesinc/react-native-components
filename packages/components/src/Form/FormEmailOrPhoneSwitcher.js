@@ -18,6 +18,7 @@ const EmailOrPhoneSwitcher = ({
     vereficationCodeError,
     isVerificationCodeVisible,
     isVereficationCodeLoading,
+    isResendingCode,
     isLoading,
     isSwitcherEnable = true,
     initialLoginOption = LOGIN_OPTIONS.PHONE,
@@ -45,6 +46,7 @@ const EmailOrPhoneSwitcher = ({
                 <FormPhoneNumber
                     isVerificationCodeVisible={isVerificationCodeVisible}
                     isVereficationCodeLoading={isVereficationCodeLoading}
+                    isResendingCode={isResendingCode}
                     showPhoneNumberValidationError={false}
                     isLoading={isLoading}
                     vereficationCodeError={vereficationCodeError}

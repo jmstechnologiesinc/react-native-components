@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dimensions, Text } from 'react-native';
+import { Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Provider } from 'react-native-paper';
@@ -8,19 +8,14 @@ import { appTheme } from '../../Theme/appTheme';
 import Feed, { feedColumns } from '../Feed';
 import { LayoutContext, NO_LAYOUT } from '../LayoutContext';
 import { paneMetrics, SIZE_CLASS, sizeClassOf } from '../metrics';
+import { restoreWindow, setWindow } from './__fixtures__/window';
 
 // MD3's feed: as many columns as fit at least a fixed pane wide, each item as wide as its column.
 
-const INITIAL_WINDOW = Dimensions.get('window');
 const METRICS = paneMetrics(appTheme);
 // Widths are taken from the theme's tokens; the default gap is MD3's most between cards, 8 dp.
 const GAP = appTheme.spacing.x2;
 const TWO_COLUMNS = 2 * METRICS.feedColumnMinWidth + GAP;
-
-const setWindow = (width) =>
-    act(() => {
-        Dimensions.set({ window: { ...INITIAL_WINDOW, width, height: 1000 } });
-    });
 
 const mounted = [];
 
@@ -37,9 +32,7 @@ afterEach(() => {
     act(() => {
         mounted.splice(0).forEach((tree) => tree.unmount());
     });
-    act(() => {
-        Dimensions.set({ window: INITIAL_WINDOW });
-    });
+    restoreWindow();
 });
 
 const hostOf = (tree, testID) =>

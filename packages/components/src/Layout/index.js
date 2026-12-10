@@ -31,11 +31,11 @@ export {
     useAdaptiveNavigation,
 } from './adaptiveNavigation';
 export { paneArrangement } from './paneArrangement';
-export { usePaneContext } from './PaneContext';
+export { LIGHT_SURFACE, usePaneContext } from './PaneContext';
 export { default as PaneLayout } from './PaneLayout';
 export { default as Feed, feedColumns, useFeedColumns } from './Feed';
 export { default as Breadcrumbs } from './Breadcrumbs';
-export { default as Pane, usePaneSurfaceColor } from './Pane';
+export { default as Pane, PaneSurfaceProvider, usePaneSurfaceColor } from './Pane';
 export { default as Panes } from './Panes';
 export { default as PaneHeader } from './PaneHeader';
 export { default as PaneFooter, footerButtons } from './PaneFooter';

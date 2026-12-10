@@ -1,3 +1,7 @@
+jest.mock('react-native-localize', () => ({
+    findBestLanguageTag: jest.fn(() => ({ languageTag: 'en', isRTL: false })),
+}));
+
 import React from 'react';
 import { I18nManager, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
@@ -5,10 +9,13 @@ import renderer, { act } from 'react-test-renderer';
 import { Badge, Divider, Drawer, List, Provider } from 'react-native-paper';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
+import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import SideNav from '../SideNav';
 
 jest.useFakeTimers();
+
+beforeAll(() => setI18nConfig());
 
 const MENU = [
     { key: 'queue', title: 'Queue', icon: 'inbox-outline' },
@@ -134,20 +141,30 @@ describe('SideNav', () => {
         });
     });
 
+    // CH-35 (N-8): native gets the landmark as RN's `role`; `accessibilityRole="navigation"` throws on Android.
     it('labels the container as navigation', () => {
         const tree = render(
             <SideNav
                 accessibilityRole="navigation"
-                accessibilityLabel="Main"
+                accessibilityLabel="Console sections"
                 testID="rail"
                 menuItems={MENU}
                 onPress={() => {}}
             />
         );
-        expect(containerOf(tree, 'rail').props).toMatchObject({
-            accessibilityRole: 'navigation',
-            accessibilityLabel: 'Main',
-        });
+        const { props } = containerOf(tree, 'rail');
+        expect(props).toMatchObject({ role: 'navigation', accessibilityLabel: 'Console sections' });
+        expect(props.accessibilityRole).toBeUndefined();
+    });
+
+    // CH-35 (F-33): every variant is a named navigation landmark without the host asking.
+    it.each(['drawer', 'rail', 'expressiveRail'])('is the main navigation landmark by default (%s)', (variant) => {
+        const tree = render(
+            <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+                <SideNav variant={variant} testID="nav" menuItems={MENU} onPress={() => {}} onToggle={() => {}} />
+            </SafeAreaInsetsContext.Provider>
+        );
+        expect(containerOf(tree, 'nav').props).toMatchObject({ role: 'navigation', accessibilityLabel: 'Main' });
     });
 
     describe('on the web', () => {
@@ -167,6 +184,11 @@ describe('SideNav', () => {
             expect(props).toMatchObject({ role: 'navigation', 'aria-label': 'Main' });
             expect(props.accessibilityRole).toBeUndefined();
             expect(props.accessibilityLabel).toBeUndefined();
+        });
+
+        it('names the default landmark with ARIA', () => {
+            const tree = render(<SideNav testID="rail" menuItems={MENU} onPress={() => {}} />);
+            expect(containerOf(tree, 'rail').props).toMatchObject({ role: 'navigation', 'aria-label': 'Main' });
         });
 
         it.each([false, true])('marks the item wrappers for the aria-current sync (expanded: %s)', (isExpanded) => {
@@ -351,20 +373,52 @@ describe('SideNav', () => {
             });
         });
 
-        it('pads itself clear of the system bars at the top, the bottom and its own leading edge only', () => {
+        // CH-46 (F-35): the leading edge's inset has one owner, the container (useAdaptiveNavigation().railStyle).
+        it('pads itself clear of the system bars at the top and the bottom only', () => {
             const insets = { top: 24, right: 21, bottom: 34, left: 47 };
             const paddingOf = (tree) => tree.root.findByType(ScrollView).props.contentContainerStyle;
-            expect(paddingOf(render(rail({ insets })))).toEqual({
-                paddingTop: 68,
-                paddingBottom: 34,
-                paddingStart: 47,
-            });
+            expect(paddingOf(render(rail({ insets })))).toEqual({ paddingTop: 68, paddingBottom: 34 });
             jest.spyOn(I18nManager, 'getConstants').mockReturnValue({ isRTL: true });
-            expect(paddingOf(render(rail({ insets })))).toEqual({
-                paddingTop: 68,
-                paddingBottom: 34,
-                paddingStart: 21,
+            expect(paddingOf(render(rail({ insets })))).toEqual({ paddingTop: 68, paddingBottom: 34 });
+        });
+
+        // CH-36 (F-34): the rail on screen's menu button exposes its state; the modal rail's closes it, and says so.
+        it('exposes the menu button state on screen, and names the modal one for closing', () => {
+            const collapsed = toggleOf(render(rail({ isExpanded: false }))).props;
+            expect(collapsed).toMatchObject({ accessibilityLabel: 'Expand menu', 'aria-expanded': false });
+            const expanded = toggleOf(render(rail({ isExpanded: true }))).props;
+            expect(expanded).toMatchObject({ accessibilityLabel: 'Collapse menu', 'aria-expanded': true });
+            const modal = toggleOf(render(rail({ isExpanded: true, isModal: true }))).props;
+            expect(modal.accessibilityLabel).toBe('Close menu');
+            expect(modal['aria-expanded']).toBeUndefined();
+        });
+
+        // Owner, 2026-12-06: the menu button's 48 touch target at the rail's top space, its icon lined up with the
+        // items' icons at 36 (androidx WideNavigationRail samples), instead of Paper's 6 dp margin.
+        it("lines the menu button's icon up with the items' icons, in both forms", () => {
+            const styleOf = (isExpanded) => StyleSheet.flatten(toggleOf(render(rail({ isExpanded }))).props.style);
+            expect(styleOf(true)).toEqual({ margin: 4, marginStart: 28 });
+            expect(styleOf(false)).toEqual({ margin: 4 });
+        });
+
+        // Owner, 2026-12-06: the rail moves between its widths on the Expressive default spatial spring
+        // (WideNavigationRail), instead of jumping.
+        it('moves between its widths on a spring, and appears at its width', () => {
+            const widthOf = (tree) =>
+                StyleSheet.flatten(
+                    tree.root.find((node) => typeof node.type === 'string' && node.props.testID === 'side-nav-rail')
+                        .props.style
+                ).width;
+            const tree = render(rail({ isExpanded: true }));
+            expect(widthOf(tree)).toBe(220);
+            act(() => {
+                tree.update(<Provider theme={appTheme}>{rail({ isExpanded: false })}</Provider>);
             });
+            act(() => jest.advanceTimersByTime(48));
+            expect(widthOf(tree)).toBeLessThan(220);
+            expect(widthOf(tree)).toBeGreaterThan(96);
+            act(() => jest.advanceTimersByTime(2000));
+            expect(widthOf(tree)).toBe(96);
         });
 
         it("badges an item's icon as Paper's collapsed drawer item does: a dot, or a count", () => {

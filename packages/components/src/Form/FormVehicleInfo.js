@@ -1,7 +1,10 @@
 import React from 'react';
 
+import { ActivityIndicator, TextInput } from 'react-native-paper';
+
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
+import { useInstantWait } from '../useInstantWait';
 
 import CheckboxListField from '../CheckboxListField/CheckboxListField';
 import FormField, { FieldErrorText, isHighlighted } from './FormField';
@@ -11,6 +14,9 @@ import FormSelectField from './FormSelectField';
 const WORDS = Object.freeze({ autoCapitalize: 'words' });
 const CODE = Object.freeze({ autoCapitalize: 'characters', autoCorrect: false });
 const NUMERIC = Object.freeze({ keyboardType: 'numeric' });
+
+// The catalogue's wait, drawn as the trailing icon of a make or a model (Paper's icon source as a render function).
+const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLabel={localized('global.loading')} />;
 
 /**
  * The vehicle's details. Without `catalog` it is the form the app always had: make, model, color, year and plate as
@@ -32,6 +38,12 @@ const NUMERIC = Object.freeze({ keyboardType: 'numeric' });
  * With `catalog.typeOnly` (contract request #91) the form is the vehicle type alone: the host says so for a vehicle
  * declared by its type (the partner package's non-motor types — a bicycle, an e-bike, a stand-up e-scooter), which
  * has no plate, make, model, year, colour, VIN or flags to ask.
+ *
+ * `loading` (with `catalog`) says the catalogue slice of the type and year is being read: make and model wait for it,
+ * locked, because a name typed before the slice lists the makes would never match one (daxir-qa #285). The wait is
+ * drawn in the field itself, Paper's small indicator in the input's trailing slot, past MD3's instant wait
+ * (`useInstantWait`; m3.material.io, Loading indicator › Usage) and named for assistive technology (Progress
+ * indicators › Accessibility); the other fields stay as they are.
  */
 const FormVehicleInfo = ({
     title,
@@ -52,10 +64,12 @@ const FormVehicleInfo = ({
     licensePlateRegion,
     vin,
     flags,
+    loading = false,
 }) => {
     // `readOnly` (the console) shows the values without letting them change; it is
     // not `isDisabled` (the app), which greys the fields out.
     const disabled = Boolean(isDisabled);
+    const isCatalogPastInstant = useInstantWait(loading);
     const marked = (field) => ({
         field,
         errors,
@@ -84,9 +98,18 @@ const FormVehicleInfo = ({
             {...extra}
         />
     );
+    // A make or a model while its slice is read: locked, its wait in its trailing slot.
+    const waitingField = (field, name) =>
+        textField(field, field, name, {
+            ...WORDS,
+            disabled: true,
+            right: isCatalogPastInstant ? <TextInput.Icon icon={CatalogWait} /> : undefined,
+            testID: `vehicle.${field}.loading`,
+        });
     // A make or a model: picked from the slice when it lists any, typed otherwise.
-    const namedField = (field, idField, id, name, options) =>
-        options?.length
+    const namedField = (field, idField, id, name, options) => {
+        if (loading) return waitingField(field, name);
+        return options?.length
             ? selectField(
                   field,
                   id,
@@ -98,6 +121,7 @@ const FormVehicleInfo = ({
                   { displayValue: name }
               )
             : textField(field, field, name, WORDS);
+    };
 
     const fields = catalog
         ? [

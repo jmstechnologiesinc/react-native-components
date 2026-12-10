@@ -1,5 +1,5 @@
 import React, { useContext, useRef, useState } from 'react';
-import { Dimensions, Platform, FlatList, StatusBar } from 'react-native';
+import { FlatList, useWindowDimensions } from 'react-native';
 import { Button, HelperText, List } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import JMSStyles from '../styles';
@@ -8,33 +8,36 @@ import NestedOptionPicker from './NestedOptionPicker';
 import OptionSheet from './OptionSheet';
 import { localized } from '../Localization/Localization';
 import { HeaderHeightContext } from '@react-navigation/elements';
-import { TNActivityIndicator } from '../truly-native';
+import { EmptyState, ErrorState, LoadingState } from '../States/States';
 import ButtonWrapper from '../ButtonWrapper/ButtonWrapper';
 import ChipList from '../ChipList/ChipList';
 import { appTheme } from '../Theme/appTheme';
-
-const WINDOW_HEIGHT = Dimensions.get('window').height;
-
-const APPROX_STATUSBAR_HEIGHT = Platform.select({
-    android: StatusBar.currentHeight + appTheme.spacing.x5 ?? 0,
-    ios: 0,
-});
 
 /**
  * `readOnly` (additive; the partner console) shows the picked options as plain chips: nothing to pick,
  * remove or open — no «pick» button, no option sheet, and no help text, which tells whoever picks how to
  * pick. With `isDisabled` as well, the chips are disabled.
+ *
+ * With no option to show, the sheet says why, never an endless, unnamed wait (MD3 Loading indicator: a wait names
+ * its process; States): while the host still reads them (`isLoadingOptions`), the wait named `loadingLabel`; when
+ * that read failed (`optionsError`, `{title, description, onRetry}`), the failure, with Retry when given; otherwise
+ * that there is none (`emptyTitle`, `emptyDescription`).
  */
 function OptionPickerActionSheet({
     isDisabled,
     readOnly = false,
     isChipRemoveable = true,
     options = [],
+    isLoadingOptions = false,
+    loadingLabel,
+    optionsError = null,
+    emptyTitle,
+    emptyDescription,
     preSelectedOptions = [],
     multiple = true,
     helpText,
     addButtonTitle = localized('pick'),
-    chipListTitle = localized('Categories'),
+    chipListTitle = localized('categories'),
     titleStyle,
     helperTextStyle,
     buttonWrapperStyle,
@@ -45,6 +48,9 @@ function OptionPickerActionSheet({
 }) {
     const actionSheetRef = useRef();
     const insets = useSafeAreaInsets();
+    // The window as it is now, not as it was when the module loaded (a rotation or a resize changes it;
+    // reactnative.dev/docs/dimensions: «prefer useWindowDimensions»).
+    const { height: windowHeight } = useWindowDimensions();
     // `useHeaderHeight()` throws outside a navigator with a header, which took
     // down every form embedding this picker in a plain view (C-25).
     const HEADER_HEIGHT = useContext(HeaderHeightContext) ?? 0;
@@ -86,8 +92,10 @@ function OptionPickerActionSheet({
     };
 
     const hideActionSheet = () => actionSheetRef.current.hide();
-    const actionSheetHeight =
-        Platform.OS === 'ios' ? WINDOW_HEIGHT - HEADER_HEIGHT : WINDOW_HEIGHT - insets.top - APPROX_STATUSBAR_HEIGHT;
+    // The sheet stops at the screen's header on every platform (the header height already counts the status
+    // bar's inset). react-native-actions-sheet caps the sheet itself at its measured container minus the top
+    // safe-area inset and pads the bottom inset (`useBottomSafeAreaPadding`), so no status-bar guess is needed.
+    const actionSheetHeight = windowHeight - HEADER_HEIGHT;
 
     return (
         <>
@@ -143,14 +151,21 @@ function OptionPickerActionSheet({
                             )}
                             keyExtractor={(item) => item.id}
                         />
-                    ) : (
-                        <TNActivityIndicator />
-                    )}
+                    ) : isLoadingOptions ? (
+                        <LoadingState label={loadingLabel} />
+                    ) : optionsError ? (
+                        <ErrorState
+                            title={optionsError.title}
+                            description={optionsError.description}
+                            onRetry={optionsError.onRetry}
+                        />
+                    ) : emptyTitle ? (
+                        <EmptyState title={emptyTitle} description={emptyDescription} />
+                    ) : null}
 
                     <Button
                         mode="outlined"
-                        uppercase
-                        style={[JMSStyles.button, JMSStyles.buttonWithInset, { marginBottom: APPROX_STATUSBAR_HEIGHT }]}
+                        style={[JMSStyles.button, JMSStyles.buttonWithInset]}
                         disabled={isDisabled}
                         onPress={handlePickButtonPress}
                     >

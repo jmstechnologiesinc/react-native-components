@@ -10,11 +10,13 @@ import * as Library from '../..';
 // Characterization (C2): what Layout publishes, and the part of it the library's barrel publishes, by name.
 
 const LAYOUT_EXPORTS = [
+    'AdaptiveNavigationContent',
     'BOTTOM_SHEET_MAX_HEIGHT',
     'BottomSheet',
     'Breadcrumbs',
     'Feed',
     'LAYOUT',
+    'LIGHT_SURFACE',
     'NAVIGATION_PRESENTATION',
     'PANE',
     'Pane',
@@ -38,6 +40,7 @@ const LAYOUT_EXPORTS = [
     'tokenScale',
     'useAdaptiveNavigation',
     'useFeedColumns',
+    'useLayoutWidth',
     'usePaneContext',
     'usePaneMetrics',
     'usePaneSurfaceColor',

@@ -1,25 +1,28 @@
 import React, { useRef } from 'react';
 
-import { FlatList, Animated, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Animated, View } from 'react-native';
 
 const { dinero, toDecimal } = require('dinero.js');
 import I18n from 'i18n-js';
 
-import { List, MD3Colors, Divider } from 'react-native-paper';
+import { List } from 'react-native-paper';
 import {
     dynamicFormInitializeGroup,
     dynamicFormToggleCheckRadioValue,
     dynamicFormValidateGroup,
 } from '@jmstechnologiesinc/commons';
 import DynamicFormSwitch from './DynamicFormSwitch';
+import ListDivider from '../ListRow/ListDivider';
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
 const animatedValue = new Animated.Value(0);
 
 const areAllFormValid = (sections, initialState = {}) => {
     let valid = true;
-    for (section of sections) {
+    // Declared: the web bundle runs this module in strict mode, where an undeclared loop variable throws.
+    for (const section of sections) {
         let isValid = initialState[section.id]?.isValid;
 
         if (isValid === undefined) {
@@ -36,6 +39,12 @@ const areAllFormValid = (sections, initialState = {}) => {
 
 const keyExtractor = (item) => item.id;
 
+/**
+ * A product's option groups, each with the rule it must meet, and the host's actions pinned under them.
+ *
+ * `listBottomComponent(isValid, revealFirstInvalid)`: whether every group meets its rule, and a function that brings the
+ * first group that does not into view and announces its rule, for an action pressed before the options are complete.
+ */
 const DynamicForm = ({
     parentId,
     initialState = {},
@@ -48,8 +57,10 @@ const DynamicForm = ({
     onContentOffsetYScroll,
     contentOffsetY,
 }) => {
+    const { colors } = useAppTheme();
     const contentOffsetYRangeRef = useRef(false);
     const scrollY = useRef(animatedValue).current;
+    const listRef = useRef(null);
 
     const onCheckRadioPress = (data, item, value) => {
         let alteredForm = dynamicFormInitializeGroup(item, initialState);
@@ -129,7 +140,7 @@ const DynamicForm = ({
                 title={item.title}
                 description={initialState[item.id]?.formattedQuantity || item.formattedQuantity}
                 descriptionStyle={{
-                    ...((initialState[item.id] || item)?.isValid ? null : { color: MD3Colors.error50 }),
+                    ...((initialState[item.id] || item)?.isValid ? null : { color: colors.error }),
                 }}
             >
                 {item.data?.map((data) => {
@@ -158,6 +169,21 @@ const DynamicForm = ({
         </View>
     );
 
+    // The first group whose rule is not met (the one whose rule is drawn in the error colour above) brought to the top
+    // of the list and announced, so a press that cannot go on says where and why instead of a disabled button that
+    // says neither (plan 2026-12-08, item 47; Baymard 2024). The groups stay as they are drawn (owner, 2026-12-09:
+    // «ignora el acordeón por ahora»).
+    const revealFirstInvalid = () => {
+        const index = sections.findIndex((section) => !(initialState[section.id] || section)?.isValid);
+        if (index < 0) return;
+
+        const section = sections[index];
+        listRef.current?.scrollToIndex({ index, viewPosition: 0, animated: true });
+        AccessibilityInfo.announceForAccessibility(
+            `${section.title}. ${initialState[section.id]?.formattedQuantity || section.formattedQuantity}`
+        );
+    };
+
     const listBottomComponentWrapper = () => {
         let isValid = initialState[parentId]?.isValid;
 
@@ -165,16 +191,24 @@ const DynamicForm = ({
             isValid = areAllFormValid(sections);
         }
 
-        return listBottomComponent(isValid);
+        return listBottomComponent(isValid, revealFirstInvalid);
     };
 
     return (
         <>
             <AnimatedFlatList
+                ref={listRef}
                 data={sections}
+                // A group not drawn yet has no measured place to scroll to: the list's estimate brings it into view
+                // (React Native, VirtualizedList › onScrollToIndexFailed).
+                onScrollToIndexFailed={({ index, averageItemLength }) =>
+                    listRef.current?.scrollToOffset({ offset: averageItemLength * index, animated: true })
+                }
                 keyExtractor={keyExtractor}
                 renderItem={renderItem}
-                ItemSeparatorComponent={Divider}
+                // Between two of its rows, the system's list divider (MD3 list insets), as the app's accordions
+                // (DraggableAccordion); a full-width Divider stays between sections.
+                ItemSeparatorComponent={ListDivider}
                 ListHeaderComponent={listHeaderComponent}
                 ListFooterComponent={listFooterComponent}
                 showsVerticalScrollIndicator={false}

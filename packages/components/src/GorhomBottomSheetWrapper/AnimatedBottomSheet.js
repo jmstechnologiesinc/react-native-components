@@ -1,11 +1,14 @@
 import React, { forwardRef, useCallback, useMemo } from 'react';
 import BottomSheet, { BottomSheetBackdrop } from '@jmstechnologiesinc/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Dimensions, Platform, StyleSheet } from 'react-native';
-import { appTheme } from '../Theme/appTheme';
+import { Platform, StyleSheet } from 'react-native';
+import { LayoutContext, useLayoutContext, useLayoutValue } from '../Layout/LayoutContext';
+import { PaneSurfaceProvider } from '../Layout/Pane';
+import { useAppTheme } from '../Theme/appTheme';
 
-const screenHeight = Dimensions.get('window').height;
-export const MIDDLE_SNAP_POINT = screenHeight * 0.75;
+// The middle snap point (the 75 % below) for the window as it is now: callers pass the height from
+// `useWindowDimensions()`, so a rotation or a resize moves it (reactnative.dev/docs/dimensions).
+export const middleSnapPointOf = (windowHeight) => windowHeight * 0.75;
 
 const SNAP_POINTS = ['50%', '75%', '100%'];
 
@@ -24,10 +27,9 @@ export const AnimatedBottomSheet = forwardRef(
             isBackDropEnable = false,
             footerComponent,
             onChange,
-            // The sheet's look, as @gorhom/bottom-sheet takes it; each defaults to this wrapper's own (PaneLayout passes
-            // MD3's standard bottom sheet).
+            // The sheet's look, as @gorhom/bottom-sheet takes it; each defaults to this wrapper's own.
             style,
-            backgroundStyle = styles.backgroundStyle,
+            backgroundStyle,
             backgroundComponent,
             handleComponent,
             animationConfigs,
@@ -36,6 +38,20 @@ export const AnimatedBottomSheet = forwardRef(
         ref
     ) => {
         const insets = useSafeAreaInsets();
+        const theme = useAppTheme();
+        // The container is MD3's bottom sheet role, `surfaceContainerLow`, from the theme in use (the provider's), not
+        // a static theme's background (owner D-F4; MDC sheet tokens). The shadow below stays the wrapper's own.
+        const containerBackground = useMemo(
+            () => ({ backgroundColor: theme.colors.surfaceContainerLow }),
+            [theme.colors.surfaceContainerLow]
+        );
+        // What the sheet renders (its content, its footer, its handle) stands on its container (final review revision
+        // §2.3 rule 5, as StandardBottomSheet and SideSheet give it) and is a sheet's content, so it takes the pane's
+        // own inset, 16, not the window's margin (owner D3; `LayoutContext.inPane`, `useSideInset`). The fork's sheet
+        // renders all of it in its own tree (no portal), so the providers go around it: the footer keeps the identity
+        // its caller gives it. The width stays the parent's: the sheet spans what it stands in.
+        const parentLayout = useLayoutContext();
+        const sheetLayout = useLayoutValue(parentLayout, { inPane: true });
 
         const sheetStyle = useMemo(
             () => ({
@@ -59,37 +75,45 @@ export const AnimatedBottomSheet = forwardRef(
             [isBackDropEnable]
         );
 
+        // The sheet is not one accessible element: the library's defaults (`accessible`, «Bottom Sheet», role
+        // `adjustable`, which react-native-web renders as `role="slider"` with no value) would wrap the sheet's content
+        // in an invalid slider and on native group it into one element. They are turned off through the library's
+        // documented props, as StandardBottomSheet does (F-63 analogue).
         return (
-            <BottomSheet
-                name={name}
-                ref={ref}
-                enableDismissOnClose={false}
-                enablePanDownToClose={false}
-                topInset={topInset || insets.top}
-                index={snapPointIndex}
-                snapPoints={snapPoints}
-                enableDynamicSizing={enableDynamicSizing}
-                animatedPosition={animatedPosition}
-                animatedIndex={animatedIndex}
-                footerComponent={footerComponent}
-                backdropComponent={renderBackdrop}
-                backgroundStyle={backgroundStyle}
-                backgroundComponent={backgroundComponent}
-                handleComponent={handleComponent}
-                animationConfigs={animationConfigs}
-                style={style ?? sheetStyle}
-                onChange={onChange}
-            >
-                {children}
-            </BottomSheet>
+            <PaneSurfaceProvider color={theme.colors.surfaceContainerLow}>
+                <LayoutContext.Provider value={sheetLayout}>
+                    <BottomSheet
+                        name={name}
+                        ref={ref}
+                        enableDismissOnClose={false}
+                        enablePanDownToClose={false}
+                        topInset={topInset || insets.top}
+                        index={snapPointIndex}
+                        snapPoints={snapPoints}
+                        enableDynamicSizing={enableDynamicSizing}
+                        animatedPosition={animatedPosition}
+                        animatedIndex={animatedIndex}
+                        footerComponent={footerComponent}
+                        backdropComponent={renderBackdrop}
+                        backgroundStyle={backgroundStyle ?? containerBackground}
+                        backgroundComponent={backgroundComponent}
+                        handleComponent={handleComponent}
+                        animationConfigs={animationConfigs}
+                        style={style ?? sheetStyle}
+                        onChange={onChange}
+                        accessible={false}
+                        accessibilityLabel={null}
+                        accessibilityRole={null}
+                    >
+                        {children}
+                    </BottomSheet>
+                </LayoutContext.Provider>
+            </PaneSurfaceProvider>
         );
     }
 );
 
 const styles = StyleSheet.create({
-    backgroundStyle: {
-        backgroundColor: appTheme.colors.background,
-    },
     sheetContainer: {
         borderTopStartRadius: 24,
         borderTopEndRadius: 24,

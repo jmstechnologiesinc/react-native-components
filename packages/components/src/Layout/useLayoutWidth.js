@@ -9,22 +9,24 @@ import { useAvailableWidth } from './LayoutContext';
  * web and React Native's DOM node API on native (New Architecture). The state it sets renders again before anything
  * is painted, so the view is never drawn at another width first.
  *
- * It is measured again only when the width its parents give changes (a resized window, a rotated phone), never on its
- * own `onLayout`: a view on a screen kept mounted under another (React Navigation hides it with `display: none` on the
- * web, 0 wide) keeps its width. Until a measurement stands for the parents' current width (a renderer with no layout,
- * as tests'), their width stands in (`useAvailableWidth`).
+ * What is kept is the padding, the parents' width less the view's: the view is its parents' width less that padding,
+ * so a new width from the parents shows in the render it comes in. It is measured again only when the width its
+ * parents give changes (a resized window, a rotated phone), never on its own `onLayout`: a view on a screen kept
+ * mounted under another (React Navigation hides it with `display: none` on the web, 0 wide) measures nothing and keeps
+ * the padding it had, so it still follows its parents while hidden. Until a measurement stands (a renderer with no
+ * layout, as tests'), the parents' width stands in (`useAvailableWidth`).
  *
  * @returns {[React.RefObject, number]} the ref to put on the view, and its width
  */
 export const useLayoutWidth = () => {
     const ref = useRef(null);
     const available = useAvailableWidth();
-    const [measured, setMeasured] = useState(null);
+    const [padding, setPadding] = useState(null);
     useLayoutEffect(() => {
         const width = ref.current?.getBoundingClientRect?.().width;
-        if (width) setMeasured({ forAvailable: available, width });
+        if (width) setPadding(available - width);
     }, [available]);
-    return [ref, measured && measured.forAvailable === available ? measured.width : available];
+    return [ref, padding === null ? available : Math.max(0, available - padding)];
 };
 
 export default useLayoutWidth;

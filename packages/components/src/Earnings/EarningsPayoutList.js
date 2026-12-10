@@ -1,7 +1,5 @@
 import React from 'react';
 
-import { List } from 'react-native-paper';
-
 import * as JMSList from '../List/List';
 import { localized } from '../Localization/Localization';
 
@@ -18,8 +16,7 @@ const EarningsPayoutList = ({ payouts, onPress }) => {
     }
 
     return (
-        <List.Section>
-            <List.Subheader>{localized('payouts')}</List.Subheader>
+        <JMSList.Section title={localized('payouts')}>
 
             {payouts.map((payout) => (
                 <JMSList.Item
@@ -30,7 +27,7 @@ const EarningsPayoutList = ({ payouts, onPress }) => {
                     onPress={onPress ? () => onPress(payout) : undefined}
                 />
             ))}
-        </List.Section>
+        </JMSList.Section>
     );
 };
 

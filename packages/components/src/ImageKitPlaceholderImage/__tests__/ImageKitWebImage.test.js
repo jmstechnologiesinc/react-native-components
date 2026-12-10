@@ -3,8 +3,11 @@ import renderer, { act } from 'react-test-renderer';
 
 import ImageKitWebImage from '../ImageKitWebImage.web';
 
-// The web's photo: ImageKit's React Image with its responsive srcset for the slot (1× and 2×), and ImageKit's
-// documented placeholder as the image's background until it has loaded.
+// The web bundle resolves the placeholder to its web file; Jest resolves an app's.
+jest.mock('../BlurPlaceholder', () => require('../BlurPlaceholder.web'));
+
+// The web's photo: ImageKit's React Image with its responsive srcset for the slot (1× and 2×), loading as
+// m3.material.io's thumbnails: hidden behind its blurred copy until it has loaded.
 
 // What a caller hands it (`imageKit`): the photo's path, the endpoint, a store cover's cut and the slot's width.
 const imageKitCardSource = (src, width) => ({
@@ -36,14 +39,25 @@ describe('ImageKitWebImage', () => {
         expect(img.props.loading).toBe('lazy');
     });
 
-    it("shows ImageKit's placeholder behind the image until it has loaded", () => {
+    // As m3.material.io's thumbnails: the photo hidden and the blurred copy in its place until it has loaded, then the
+    // photo whole, at once.
+    it('keeps the photo hidden behind its blurred copy until it has loaded', () => {
         const source = imageKitCardSource('vendors/a.jpg', 364);
-        const tree = render({ imageKit: source.imageKit, placeholderUri: source.lqipUri, loading: 'eager' });
+        const tree = render({
+            imageKit: source.imageKit,
+            placeholderUri: source.lqipUri,
+            loading: 'eager',
+            fetchPriority: 'high',
+        });
         const img = () => tree.root.findByType('img');
-        expect(img().props.style.backgroundImage).toBe(`url(${source.lqipUri})`);
+        const placeholders = () => tree.root.findAll((node) => node.props['data-testid'] === 'imagekit-placeholder');
+        expect(placeholders()[0].props.style.backgroundImage).toBe(`url(${source.lqipUri})`);
+        expect(img().props.style.visibility).toBe('hidden');
         expect(img().props.loading).toBe('eager');
+        expect(img().props.fetchPriority).toBe('high');
 
         act(() => img().props.onLoad());
-        expect(img().props.style.backgroundImage).toBeUndefined();
+        expect(placeholders()).toHaveLength(0);
+        expect(img().props.style.visibility).toBe('visible');
     });
 });

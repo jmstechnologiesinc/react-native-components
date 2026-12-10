@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 
 import { StyleSheet, TouchableOpacity } from 'react-native';
-import { IconButton, MD3Colors, Switch } from 'react-native-paper';
+import { IconButton, Switch } from 'react-native-paper';
 import DraggableFlatList, { ScaleDecorator, NestableScrollContainer } from 'react-native-draggable-flatlist';
-import { appTheme } from '../Theme/appTheme';
+import { appTheme, useAppTheme } from '../Theme/appTheme';
 import { localized } from '../Localization/Localization';
-import { IMAGE_SIZE, imageKitListImage } from '../utils';
+import { IMAGE_SIZE, imageKitListImage, imageKitListImagelqip } from '../utils';
 import { Item as JMSItem } from '../List/List';
 import SegmentedButtonGroup from '../SegmentedButtonGroup/SegmentedButtonGroup';
 import PhotoGalleryFrame from './PhotoGalleryFrame';
@@ -20,7 +20,7 @@ const PHOTO_KINDS = Object.freeze(['item', 'food']);
  * A product photo's options, as the plan stores them (`{ kind, removeBackground }`, owner decisions O3 and O11): a
  * stored path (a photo saved before the options existed) gets the defaults it is shown with today.
  */
-const withPhotoOptions = (photo, options) =>
+export const withPhotoOptions = (photo, options) =>
     typeof photo === 'string'
         ? { path: photo, kind: 'item', removeBackground: false, ...options }
         : { kind: 'item', removeBackground: false, ...photo, ...options };
@@ -37,6 +37,7 @@ const photoKey = (item) => (typeof item === 'string' ? item : item?.fileName ?? 
  *     kind?: 'product'|'store'|'vehicle'}} props
  */
 const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' }) => {
+    const { colors } = useAppTheme();
     const [selectedIndex, setSelectedIndex] = useState(0);
     const selectedPhoto = photos?.[selectedIndex] ?? photos?.[0];
     const selectedOptions = kind === 'product' && selectedPhoto ? withPhotoOptions(selectedPhoto) : null;
@@ -63,12 +64,15 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
                         isActive={isSelected || isActive}
                         size={IMAGE_SIZE.editableThumbnail}
                         uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.editableThumbnail, kind)}
+                        lqipUri={
+                            item?.uri ? undefined : imageKitListImagelqip(item, IMAGE_SIZE.editableThumbnail, kind)
+                        }
                     />
                     <IconButton
                         icon={MATERIAL_ICONS.remove}
                         mode="contained"
                         disabled={isDisabled}
-                        iconColor={MD3Colors.error50}
+                        iconColor={colors.error}
                         onPress={() => onRemove(index)}
                         style={styles.iconPosition}
                         accessibilityLabel={localized('global.removePhotoOf', position)}

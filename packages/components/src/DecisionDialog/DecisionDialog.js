@@ -4,8 +4,10 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { Button, Dialog, HelperText, Portal, RadioButton, Text, TextInput } from 'react-native-paper';
 
 import { isWeb } from '../accessibility';
+import { PaneSurfaceProvider } from '../Layout/Pane';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
+import { useInstantWait } from '../useInstantWait';
 import { useModalFocus } from '../useModalFocus';
 
 export const CONFIRM_TONES = Object.freeze({ primary: 'primary', danger: 'danger' });
@@ -76,6 +78,9 @@ const DecisionDialog = ({
     const titleId = `decision-dialog-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
     const dismiss = busy ? undefined : onDismiss;
     const frameRef = useModalFocus({ visible: Boolean(visible) && web, onDismiss: dismiss });
+    // The confirm button's wait is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage:
+    // «Instant (under 200ms) No indicator»); `busy` locks the dialog from its first frame.
+    const isPastInstant = useInstantWait(busy);
 
     const content = [
         <Dialog.Title key="title" nativeID={web ? titleId : undefined} testID={testID ? `${testID}-title` : undefined}>
@@ -163,7 +168,7 @@ const DecisionDialog = ({
                 mode="contained"
                 buttonColor={isDanger ? theme.colors.error : undefined}
                 textColor={isDanger ? theme.colors.onError : undefined}
-                loading={busy}
+                loading={isPastInstant}
                 disabled={busy || missingChoice || missingNote}
                 onPress={() => onConfirm?.(currentOption)}
                 testID={testID ? `${testID}-confirm` : undefined}
@@ -173,29 +178,32 @@ const DecisionDialog = ({
         </Dialog.Actions>,
     ];
 
+    // Its content stands on the dialog, not on the screen that opened it: Paper's MD3 dialog container is level 3.
     return (
         <Portal>
-            <Dialog
-                visible={visible}
-                dismissable={!busy}
-                onDismiss={dismiss}
-                style={[isWide ? styles.wideDialog : null, web ? { maxHeight } : null]}
-            >
-                {web ? (
-                    <View
-                        ref={frameRef}
-                        role="dialog"
-                        aria-modal
-                        aria-labelledby={titleId}
-                        style={styles.webFrame}
-                        testID={testID ? `${testID}-frame` : undefined}
-                    >
-                        {content}
-                    </View>
-                ) : (
-                    content
-                )}
-            </Dialog>
+            <PaneSurfaceProvider color={theme.colors.elevation.level3}>
+                <Dialog
+                    visible={visible}
+                    dismissable={!busy}
+                    onDismiss={dismiss}
+                    style={[isWide ? styles.wideDialog : null, web ? { maxHeight } : null]}
+                >
+                    {web ? (
+                        <View
+                            ref={frameRef}
+                            role="dialog"
+                            aria-modal
+                            aria-labelledby={titleId}
+                            style={styles.webFrame}
+                            testID={testID ? `${testID}-frame` : undefined}
+                        >
+                            {content}
+                        </View>
+                    ) : (
+                        content
+                    )}
+                </Dialog>
+            </PaneSurfaceProvider>
         </Portal>
     );
 };

@@ -10,6 +10,7 @@ import { Chip, DataTable, Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
+import { INSTANT_WAIT_MS } from '../../useInstantWait';
 import DataTableView, { SORT_DIRECTION, nextSort, sortRows } from '../DataTableView';
 
 jest.useFakeTimers();
@@ -152,6 +153,7 @@ describe('DataTableView', () => {
         expect(onLoadMore).toHaveBeenCalledTimes(1);
 
         const loading = render(table({ hasMore: true, loadingMore: true, onLoadMore, loadMoreLabel: 'Cargar más' }));
+        act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS));
         const button = pressableOf(loading, 'data-table-load-more');
         expect(button.props.disabled).toBe(true);
         expect(button.props.loading).toBe(true);

@@ -16,14 +16,14 @@ export { default as VendorList } from './VendorList/VendorList';
 export { default as SegmentedButtonGroup } from './SegmentedButtonGroup/SegmentedButtonGroup';
 export { default as VendorView } from './VendorView/VendorView';
 export { default as CartList } from './CartList/CartList';
+export { default as Cart, isCartStore } from './CartList';
 export { default as DynamicForm } from './DynamicForm/DynamicForm';
 export { default as ProductView } from './ProductView/ProductView';
 export { default as StickySectionList } from './StickySectionList/StickySectionList';
 export { default as PhotoGallery } from './PhotoGallery/PhotoGallery';
 export { default as Accounting } from './Accounting/Accounting';
-export { default as Fast2ImageKit } from './Fast2ImageKit/Fast2ImageKit';
 export { default as ChipList } from './ChipList/ChipList';
-export { default as Order, formatQuickOrderViewDescription } from './Order';
+export { default as Order, formatQuickOrderViewDescription, orderLeadingOf, listenToDriverPosition } from './Order';
 export { default as Earnings, EARNINGS_RANGES, EARNINGS_RANGES_MAPPING, rangeLabelKeyOf } from './Earnings';
 export {
     orderListStatus,
@@ -47,6 +47,8 @@ export { default as Swipeable } from './SwipeToDelete/SwipeToDelete';
 export { default as ButtonWrapper } from './ButtonWrapper/ButtonWrapper';
 // C-35 — the display-only gallery (resolved URIs, no picker).
 export { default as PhotoGalleryDisplay } from './ImagePicker/PhotoGalleryDisplay';
+export { default as PhotoAvatar } from './PhotoAvatar/PhotoAvatar';
+export { default as ListPhoto } from './List/ListPhoto';
 export {
     makeLinkingCall,
     itemSeparator,
@@ -63,7 +65,10 @@ export {
     imageKitGalleryImage,
     imageKitGalleryImageLqip,
     imageKitStoreAvatar,
+    imageKitStoreAvatarLqip,
     imageKitLogo,
+    imageKitLogoLqip,
+    imageKitAvatarLqip,
     AVATAR_SIZE,
     IMAGE_SIZE,
     GALLERY_ASPECT_RATIO,
@@ -76,6 +81,8 @@ export { default as SocialAuthentication } from './SocialAuthentication/SocialAu
 
 export { default as AutoCompleteInput } from './AutoCompleteInput';
 export { default as TNActivityIndicator } from './truly-native/TNActivityIndicator';
+// MD3's instant wait: an indicator is drawn only past it, what the wait blocks is blocked at once.
+export { INSTANT_WAIT_MS, useInstantWait } from './useInstantWait';
 export { default as TNEmptyStateView } from './truly-native/TNEmptyStateView';
 
 export { LAYOUT_MODE } from './consts';
@@ -136,12 +143,14 @@ export {
     useAdaptiveNavigation,
     paneArrangement,
     usePaneContext,
+    LIGHT_SURFACE,
     PaneLayout,
     Feed,
     feedColumns,
     useFeedColumns,
     Breadcrumbs,
     Pane,
+    PaneSurfaceProvider,
     usePaneSurfaceColor,
     Panes,
     PaneHeader,
@@ -167,6 +176,8 @@ export { default as SectionPhoto } from './Landing/SectionPhoto';
 export { default as SectionPhotoAvatar } from './Landing/SectionPhotoAvatar';
 export { default as IconCards } from './Landing/IconCards';
 export { default as PromoCards } from './Landing/PromoCards';
+// The promotional cards' 2:1 picture frame, for a host card that shows the same photographs (the app's role cards).
+export { CARD_MEDIA_ASPECT_RATIO } from './Landing/landingLayout';
 export { default as IconList } from './Landing/IconList';
 export { default as ImageCards } from './Landing/ImageCards';
 export { default as StepList } from './Landing/StepList';
@@ -180,6 +191,7 @@ export { default as Body } from './Layout/Body';
 export { appDarkTheme, appTheme, useAppTheme } from './Theme/appTheme';
 // A Paper card's photo with its blurred placeholder while it loads (in place of `Card.Cover`).
 export { default as CardCoverImage, CARD_COVER_ASPECT_RATIO } from './CardCoverImage/CardCoverImage';
+export { default as MediaCard, MEDIA_ASPECT_RATIO } from './MediaCard/MediaCard';
 export { default as SectionCard } from './SectionCard/SectionCard';
 export { default as KeyValueList } from './KeyValueList/KeyValueList';
 export { default as ListRow } from './ListRow/ListRow';
@@ -216,6 +228,7 @@ export {
 
 export { default as TipsFilter } from './TipsFilter/TipsFilter';
 export { default as CheckoutSummary } from './CheckoutSummary/CheckoutSummary';
+export { default as StoreHeader } from './StoreHeader/StoreHeader';
 
 export { default as MenuScheduleForm } from './MenuScheduleForm/MenuScheduleForm';
 export { DAYS_OF_WEEK, hasInvalidRanges, invalidRanges, isValidTime } from './MenuScheduleForm/utils';
@@ -236,5 +249,4 @@ export {
     RecentLocations,
     DriverInstructionForm,
     Autocomplete,
-    MapPicker,
 } from './Geoposition';

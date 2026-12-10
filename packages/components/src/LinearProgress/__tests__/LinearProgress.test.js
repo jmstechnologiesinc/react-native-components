@@ -37,4 +37,23 @@ describe('LinearProgress', () => {
         expect(tree.root.findByType(ProgressBar).props.style).toBeUndefined();
         act(() => tree.unmount());
     });
+
+    // Owner, 2026-12-09: a hidden bar is no progress bar to a screen reader; shown, it is one.
+    it('hides itself from assistive technology while it is not shown', () => {
+        const hidden = render(<LinearProgress indeterminate visible={false} accessibilityLabel="Loading charges" />);
+        expect(boxOf(hidden).props).toMatchObject({
+            'aria-hidden': true,
+            accessibilityElementsHidden: true,
+            importantForAccessibility: 'no-hide-descendants',
+        });
+        act(() => hidden.unmount());
+
+        const waiting = render(<LinearProgress indeterminate accessibilityLabel="Loading charges" />);
+        // Within MD3's instant wait it is not drawn yet, and not announced.
+        expect(boxOf(waiting).props['aria-hidden']).toBe(true);
+        act(() => jest.runAllTimers());
+        expect(boxOf(waiting).props).toMatchObject({ 'aria-hidden': false, importantForAccessibility: 'auto' });
+        expect(waiting.root.findByType(ProgressBar).props.visible).toBe(true);
+        act(() => waiting.unmount());
+    });
 });

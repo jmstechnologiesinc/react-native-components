@@ -13,13 +13,17 @@ import { appTheme, useAppTheme } from '../Theme/appTheme';
 
 export default {
     title: 'packages/Layout',
+    parameters: { layout: 'fullscreen' },
 };
 
-// The window the panes sit on: MD3 paints it `elevation.level3`.
+// The window the stories stand in, exactly the frame's height. No `flex: 1`: inside Storybook's fullscreen column its
+// 0% basis would override the height and let the window grow to its content, so no pane would ever scroll (layout
+// audit Rev 6 §0, F-52). PaneLayout paints its own window by its SurfaceConfig (`surfaces.js`); this color shows only
+// beside it (the rail) and under the stories without one.
 const Window = ({ children }) => {
     const { colors } = useAppTheme();
     return (
-        <View style={{ flex: 1, minHeight: 560, flexDirection: 'row', backgroundColor: colors.elevation.level3 }}>
+        <View style={{ height: '100vh', flexDirection: 'row', backgroundColor: colors.elevation.level3 }}>
             {children}
         </View>
     );

@@ -118,4 +118,13 @@ describe('MenuFilterChip', () => {
         open(tree);
         expect(isOpen(tree)).toBe(false);
     });
+
+    it('lists an option not choosable yet as a disabled item', () => {
+        const options = [STATUSES[0], { ...STATUSES[1], disabled: true }];
+        const tree = render(<MenuFilterChip label="Status" options={options} value="onboarding" onChange={() => {}} />);
+        open(tree);
+        const [enabled, disabled] = itemsOf(tree);
+        expect(enabled.props.disabled).toBeUndefined();
+        expect(disabled.props.disabled).toBe(true);
+    });
 });

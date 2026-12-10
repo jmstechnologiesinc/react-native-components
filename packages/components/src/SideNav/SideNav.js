@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Divider, Drawer } from 'react-native-paper';
 
 import { accessibilityProps, isWeb } from '../accessibility';
+import { localized } from '../Localization/Localization';
 import { appTheme } from '../Theme/appTheme';
 import ExpressiveRail from './ExpressiveRail';
 import { groupsOf } from './groups';
@@ -46,8 +47,11 @@ const syncAriaCurrent = (root, activeIndex) => {
  * from the rest (a 56dp gap under it); `'rail'` is the MD3 navigation rail, every destination evenly
  * spaced (Paper's 12dp) under the header group; `'expressiveRail'` is the MD3 Expressive navigation rail
  * (ExpressiveRail): collapsed with the destinations, expanded with every item (`action` items too), its menu button calling
- * `onToggle`. `accessibilityRole` / `accessibilityLabel` / `testID` go on the container (a rail is
- * `accessibilityRole="navigation"`).
+ * `onToggle`; `isModal` when it is the modal rail, whose menu button closes it.
+ *
+ * The container is the app's navigation landmark (APG landmarks, ARIA 1.2 `navigation`): by default named «Main»
+ * (`global.mainNavigation`); `accessibilityLabel` names it otherwise, as a page with more than one navigation
+ * landmark needs. `accessibilityRole` replaces the role, `testID` goes on the container too.
  */
 const SideNav = ({
     isExpanded,
@@ -58,8 +62,9 @@ const SideNav = ({
     onToggle,
     renderHeader,
     variant = SIDE_NAV_VARIANTS.drawer,
-    accessibilityRole,
-    accessibilityLabel,
+    isModal = false,
+    accessibilityRole = 'navigation',
+    accessibilityLabel = localized('global.mainNavigation'),
     testID,
 }) => {
     const rootRef = useRef(null);
@@ -90,6 +95,7 @@ const SideNav = ({
         return (
             <ExpressiveRail
                 isExpanded={isExpanded}
+                isModal={isModal}
                 menuItems={menuItems}
                 isActive={isActive}
                 onPress={onPress}

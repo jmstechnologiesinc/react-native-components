@@ -43,6 +43,31 @@ afterEach(() => {
     });
 });
 
+// A way of getting the order the store does not offer stays in the group, disabled (owner, 2026-12-09: both ways
+// always show), as MD3's disabled segment (Paper SegmentedButtons `buttons[].disabled`).
+describe('SegmentedButtonGroup, a disabled option', () => {
+    it('reaches its Paper segment disabled, the other enabled', () => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <SegmentedButtonGroup
+                        data={[DATA[0], { ...DATA[1], disabled: true }]}
+                        value="pickup"
+                        onPress={() => {}}
+                    />
+                </Provider>
+            );
+        });
+        mounted.push(tree);
+        const { buttons } = tree.root.findByType(SegmentedButtons).props;
+        expect(buttons.map((button) => [button.value, Boolean(button.disabled)])).toEqual([
+            ['pickup', false],
+            ['delivery', true],
+        ]);
+    });
+});
+
 describe('SegmentedButtonGroup', () => {
     it('takes the whole width in equal shares on a compact window', () => {
         const { style, buttons } = drawnAt(412);

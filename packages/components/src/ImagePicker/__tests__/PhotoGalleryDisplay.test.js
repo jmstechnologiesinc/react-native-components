@@ -11,6 +11,7 @@ import { Provider } from 'react-native-paper';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import PhotoGalleryDisplay from '../PhotoGalleryDisplay';
+import BlurPlaceholder from '../../ImageKitPlaceholderImage/BlurPlaceholder';
 
 jest.useFakeTimers();
 
@@ -47,8 +48,18 @@ describe('PhotoGalleryDisplay', () => {
         const tree = render(<PhotoGalleryDisplay photoUrls={URLS} />);
         expect(hostOf(tree, 'photo-gallery').props.horizontal).toBe(true);
         URLS.forEach((uri, index) => {
-            expect(hostOf(tree, `photo-gallery.photo.${index}`).props.source).toEqual({ uri });
+            const [photo] = tree.root
+                .findAll((node) => node.props.testID === `photo-gallery.photo.${index}`)[0]
+                .findAll((node) => node.props.testID === 'imagekit-image' && node.props.source);
+            expect(photo.props.source).toEqual({ uri });
         });
+    });
+
+    // Every public photo loads as m3.material.io's (owner, 2026-12-04): its 40 px copy blurred behind it.
+    it("puts each photo's placeholder, as the host resolved it, behind that photo", () => {
+        const placeholders = URLS.map((uri) => `${uri}?tr=w-40`);
+        const tree = render(<PhotoGalleryDisplay photoUrls={URLS} placeholderUrls={placeholders} />);
+        expect(tree.root.findAllByType(BlurPlaceholder).map((node) => node.props.uri)).toEqual(placeholders);
     });
 
     it('labels each photo for a screen reader', () => {

@@ -140,7 +140,7 @@ describe('StateFlow', () => {
         const current = hostOf(tree, 'flow-node-paused');
         expect(current.props.accessibilityLabel).toBe('Paused, current state');
         expect(current.props['aria-current']).toBe('step');
-        expect(hostOf(tree, 'flow-node-accepted').props.accessibilityLabel).toBe('Accepted, reached before');
+        expect(hostOf(tree, 'flow-node-accepted').props.accessibilityLabel).toBe('Accepted, already reached');
         expect(hostOf(tree, 'flow-node-accepted').props['aria-current']).toBeUndefined();
         expect(hostOf(tree, 'flow-node-rejected').props.accessibilityLabel).toBe('Rejected, final state');
     });

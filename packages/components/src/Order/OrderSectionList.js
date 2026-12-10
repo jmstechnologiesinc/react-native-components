@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 
-import { SectionList } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 
-import { List } from 'react-native-paper';
+import { ActivityIndicator, Button, Text } from 'react-native-paper';
+
 import { LAYOUT_MODE } from '../consts';
+import ListSubheader from '../List/ListSubheader';
 import ScreenWrapper from '../ScreenWrapper';
 import TNEmptyStateView from '../truly-native/TNEmptyStateView';
 import { localized } from '../Localization/Localization';
-import { appTheme } from '../Theme/appTheme';
+import { appTheme, useAppTheme } from '../Theme/appTheme';
+import { useInstantWait } from '../useInstantWait';
 
 import { USER_ROLES } from '@jmstechnologiesinc/user';
 
@@ -52,6 +55,10 @@ const emptyStateConfig = (role, statusFilter) => {
 
 // An order is a simple row and each group has its subheader: no dividers between them (MD3 limits dividers to
 // uncontained or complex lists, m3.material.io/components/lists/guidelines).
+//
+// A paged history (`hasMore`/`loadingMore`/`loadMoreFailed`/`onLoadMore`, the host's cursor, as DataTableList takes
+// it): the next page loads as the person scrolls near the end (React Native's `onEndReached`), its wait in the footer,
+// and a failed page says so there beside a Retry; nothing loads by itself after a failure.
 const OrderSectionList = ({
     data,
     renderItem,
@@ -60,38 +67,86 @@ const OrderSectionList = ({
     layoutMode,
     statusFilter,
     role,
-}) => (
-    <SectionList
-        keyExtractor={keyExtractor}
-        sections={data}
-        contentContainerStyle={{ flexGrow: 1 }}
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        ListHeaderComponent={listHeaderComponent}
-        renderSectionHeader={({ section: { title } }) =>
-            title !== null ? (
-                <List.Subheader
-                    style={[
-                        {
-                            backgroundColor: appTheme.colors.background,
-                        },
-                        listSubheaderStyle,
-                    ]}
-                >
-                    {title}
-                </List.Subheader>
-            ) : null
-        }
-        renderItem={renderItem}
-        ListEmptyComponent={
-            <ScreenWrapper.Container style={{ flex: 1 }}>
-                <TNEmptyStateView
-                    titleVariant={layoutMode === LAYOUT_MODE.landscape ? 'titleLarge' : undefined}
-                    emptyStateConfig={emptyStateConfig(role, statusFilter)}
-                />
-            </ScreenWrapper.Container>
-        }
-    />
-);
+    hasMore = false,
+    loadingMore = false,
+    loadMoreFailed = false,
+    onLoadMore,
+}) => {
+    const { colors, spacing } = useAppTheme();
+    // The next page's indicator only past MD3's instant wait (m3.material.io, Loading indicator › Usage).
+    const isLoadingMorePastInstant = useInstantWait(loadingMore);
+    const onEndReached = useCallback(() => {
+        if (hasMore && !loadingMore && !loadMoreFailed) onLoadMore?.();
+    }, [hasMore, loadMoreFailed, loadingMore, onLoadMore]);
+
+    let footer = null;
+    if (loadingMore) {
+        footer = (
+            <View style={{ padding: spacing.x4 }} testID="order-list-loading-more">
+                {isLoadingMorePastInstant ? (
+                    <ActivityIndicator animating accessibilityLabel={localized('global.loading')} />
+                ) : null}
+            </View>
+        );
+    } else if (loadMoreFailed) {
+        footer = (
+            <View role="alert" style={[styles.footer, { padding: spacing.x2, gap: spacing.x2 }]}>
+                <Text variant="bodyMedium" style={{ color: colors.error }} testID="order-list-load-more-failed">
+                    {localized('global.somethingWentWrong')}
+                </Text>
+                <Button mode="text" icon="refresh" onPress={onLoadMore} testID="order-list-retry">
+                    {localized('global.retry')}
+                </Button>
+            </View>
+        );
+    }
+
+    return (
+        <SectionList
+            keyExtractor={keyExtractor}
+            sections={data}
+            contentContainerStyle={{ flexGrow: 1 }}
+            showsVerticalScrollIndicator={false}
+            showsHorizontalScrollIndicator={false}
+            ListHeaderComponent={listHeaderComponent}
+            ListFooterComponent={footer}
+            onEndReached={onEndReached}
+            onEndReachedThreshold={0.5}
+            renderSectionHeader={({ section: { title } }) =>
+                title !== null ? (
+                    <ListSubheader
+                        style={[
+                            {
+                                backgroundColor: appTheme.colors.background,
+                            },
+                            listSubheaderStyle,
+                        ]}
+                    >
+                        {title}
+                    </ListSubheader>
+                ) : null
+            }
+            renderItem={renderItem}
+            ListEmptyComponent={
+                <ScreenWrapper.Container style={{ flex: 1 }}>
+                    <TNEmptyStateView
+                        titleVariant={layoutMode === LAYOUT_MODE.landscape ? 'titleLarge' : undefined}
+                        emptyStateConfig={emptyStateConfig(role, statusFilter)}
+                    />
+                </ScreenWrapper.Container>
+            }
+        />
+    );
+};
+
+const styles = StyleSheet.create({
+    // DataTableList's footer: the row of the message and the Retry.
+    footer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexWrap: 'wrap',
+    },
+});
 
 export default OrderSectionList;

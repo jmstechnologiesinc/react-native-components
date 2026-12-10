@@ -15,8 +15,8 @@ import { selectedRowProps } from './selectedRow';
  *
  * - `onPress` makes it a `button` named `accessibilityLabel ?? title`. Without it the row is Paper's
  *   non-pressable item (on the web Paper renders its disabled press wrapper `aria-disabled`).
- * - `selected` paints `secondaryContainer`, its content `onSecondaryContainer`, and announces `aria-current`
- *   (selectedRowProps).
+ * - `selected` paints `surfaceContainerHigh` and announces `aria-current` (selectedRowProps); its hover and
+ *   selection are rounded only beside the window's margin (listInsets.js).
  * - `details` render under the description, inside the row (chips, say); `children` under the row,
  *   inside the same list item.
  * - `inset` (default true) adds the pane's horizontal padding; false aligns the row with a card's content.
@@ -54,8 +54,8 @@ const ListRow = ({
                 <Text
                     variant="bodyMedium"
                     numberOfLines={descriptionNumberOfLines}
-                    // Its supporting text, as the item's own: `onSecondaryContainer` when selected (selectedRow.js).
-                    style={{ color: selected ? colors.onSecondaryContainer : colors.onSurfaceVariant }}
+                    // Its supporting text, as the item's own, selected or not (selectedRow.js).
+                    style={{ color: colors.onSurfaceVariant }}
                 >
                     {description}
                 </Text>
@@ -74,7 +74,6 @@ const ListRow = ({
                 onPress={onPress}
                 role={pressable ? 'button' : undefined}
                 aria-current={selectedProps['aria-current']}
-                theme={selectedProps.theme}
                 aria-label={pressable || accessibilityLabel ? accessibilityLabel ?? title : undefined}
                 testID={testID}
                 style={[
@@ -83,8 +82,9 @@ const ListRow = ({
                     inset ? { paddingLeft: spacing.x2, paddingRight: spacing.x4 } : styles.flush,
                     // Inside a Layout Body the body owns the side insets (listInsets.js).
                     insets.item,
-                    rounded && { marginHorizontal: spacing.x3, borderRadius: roundness * 4 },
                     selectedProps.style,
+                    // The destination shape keeps its corner in every state.
+                    rounded && { marginHorizontal: spacing.x3, borderRadius: roundness * 4 },
                 ]}
                 left={icon ? withLeadingInset(iconSlot(icon, iconColor), insets.leading) : undefined}
                 right={trailing ? nodeSlot(<View style={styles.trailing}>{trailing}</View>) : undefined}

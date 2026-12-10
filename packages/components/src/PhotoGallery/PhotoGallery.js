@@ -8,7 +8,10 @@ import ScreenWrapperContainer from '../ScreenWrapper/ScreenWrapperContainer';
 import PhotoGalleryFrame from './PhotoGalleryFrame';
 import PhotoGalleryItem from './PhotoGalleryItem';
 import { localized } from '../Localization/Localization';
-import { IMAGE_SIZE, imageKitListImage } from '../utils';
+import { IMAGE_SIZE, imageKitListImage, imageKitListImagelqip } from '../utils';
+
+// A photo's identity: its path (a stored photo, a path or `{ path, … }`), or the file just picked (`{ uri }`).
+const photoKeyOf = (photo) => (typeof photo === 'string' ? photo : photo.uri ?? photo.path);
 
 export const renderImageSeparator = () => (
     <View
@@ -27,13 +30,31 @@ export const renderImageSeparator = () => (
  * has it (ScreenWrapperContainer: 16 dp, none inside a Layout `Body`, which owns the margin), so it lines up with the
  * page's other content. `frameStyle` and `actions` are the frame's own (PhotoGalleryFrame's `style` and `children`).
  * `accessibilityLabel` names the main photo (the product's or the store's name, REV 3 §5); without it, it is decorative.
+ * `priority` loads the main photo at once and first, for the page whose main photo it is (PhotoGalleryMainImage).
  *
  * A missing photo (a store without one: `[undefined]`) is not drawn, so a gallery without photos draws nothing.
  */
-const PhotoGallery = ({ photos, showNav = true, kind = 'product', frameStyle, actions, styles, accessibilityLabel }) => {
-    const [selectedIndex, setSelectedIndex] = useState(0);
+const PhotoGallery = ({
+    photos,
+    showNav = true,
+    kind = 'product',
+    frameStyle,
+    actions,
+    styles,
+    accessibilityLabel,
+    priority,
+}) => {
     const shown = photos?.filter(Boolean) ?? [];
-    const selected = selectedIndex < shown.length ? selectedIndex : 0;
+    // Another set of photos (the next product in a reused pane) opens on its first photo, not on the last set's
+    // choice; the same photos sent again (the product's answer after its row) keep it (react.dev, You Might Not Need
+    // an Effect › Adjusting some state when a prop changes; owner, 2026-12-04).
+    const photosKey = shown.map(photoKeyOf).join('|');
+    const [choice, setChoice] = useState({ photosKey, index: 0 });
+    if (choice.photosKey !== photosKey) {
+        setChoice({ photosKey, index: 0 });
+    }
+    const setSelectedIndex = (index) => setChoice({ photosKey, index });
+    const selected = choice.photosKey === photosKey && choice.index < shown.length ? choice.index : 0;
 
     const renderItem = ({ item, index }) => (
         <TouchableRipple
@@ -46,6 +67,7 @@ const PhotoGallery = ({ photos, showNav = true, kind = 'product', frameStyle, ac
             <PhotoGalleryItem
                 isActive={selected === index}
                 uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.galleryThumbnail, kind)}
+                lqipUri={item?.uri ? undefined : imageKitListImagelqip(item, IMAGE_SIZE.galleryThumbnail, kind)}
             />
         </TouchableRipple>
     );
@@ -57,6 +79,7 @@ const PhotoGallery = ({ photos, showNav = true, kind = 'product', frameStyle, ac
                 kind={kind}
                 style={frameStyle}
                 accessibilityLabel={accessibilityLabel}
+                priority={priority}
             >
                 {actions}
             </PhotoGalleryFrame>

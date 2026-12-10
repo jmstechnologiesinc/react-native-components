@@ -13,6 +13,8 @@ module.exports = {
     '../packages/components/src/Accounting/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/ActionGroup/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/CartList/*.stories.?(ts|tsx|js|jsx)',
+    // The review's receipt and the rows it shares with the cart's summary.
+    '../packages/components/src/CheckoutSummary/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/ChipList/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/DecisionDialog/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/DocumentViewer/*.stories.?(ts|tsx|js|jsx)',
@@ -37,6 +39,8 @@ module.exports = {
     '../packages/components/src/Tabs/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/Timeline/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/VendorList/*.stories.?(ts|tsx|js|jsx)',
+    // The Card and adaptive collection system (Google's Shopping and Media samples, 2026-12-02).
+    '../packages/components/src/MediaCard/*.stories.?(ts|tsx|js|jsx)',
     // The generic UI of a web host (the console's, moved here in 0.4.0-dev).
     '../packages/components/src/Layout/*.stories.?(ts|tsx|js|jsx)',
     '../packages/components/src/SectionCard/*.stories.?(ts|tsx|js|jsx)',

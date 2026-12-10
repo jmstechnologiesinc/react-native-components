@@ -12,6 +12,7 @@ import {
     sizeClassOf,
     tokenScale,
 } from '..';
+import { HEIGHT_CLASS, heightClassOf } from '../metrics';
 
 // The pane geometry, the window size classes and the collapse table, as data.
 
@@ -28,6 +29,18 @@ describe('window size classes (MD3 dp)', () => {
         [1600, SIZE_CLASS.EXTRA_LARGE],
     ])('%i is %s', (width, sizeClass) => {
         expect(sizeClassOf(width)).toBe(sizeClass);
+    });
+});
+
+describe('window height classes (developer.android.com window size classes, dp)', () => {
+    it.each([
+        [0, HEIGHT_CLASS.COMPACT],
+        [479, HEIGHT_CLASS.COMPACT],
+        [480, HEIGHT_CLASS.MEDIUM],
+        [899, HEIGHT_CLASS.MEDIUM],
+        [900, HEIGHT_CLASS.EXPANDED],
+    ])('%i is %s', (height, heightClass) => {
+        expect(heightClassOf(height)).toBe(heightClass);
     });
 });
 
@@ -80,6 +93,8 @@ describe('paneMetrics (the theme tokens, never raw pixels)', () => {
             rail: 80,
             margin: 16,
             spacer: 24,
+            // A Daxir decision (owner, 2026-12-02, spacing audit §7): MD3 list items' 16 dp leading inset.
+            paneInset: 16,
             fixedPane: 360,
             feedColumnMinWidth: 360,
             paneRadius: 16,
@@ -199,6 +214,21 @@ describe('paneArrangement (the MD3 collapse table)', () => {
         [SIZE_CLASS.COMPACT, SIZE_CLASS.EXPANDED, SIZE_CLASS.LARGE, SIZE_CLASS.EXTRA_LARGE].forEach((sizeClass) => {
             expect(paneArrangement(LAYOUT.L2B, sizeClass).stacked).toBe(false);
         });
+    });
+
+    it('puts L2B’s supporting pane below the primary one on compact windows too with supportingBelow', () => {
+        const below = { supportingBelow: true };
+        [SIZE_CLASS.COMPACT, SIZE_CLASS.MEDIUM].forEach((sizeClass) => {
+            expect(paneArrangement(LAYOUT.L2B, sizeClass, undefined, below)).toEqual({
+                panes: ['primary', 'supporting'],
+                single: false,
+                supporting: SUPPORTING_MODE.BELOW,
+                stacked: true,
+            });
+        });
+        expect(paneArrangement(LAYOUT.L2B, SIZE_CLASS.EXPANDED, undefined, below).supporting).toBe(
+            SUPPORTING_MODE.INLINE
+        );
     });
 
     it('puts L2B’s supporting pane on the leading or trailing side from expanded up, trailing by default', () => {

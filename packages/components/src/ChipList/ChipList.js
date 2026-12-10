@@ -6,6 +6,7 @@ import { useAppTheme } from '../Theme/appTheme';
 
 const ChipList = ({
     options = [],
+    icons,
     compact,
     mode = 'outlined',
     currentIndex,
@@ -18,6 +19,10 @@ const ChipList = ({
 }) => {
     // MD3 keeps 8dp between the chips of a row, from the theme in use (a host may scale its tokens).
     const { spacing } = useAppTheme();
+    // `icons` (one per option, optional) are the chips' leading icons, kept when selected (owner, 2026-12-04): Paper
+    // shows a chip's `icon` «regardless of `selected`» and then draws no checkmark (Chip `showSelectedCheck`), so a
+    // selected chip with an icon is told apart by Paper's own selected state alone (`selected`, `showSelectedOverlay`).
+    // A chip without an icon keeps Paper's checkmark when selected.
     // Chips are not tabs: no `tablist` role and no tab keyboard navigation on the row.
     return (
         <Tabs.Scrollable
@@ -31,6 +36,7 @@ const ChipList = ({
                     key={item?.toString()}
                     mode={mode}
                     selected={currentIndex === index}
+                    icon={icons?.[index]}
                     showSelectedOverlay
                     compact={compact}
                     onPress={onPress ? () => onPress(index) : null}

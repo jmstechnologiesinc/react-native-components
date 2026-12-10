@@ -61,12 +61,17 @@ describe('ListRow', () => {
         const item = itemOf(tree);
         expect(item.props['aria-current']).toBe('true');
         expect(item.props['aria-label']).toBe('Queue, 3 tasks');
-        expect(StyleSheet.flatten(item.props.style).backgroundColor).toBe(appTheme.colors.secondaryContainer);
-        // ListTokens ItemSelected*: label, supporting text and slots onSecondaryContainer.
-        expect(item.props.theme.colors).toEqual({
-            onSurface: appTheme.colors.onSecondaryContainer,
-            onSurfaceVariant: appTheme.colors.onSecondaryContainer,
-        });
+        // The menu item cards' selection (owner 2026-12-04); its content keeps its own roles.
+        expect(StyleSheet.flatten(item.props.style).backgroundColor).toBe(appTheme.colors.surfaceContainerHigh);
+        expect(item.props.theme).toBeUndefined();
+        // On the row's own width: selecting never moves its content. Its corner is the insets' (listInsets.test.js).
+        expect(StyleSheet.flatten(item.props.style).marginHorizontal).toBeUndefined();
+    });
+
+    it('keeps the destination shape selected', () => {
+        const rounded = StyleSheet.flatten(itemOf(render(<ListRow title="B" rounded selected />)).props.style);
+        expect(rounded.borderRadius).toBe(appTheme.roundness * 4);
+        expect(rounded.backgroundColor).toBe(appTheme.colors.surfaceContainerHigh);
     });
 
     it('draws details under the description, a trailing node, an icon, and children under the row', () => {

@@ -159,10 +159,26 @@ describe('VendorList', () => {
         // rounded up to the SDK's next breakpoint, 750, and never enlarged.
         expect(PHONE_CARD).toBe(358);
         expect(ownPhoto.uri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,fo-auto,q-80(,f-\w+)?:w-750,c-at_max$/);
-        // ImageKit's placeholder: the same cut, at quality 10 and blurred.
-        expect(ownPhoto.lqipUri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,fo-auto,q-80(,f-\w+)?:q-10,bl-90:w-750,c-at_max$/);
+        // Its placeholder: the same cut, 40 px wide (m3.material.io's thumbnails').
+        expect(ownPhoto.lqipUri).toMatch(/\/vendors\/a\.jpg\?tr=ar-2-1,fo-auto,q-80(,f-\w+)?:w-40$/);
         // A public photo is shown as it is, without a placeholder.
         expect(publicPhoto.uri).toBe('https://example.com/b.jpg');
         expect(publicPhoto.lqipUri).toBeUndefined();
+    });
+
+    // Plan 2026-12-08, item 33: what the store offers now, as the host words it, then how far; every line shown.
+    it("reads a store's details and distance in its subhead, or how it serves and how far without them", () => {
+        const detailed = {
+            ...vendor('c'),
+            formattedCardDetails: ['Open until 10:00 PM', '25–35 min', 'Delivery $3.99'],
+        };
+        const tree = render(
+            <VendorList sections={[{ data: [detailed, vendor('d')] }]} withPaddingHorizontal onPress={() => {}} />
+        );
+        const [withDetails, without] = tree.root.findAllByType(Card.Title).map((title) => title.props);
+
+        expect(withDetails.subtitle).toBe('Open until 10:00 PM · 25–35 min · Delivery $3.99 · 0.9 mi');
+        expect(withDetails.subtitleNumberOfLines).toBe(0);
+        expect(without.subtitle).toBe('Delivery · 0.9 mi');
     });
 });

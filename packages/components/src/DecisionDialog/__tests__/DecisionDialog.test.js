@@ -3,11 +3,12 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Provider } from 'react-native-paper';
 
+import { PaneSurfaceProvider } from '../../Layout/Pane';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import DecisionDialog from '../DecisionDialog';
@@ -110,6 +111,21 @@ describe('DecisionDialog', () => {
         const note = { label: 'Note', value: '', onChangeText: () => {}, required: true, error: 'A note is required' };
         const tree = render(<DecisionDialog {...base} note={note} />);
         expect(JSON.stringify(tree.toJSON())).toContain('A note is required');
+    });
+
+    // Paper paints an outlined field's container with the theme's `background`, and its Portal carries the theme of
+    // the screen that opened it: the note stands on the dialog's level 3, not on that screen's pane.
+    it('gives the note the color of the dialog, not of the pane that opened it', () => {
+        const note = { label: 'Note', value: '', onChangeText: () => {} };
+        const tree = render(
+            <PaneSurfaceProvider color={appTheme.colors.surfaceContainerLowest}>
+                <DecisionDialog {...base} note={note} />
+            </PaneSurfaceProvider>
+        );
+        const outline = tree.root.findAll(
+            (node) => typeof node.type === 'string' && node.props.testID === 'text-input-outline'
+        )[0];
+        expect(StyleSheet.flatten(outline.props.style).backgroundColor).toBe(appTheme.colors.elevation.level3);
     });
 
     it('paints a danger confirmation with the theme error colour, and only a danger one', () => {

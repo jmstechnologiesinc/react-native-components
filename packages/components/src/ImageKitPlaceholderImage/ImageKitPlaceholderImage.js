@@ -1,24 +1,33 @@
 import React, { useState } from 'react';
 import { Image, Platform, StyleSheet, View } from 'react-native';
 
+import BlurPlaceholder from './BlurPlaceholder';
 import ImageKitWebImage from './ImageKitWebImage';
 
 /**
- * A photo with ImageKit's documented loading placeholder (imagekit.io/docs/integration/react, «Lazy loading with
- * placeholder»): a low-quality blurred copy of the same photo (`buildSrc` with quality 10 and blur 90: utils'
- * `*Lqip` helpers) shown behind the image while it loads, and removed once it has loaded. No fade of its own: the
- * pattern shows the photo as it arrives.
+ * A photo loading as Material Design's site's thumbnails load (m3.material.io, measured 2026-12-04; owner: identical
+ * replica): while it loads, a 40 px copy of it (utils' `*Lqip` helpers) blurred behind it (BlurPlaceholder); once it
+ * has loaded, the photo whole, at once, with no fade.
  *
  * On the web a photo in ImageKit (`imageKit`, utils' imageKitSource) is ImageKit's React Image (ImageKitWebImage), with
- * its responsive srcset. In an app, and for a photo not in ImageKit, React Native's Image: ImageKit hides the
- * placeholder on the image's `complete` because a DOM `onLoad` may not fire for a cached image; React Native's
- * `onLoad` always fires (React Native Web's ImageLoader calls it for cached photos too), so it hides it here.
+ * its responsive srcset. In an app, and for a photo not in ImageKit, React Native's Image, which draws a photo once it
+ * has loaded; its `onLoad` always fires (React Native Web's ImageLoader calls it for cached photos too), so it removes
+ * the placeholder.
  *
  * @param {{uri?: string, placeholderUri?: string, imageKit?: object, loading?: 'lazy'|'eager', style?: any,
- *     imageStyle?: any}} props `style` the slot's, `imageStyle` the photo's and its placeholder's own (their corners);
- *     `loading` the web's (ImageKit's Image lazy-loads by default; a photo in view at once is `eager`)
+ *     imageStyle?: any}} props `style` the slot's, `imageStyle` the photo's own (its corners, which its placeholder
+ *     takes); `loading` and `fetchPriority` the web's: `lazy` as the site's thumbnails (owner, 2026-12-04), and a
+ *     page's main photo `eager` with `fetchPriority` `high` (PhotoGallery's `priority`)
  */
-const ImageKitPlaceholderImage = ({ uri, placeholderUri, imageKit, loading, style, imageStyle }) => {
+const ImageKitPlaceholderImage = ({
+    uri,
+    placeholderUri,
+    imageKit,
+    loading = 'lazy',
+    fetchPriority,
+    style,
+    imageStyle,
+}) => {
     const [loadedUri, setLoadedUri] = useState(null);
     const isLoaded = Boolean(uri) && loadedUri === uri;
 
@@ -30,6 +39,7 @@ const ImageKitPlaceholderImage = ({ uri, placeholderUri, imageKit, loading, styl
                     placeholderUri={placeholderUri}
                     imageStyle={imageStyle}
                     loading={loading}
+                    fetchPriority={fetchPriority}
                 />
             </View>
         );
@@ -38,12 +48,7 @@ const ImageKitPlaceholderImage = ({ uri, placeholderUri, imageKit, loading, styl
     return (
         <View style={style}>
             {placeholderUri && !isLoaded ? (
-                <Image
-                    source={{ uri: placeholderUri }}
-                    style={[StyleSheet.absoluteFill, imageStyle]}
-                    accessibilityIgnoresInvertColors
-                    testID="imagekit-placeholder"
-                />
+                <BlurPlaceholder uri={placeholderUri} borderRadius={StyleSheet.flatten(imageStyle)?.borderRadius} />
             ) : null}
             {uri ? (
                 <Image

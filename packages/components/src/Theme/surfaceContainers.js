@@ -14,6 +14,17 @@ export const SURFACE_CONTAINER_TONES = Object.freeze({
     surfaceDim: 87,
 });
 
+/** The same roles' tones in a dark scheme at standard contrast (color_spec_2021, `isDark`). */
+export const DARK_SURFACE_CONTAINER_TONES = Object.freeze({
+    surfaceContainerLowest: 4,
+    surfaceBright: 24,
+    surfaceContainerLow: 10,
+    surfaceContainer: 12,
+    surfaceContainerHigh: 17,
+    surfaceContainerHighest: 22,
+    surfaceDim: 6,
+});
+
 const argbOf = (rgb) => argbFromRgb(...rgb.match(/\d+/g).map(Number));
 const rgbOf = (argb) => `rgb(${redFromArgb(argb)}, ${greenFromArgb(argb)}, ${blueFromArgb(argb)})`;
 
@@ -32,13 +43,13 @@ export const neutralPaletteOf = (primary) => CorePalette.of(argbOf(primary)).n1;
  * tone of it), as `rgb(r, g, b)` colours like the rest of the theme.
  *
  * @param {string} primary the scheme's primary colour
+ * @param {{dark?: boolean}} [options] a dark scheme's tones
  * @returns {Record<keyof typeof SURFACE_CONTAINER_TONES, string>}
  */
-export const surfaceContainersOf = (primary) => {
+export const surfaceContainersOf = (primary, { dark = false } = {}) => {
     const palette = neutralPaletteOf(primary);
+    const tones = dark ? DARK_SURFACE_CONTAINER_TONES : SURFACE_CONTAINER_TONES;
     return Object.freeze(
-        Object.fromEntries(
-            Object.entries(SURFACE_CONTAINER_TONES).map(([role, tone]) => [role, rgbOf(palette.tone(tone))])
-        )
+        Object.fromEntries(Object.entries(tones).map(([role, tone]) => [role, rgbOf(palette.tone(tone))]))
     );
 };

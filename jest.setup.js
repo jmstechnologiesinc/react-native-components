@@ -56,3 +56,25 @@ jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock
 // mock `request` itself, where the denial is the point.
 jest.mock('react-native-permissions', () => require('react-native-permissions/mock'));
 
+// React Native Skia draws on a native canvas, and the barrel imports it
+// (ImageKitPlaceholderImage → BlurPlaceholder). Its own Jest mock
+// (`react-native-skia/jestSetup.js`) needs its test environment, which loads
+// CanvasKit's WebAssembly into every suite, so the few pieces the library uses
+// (Canvas, Image, Blur, useImage) are stand-ins here instead: plain views that
+// carry their props, named after the piece, so a test can read what is drawn.
+jest.mock('react-native-skia', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const stub = (name) => {
+    const Stub = ({ children, ...props }) => React.createElement(View, props, children);
+    Stub.displayName = `Skia${name}`;
+    return Stub;
+  };
+  return {
+    Canvas: stub('Canvas'),
+    Image: stub('Image'),
+    Blur: stub('Blur'),
+    useImage: (uri) => ({ uri }),
+  };
+});
+

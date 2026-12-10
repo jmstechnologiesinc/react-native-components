@@ -11,6 +11,7 @@ import { Button, Card, Icon, Provider } from 'react-native-paper';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import { STATUS_TONES, TONE_ICONS, toneColors } from '../../tones';
+import { INSTANT_WAIT_MS } from '../../useInstantWait';
 import StatusBanner from '../StatusBanner';
 
 jest.useFakeTimers();
@@ -70,6 +71,16 @@ describe('StatusBanner', () => {
         expect(button.props.mode).toBe('text');
         act(() => button.props.onPress());
         expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws an action’s wait inside its own button, disabled meanwhile', () => {
+        const tree = render(
+            <StatusBanner message="Verify" actions={[{ label: 'Send', onPress: jest.fn(), loading: true }]} />
+        );
+        act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS));
+        const button = tree.root.findAllByType(Button).find((node) => node.props.children === 'Send');
+        expect(button.props.loading).toBe(true);
+        expect(button.props.disabled).toBe(true);
     });
 
     it('draws nothing while it is not visible', () => {

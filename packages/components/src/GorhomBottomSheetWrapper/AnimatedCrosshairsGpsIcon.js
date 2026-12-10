@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaFrame } from 'react-native-safe-area-context';
-import { MIDDLE_SNAP_POINT } from '../GorhomBottomSheetWrapper/AnimatedBottomSheet';
+import { middleSnapPointOf } from '../GorhomBottomSheetWrapper/AnimatedBottomSheet';
 import { IconButton } from 'react-native-paper';
 import { appTheme } from '../Theme/appTheme';
 
@@ -12,6 +12,7 @@ const AnimatedCrosshairsGpsIcon = ({ animatedIndex, animatedPosition, onPress })
     const [height, setHeight] = useState(0);
 
     const { height: screenHeight } = useSafeAreaFrame();
+    const middleSnapPoint = middleSnapPointOf(useWindowDimensions().height);
 
     const handleOnLayout = useCallback((event) => {
         const { height: layoutHeight } = event.nativeEvent.layout;
@@ -19,18 +20,18 @@ const AnimatedCrosshairsGpsIcon = ({ animatedIndex, animatedPosition, onPress })
     }, []);
 
     const containerAnimatedStyle = useAnimatedStyle(() => {
-        const belowMiddlePosition = screenHeight - animatedPosition.value < MIDDLE_SNAP_POINT;
+        const belowMiddlePosition = screenHeight - animatedPosition.value < middleSnapPoint;
         return {
             opacity: interpolate(animatedIndex.value, [1, 1.125], [1, 0], Extrapolation.CLAMP),
             transform: [
                 {
                     translateY: belowMiddlePosition
                         ? animatedPosition.value - height - SPACE
-                        : screenHeight - MIDDLE_SNAP_POINT - height - SPACE,
+                        : screenHeight - middleSnapPoint - height - SPACE,
                 },
             ],
         };
-    }, [animatedIndex, animatedPosition, height, screenHeight]);
+    }, [animatedIndex, animatedPosition, height, screenHeight, middleSnapPoint]);
 
     const containerStyle = useMemo(() => [styles.container, {}, containerAnimatedStyle], [containerAnimatedStyle]);
 

@@ -1,6 +1,7 @@
 import React from 'react';
 
-import { List } from 'react-native-paper';
+import ListItem from '../List/ListItem';
+import ListSection from '../List/ListSection';
 import { localized } from '../Localization/Localization';
 // import RNLocalize from 'react-native-localize';
 import * as RNLocalize from 'react-native-localize';
@@ -13,38 +14,38 @@ const OrderTripTelemetry = ({ trajectory }) => {
 
     return (
         <>
-            <List.Section title={localized('trip.originLocation')}>
-                <List.Item
+            <ListSection title={localized('trip.originLocation')}>
+                <ListItem
                     title={translateUnit(trajectory.formattedPickupDistance, locale)}
                     description={localized('trip.pickupDistance.description')} // "Distance from your current location to pickup point"
                 />
-                <List.Item
+                <ListItem
                     title={translateUnit(trajectory.formattedPickupDuration, locale)}
                     description={localized('trip.pickupDuration.description')} // "Estimated time to reach pickup location"
                 />
-            </List.Section>
+            </ListSection>
 
-            <List.Section title={localized('trip.dropoffLocation')}>
-                <List.Item
+            <ListSection title={localized('trip.dropoffLocation')}>
+                <ListItem
                     title={translateUnit(trajectory.formattedDropoffDistance, locale)}
                     description={localized('trip.dropoffDistance.description')} // "Distance from pickup to delivery destination"
                 />
-                <List.Item
+                <ListItem
                     title={translateUnit(trajectory.formattedDropoffDuration, locale)}
                     description={localized('trip.dropoffDuration.description')} // "Estimated delivery time from pickup to destination"
                 />
-            </List.Section>
+            </ListSection>
 
-            <List.Section title={localized('trip.totalTrip')}>
-                <List.Item
+            <ListSection title={localized('trip.totalTrip')}>
+                <ListItem
                     title={translateUnit(trajectory.formattedTotalDistance, locale)}
                     description={localized('trip.totalDistance.description')} // "Total distance including pickup and delivery"
                 />
-                <List.Item
+                <ListItem
                     title={translateUnit(trajectory.formattedTotalDuration, locale)}
                     description={localized('trip.totalDuration.description')} // "Total estimated trip time including pickup and delivery"
                 />
-            </List.Section>
+            </ListSection>
         </>
     );
 };

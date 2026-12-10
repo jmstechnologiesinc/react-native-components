@@ -21,17 +21,20 @@ import { LAYOUT, PANE, SIZE_CLASS, SUPPORTING_MODE, SUPPORTING_PLACEMENT, isExpa
  * | L1  | primary | primary | primary | primary |
  *
  * Beside the primary pane, L2B's supporting pane stands on `supportingPlacement`'s side (trailing by default).
+ * `supportingBelow` puts it below the primary pane on compact windows too, as on medium ones, in place of the bottom
+ * sheet: m3's rule for both («The supporting pane should appear below the focus pane»; the sheet «can be useful»).
  *
  * @param {string} layout a LAYOUT
  * @param {string} sizeClass a SIZE_CLASS
  * @param {string} [activePane] the pane shown when only one fits (list | detail); list by default
- * @param {{supportingPlacement?: string}} [options] `supportingPlacement` a SUPPORTING_PLACEMENT
+ * @param {{supportingPlacement?: string, supportingBelow?: boolean}} [options] `supportingPlacement` a
+ *     SUPPORTING_PLACEMENT
  * @returns {PaneArrangement}
  */
 export const paneArrangement = (layout, sizeClass, activePane = PANE.LIST, options = {}) => {
     const wide = isExpandedOrWider(sizeClass);
     const single = [activePane === PANE.DETAIL ? PANE.DETAIL : PANE.LIST];
-    const { supportingPlacement = SUPPORTING_PLACEMENT.TRAILING } = options;
+    const { supportingPlacement = SUPPORTING_PLACEMENT.TRAILING, supportingBelow = false } = options;
 
     switch (layout) {
         case LAYOUT.L3:
@@ -69,7 +72,7 @@ export const paneArrangement = (layout, sizeClass, activePane = PANE.LIST, optio
                     stacked: false,
                 };
             }
-            return sizeClass === SIZE_CLASS.COMPACT
+            return sizeClass === SIZE_CLASS.COMPACT && !supportingBelow
                 ? { panes: [PANE.PRIMARY], single: false, supporting: SUPPORTING_MODE.BOTTOM_SHEET, stacked: false }
                 : {
                       panes: [PANE.PRIMARY, PANE.SUPPORTING],
@@ -108,41 +111,6 @@ const FALLBACK_CLASSES = Object.freeze([
 ]);
 
 /**
- * The room the flexible panes of a row share: `width` (the panes' own, inside any margin) less the spacers between
- * `count` panes and the `fixed` ones at `fixedPane`. The core of every pane rule here (`fitsWidth`, `fitsWeights`).
- *
- * @param {number} width
- * @param {number} count
- * @param {number} fixed
- * @param {ReturnType<import('./metrics').paneMetrics>} metrics
- * @returns {number}
- */
-const flexibleRoom = (width, count, fixed, metrics) => width - (count - 1) * metrics.spacer - fixed * metrics.fixedPane;
-
-/**
- * Whether an arrangement fits `width` (the layout's own width, its padding included): every flexible pane at
- * least as wide as a fixed one (MD3: the flexible pane is the wider one). One pane always fits.
- *
- * @param {PaneArrangement} arrangement
- * @param {number} width
- * @param {ReturnType<import('./metrics').paneMetrics>} metrics
- * @param {Set<string>} [fixedPanes] the layout's fixed panes (`fixedPanesOf`), the list and the supporting pane by
- *     default
- * @returns {boolean}
- */
-export const fitsWidth = (arrangement, width, metrics, fixedPanes = FIXED_WIDTH_PANES) => {
-    const { panes } = arrangement;
-    // Stacked panes each take the whole width: nothing beside them to fit.
-    if (arrangement.single || arrangement.stacked || panes.length < 2) return true;
-    const fixed = panes.filter((pane) => fixedPanes.has(pane)).length;
-    if (fixed === panes.length) return true;
-    return (
-        flexibleRoom(width - 2 * metrics.margin, panes.length, fixed, metrics) / (panes.length - fixed) >=
-        metrics.fixedPane
-    );
-};
-
-/**
  * @typedef {object} PaneSize
  * @property {boolean} [fixed] the pane is MD3's fixed pane (`metrics.fixedPane`)
  * @property {number} [weight] a flexible pane's share of the room the flexible panes share (1 by default)
@@ -151,25 +119,58 @@ export const fitsWidth = (arrangement, width, metrics, fixedPanes = FIXED_WIDTH_
 const weightOf = (pane) => (pane.fixed ? 0 : pane.weight ?? 1);
 
 /**
- * Whether `panes` fit side by side in `width` (their own room, inside the margins: `Body`'s available width or a
- * pane's): the fixed ones at `fixedPane`, the rest sharing what is left after the spacers by weight, every flexible
- * pane at least a fixed pane wide. The same rule as `fitsWidth` (equal panes are weight 1); it is RNC's policy
- * (MD3 makes the flexible pane the wider one). One pane, or no flexible pane, always fits.
+ * The width of each of `panes` side by side in `width` (their own room, inside the window's margins and side insets,
+ * or a `Body`'s or a pane's width): the fixed ones `fixedPane`, the flexible ones their weight's share of what the
+ * spacers and the fixed ones leave (never below 0). The one row rule of the system: what `PaneLayout` tells its panes,
+ * what `Panes` splits and what the fit checks (`fitsWeights`, `fitsWidth`) read, so the width a pane is told is the
+ * width its row draws it at (F-03, F-18).
+ *
+ * @param {number} width
+ * @param {PaneSize[]} panes
+ * @param {ReturnType<import('./metrics').paneMetrics>} metrics
+ * @returns {number[]}
+ */
+export const rowWidths = (width, panes, metrics) => {
+    const fixed = panes.filter((pane) => pane.fixed).length;
+    const room = width - (panes.length - 1) * metrics.spacer - fixed * metrics.fixedPane;
+    const total = panes.reduce((sum, pane) => sum + weightOf(pane), 0);
+    return panes.map((pane) => (pane.fixed ? metrics.fixedPane : Math.max(0, (room * weightOf(pane)) / total)));
+};
+
+/**
+ * Whether `panes` fit side by side in `width` (their own room, as `rowWidths`'): every flexible pane at least a fixed
+ * pane wide (`rowWidths`), RNC's policy (MD3 makes the flexible pane the wider one). One pane, or no flexible pane,
+ * always fits.
  *
  * @param {number} width
  * @param {PaneSize[]} panes
  * @param {ReturnType<import('./metrics').paneMetrics>} metrics
  * @returns {boolean}
  */
-export const fitsWeights = (width, panes, metrics) => {
-    if (panes.length < 2) return true;
-    const fixed = panes.filter((pane) => pane.fixed).length;
-    if (fixed === panes.length) return true;
-    const room = flexibleRoom(width, panes.length, fixed, metrics);
-    const total = panes.reduce((sum, pane) => sum + weightOf(pane), 0);
-    const narrowest = Math.min(...panes.filter((pane) => !pane.fixed).map(weightOf));
-    return (room * narrowest) / total >= metrics.fixedPane;
-};
+export const fitsWeights = (width, panes, metrics) =>
+    panes.length < 2 ||
+    rowWidths(width, panes, metrics).every((paneWidth, index) => panes[index].fixed || paneWidth >= metrics.fixedPane);
+
+/**
+ * Whether an arrangement fits `width`, the room its panes share (inside the layout's margins and side insets, as
+ * `PaneLayout` lays them out): `fitsWeights` with the layout's fixed panes, the others weight 1. One pane, and panes
+ * stacked (each the whole width), always fit.
+ *
+ * @param {PaneArrangement} arrangement
+ * @param {number} width
+ * @param {ReturnType<import('./metrics').paneMetrics>} metrics
+ * @param {Set<string>} [fixedPanes] the layout's fixed panes (`fixedPanesOf`), the list and the supporting pane by
+ *     default
+ * @returns {boolean}
+ */
+export const fitsWidth = (arrangement, width, metrics, fixedPanes = FIXED_WIDTH_PANES) =>
+    arrangement.single ||
+    arrangement.stacked ||
+    fitsWeights(
+        width,
+        arrangement.panes.map((pane) => ({ fixed: fixedPanes.has(pane) })),
+        metrics
+    );
 
 /**
  * How `panes` stand in `width` (their own room): side by side when the window is expanded or wider (`wideWindow`;
@@ -185,27 +186,23 @@ export const fitsWeights = (width, panes, metrics) => {
  */
 export const paneSplit = (width, panes, metrics, wideWindow) => {
     const sideBySide = wideWindow && panes.length > 1 && fitsWeights(width, panes, metrics);
-    if (!sideBySide) return { sideBySide, widths: panes.map(() => width) };
-    const fixed = panes.filter((pane) => pane.fixed).length;
-    const room = flexibleRoom(width, panes.length, fixed, metrics);
-    const total = panes.reduce((sum, pane) => sum + weightOf(pane), 0);
-    return {
-        sideBySide,
-        widths: panes.map((pane) => (pane.fixed ? metrics.fixedPane : (room * weightOf(pane)) / total)),
-    };
+    return { sideBySide, widths: sideBySide ? rowWidths(width, panes, metrics) : panes.map(() => width) };
 };
 
 /**
- * The arrangement of `sizeClass` if it fits `width`, else that of the next narrower class that does. The window's
- * class alone is not enough: a host's own chrome (the navigation rail) sits beside the layout, and the theme's
- * token scale widens the fixed panes, so at 840px two panes could leave the flexible one narrower than the list.
+ * The arrangement of `sizeClass` if it fits `width`, else that of the next narrower class that does. The class alone
+ * is not enough: a host's own chrome (the navigation rail) sits beside the layout, a phone on its side clears its
+ * safe-area insets, and the theme's token scale widens the fixed panes, so at 840px two panes could leave the flexible
+ * one narrower than the list.
  *
  * @param {string} layout a LAYOUT
- * @param {string} sizeClass the window's SIZE_CLASS
+ * @param {string} sizeClass the SIZE_CLASS the layout starts from
  * @param {string} [activePane]
- * @param {number} width the layout's own width
+ * @param {number} width the room the panes share: the layout's own width less its margins and side insets (the
+ *     `inner` width `PaneLayout` lays its panes out in)
  * @param {ReturnType<import('./metrics').paneMetrics>} metrics
- * @param {{supportingPlacement?: string, fixedPane?: string}} [options] as `paneArrangement`'s, and `fixedPane` as
+ * @param {{supportingPlacement?: string, supportingBelow?: boolean, fixedPane?: string}} [options] as
+ *     `paneArrangement`'s, and `fixedPane` as
  *     `fixedPanesOf`'s
  * @returns {PaneArrangement}
  */

@@ -1,34 +1,29 @@
 import React from 'react';
-import { Dimensions, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Provider } from 'react-native-paper';
 
 import { appTheme } from '../../Theme/appTheme';
 import Body from '../Body';
-import { LayoutContext, NO_LAYOUT, useAvailableWidth } from '../LayoutContext';
+import { LayoutContext, NO_LAYOUT, useAvailableWidth, useSideInset } from '../LayoutContext';
 import { paneMetrics, SIZE_CLASS, tokenScale } from '../metrics';
 import Pane from '../Pane';
-import { fitsWeights, fitsWidth, paneSplit } from '../paneArrangement';
+import { fitsWeights, fitsWidth, paneSplit, rowWidths } from '../paneArrangement';
 import Panes, { usePaneSplit } from '../Panes';
+import { restoreWindow, setWindow } from './__fixtures__/window';
 
 // The body and its panes: the width each subtree is given, from the window's first frame, and how panes stand in it.
-// Geometry and boundaries run on a theme that renders dp 1:1 (Paper scales its tokens under jest), as metrics.test.js;
-// a few cases run on the scaled theme too.
+// Geometry and boundaries run on a theme that renders dp 1:1, as metrics.test.js; a few cases run on a host theme whose
+// tokens are scaled too.
 
 const IDENTITY = {
     ...appTheme,
     roundness: 4,
     spacing: Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`x${index + 1}`, 4 * (index + 1)])),
 };
-const INITIAL_WINDOW = Dimensions.get('window');
 const HERO = [{ weight: 2 }, { weight: 3 }];
 const HALVES = [{}, {}];
-
-const setWindow = (width) =>
-    act(() => {
-        Dimensions.set({ window: { ...INITIAL_WINDOW, width, height: 1000 } });
-    });
 
 const mounted = [];
 
@@ -45,9 +40,7 @@ afterEach(() => {
     act(() => {
         mounted.splice(0).forEach((tree) => tree.unmount());
     });
-    act(() => {
-        Dimensions.set({ window: INITIAL_WINDOW });
-    });
+    restoreWindow();
 });
 
 const isHost = (node) => typeof node.type === 'string';
@@ -111,8 +104,9 @@ describe('the pane rule (identity theme)', () => {
 
     it('fitsWidth weighs the panes the layout fixes: a fixed detail leaves the list as the flexible one', () => {
         const listDetail = { panes: ['list', 'detail'], single: false };
-        // The flexible pane exactly as wide as the fixed one: the boundary of both readings.
-        const boundary = 2 * expanded.margin + expanded.spacer + 2 * expanded.fixedPane;
+        // The flexible pane exactly as wide as the fixed one: the boundary of both readings. The width is the room the
+        // panes share, inside the layout's margins (CH-06: PaneLayout computes it once, side insets included).
+        const boundary = expanded.spacer + 2 * expanded.fixedPane;
         [boundary - 1, boundary, boundary + 1].forEach((width) =>
             expect(fitsWidth(listDetail, width, expanded, new Set(['detail']))).toBe(
                 fitsWidth(listDetail, width, expanded)
@@ -122,13 +116,21 @@ describe('the pane rule (identity theme)', () => {
         expect(fitsWidth(listDetail, boundary, expanded, new Set(['detail']))).toBe(true);
     });
 
-    it('is the same rule as fitsWidth for equal panes (fitsWidth subtracts the margins itself)', () => {
+    it('is the same rule as fitsWidth for equal panes, both reading the room inside the margins (CH-06)', () => {
         const twoFlexible = { panes: ['detail', 'primary'], single: false };
-        [767, 768, 769, 900].forEach((width) =>
-            expect(fitsWidth(twoFlexible, width, expanded)).toBe(
-                fitsWeights(width - 2 * expanded.margin, HALVES, expanded)
-            )
+        [719, 720, 721, 900].forEach((width) =>
+            expect(fitsWidth(twoFlexible, width, expanded)).toBe(fitsWeights(width, HALVES, expanded))
         );
+        expect(fitsWidth(twoFlexible, 743, expanded)).toBe(false);
+        expect(fitsWidth(twoFlexible, 744, expanded)).toBe(true);
+    });
+
+    it('rowWidths is the one row rule: fixed panes at the fixed width, flexible ones their weight share', () => {
+        expect(rowWidths(1000, [{ fixed: true }, {}], expanded)).toEqual([360, 616]);
+        expect(rowWidths(1000, [{ fixed: true }, { weight: 1 }, { weight: 3 }], expanded)).toEqual([360, 148, 444]);
+        // A row too narrow leaves a flexible pane no room, never a negative width.
+        expect(rowWidths(300, [{ fixed: true }, {}], expanded)).toEqual([360, 0]);
+        expect(paneSplit(976, HERO, expanded, true).widths).toEqual(rowWidths(976, HERO, expanded));
     });
 });
 
@@ -335,6 +337,100 @@ describe('Panes (identity theme)', () => {
         );
         expect(hostOf(sideBySide, 'split').props.split).toEqual({ sideBySide: true, widths: [384, 384] });
     });
+
+    // Rev 6 CH-05 (F-05): each slot's value comes from the one constructor, so it keeps what Panes stands in.
+    it("gives each slot every field of its LayoutContext: in a PaneLayout pane its content keeps the pane's 16", () => {
+        setWindow(1440);
+        let slotValue;
+        const SlotProbe = () => {
+            slotValue = React.useContext(LayoutContext);
+            return <View testID="inset" inset={useSideInset()} />;
+        };
+        const tree = render(
+            <LayoutContext.Provider value={{ ...NO_LAYOUT, width: 1000, inPane: true }}>
+                <Panes>
+                    <SlotProbe />
+                </Panes>
+            </LayoutContext.Provider>
+        );
+        expect(slotValue).toEqual({ width: 1000, inBody: false, inPane: true, unpaintedPane: false, paneSlot: true });
+        expect(Object.isFrozen(slotValue)).toBe(true);
+        expect(hostOf(tree, 'inset').props.inset).toBe(paneMetrics(IDENTITY, SIZE_CLASS.LARGE).paneInset);
+    });
+
+    // Owner D14 (CN-25): a local arrangement takes its container's room; the window's class is the window's own.
+    it("in a PaneLayout pane, splits by the pane's width, never by the window's class", () => {
+        const splitOf = (layout) =>
+            hostOf(
+                render(
+                    <LayoutContext.Provider value={{ ...NO_LAYOUT, ...layout }}>
+                        <SplitProbe panes={HALVES} />
+                    </LayoutContext.Provider>
+                ),
+                'split'
+            ).props.split;
+        // An expanded window: an 800 dp pane is medium, one pane, though two 388 dp halves clear expanded's 360 fixed
+        // pane; outside a pane the window's class decides, as before.
+        setWindow(1000);
+        expect(splitOf({ width: 800, inPane: true })).toEqual({ sideBySide: false, widths: [800, 800] });
+        expect(splitOf({ width: 800 }).sideBySide).toBe(true);
+        // A large window: an 840 dp pane is expanded, its 408 dp halves measured against expanded's 360, not large's 412.
+        setWindow(1400);
+        expect(splitOf({ width: 840, inPane: true })).toEqual({ sideBySide: true, widths: [408, 408] });
+        expect(splitOf({ width: 840 }).sideBySide).toBe(false);
+    });
+});
+
+// Rev 6 CH-03 / CH-05: a reader of the width its parents give renders on no window change; one that falls back to the
+// window's renders on a change of its width only; a Body given a width renders on none within its size class.
+describe('LayoutContext readers and the window', () => {
+    it('a subtree given a width renders on no window change; one without renders on width changes only', () => {
+        const renders = { given: 0, window: 0 };
+        const Reader = ({ name }) => {
+            renders[name] += 1;
+            return <View testID={name} width={useAvailableWidth()} />;
+        };
+        setWindow(1300, 800);
+        const tree = render(
+            <>
+                <LayoutContext.Provider value={{ ...NO_LAYOUT, width: 500 }}>
+                    <Reader name="given" />
+                </LayoutContext.Provider>
+                <Reader name="window" />
+            </>
+        );
+        setWindow(1300, 900);
+        setWindow(1350, 900);
+        expect(renders).toEqual({ given: 1, window: 2 });
+        expect([widthOf(tree, 'given'), widthOf(tree, 'window')]).toEqual([500, 1350]);
+    });
+
+    it('a Body given a width keeps its value and renders nothing under it on a resize within the size class', () => {
+        let renders = 0;
+        const values = [];
+        const Reader = () => {
+            renders += 1;
+            values.push(React.useContext(LayoutContext));
+            return null;
+        };
+        const given = { ...NO_LAYOUT, width: 1000 };
+        // A new element each time, so an update renders the whole tree again.
+        const page = () => (
+            <LayoutContext.Provider value={given}>
+                <Body>
+                    <Reader />
+                </Body>
+            </LayoutContext.Provider>
+        );
+        setWindow(1300);
+        const tree = render(page());
+        setWindow(1350, 700);
+        expect(renders).toBe(1);
+        act(() => tree.update(<Provider theme={IDENTITY}>{page()}</Provider>));
+        expect(renders).toBe(2);
+        expect(values[values.length - 1]).toBe(values[0]);
+        expect(values[0]).toEqual({ width: 952, inBody: true, inPane: false, unpaintedPane: false, paneSlot: false });
+    });
 });
 
 describe('Pane', () => {
@@ -370,24 +466,32 @@ describe('Pane', () => {
     });
 });
 
-describe('on the scaled theme (Paper scales its tokens under jest)', () => {
-    const scale = tokenScale(appTheme);
+describe('on a host theme whose tokens are scaled', () => {
+    // The library's own theme is plain dp (metrics.test.js), so the scaled path runs on a host theme of its own, as
+    // metrics.test.js's.
+    const SCALED = {
+        ...IDENTITY,
+        roundness: 4 * 1.25,
+        spacing: Object.fromEntries(Object.entries(IDENTITY.spacing).map(([key, value]) => [key, value * 1.25])),
+    };
+    const scale = tokenScale(SCALED);
 
-    it('caps a contained body at 1440 dp in tokens, its margin a token', () => {
+    it('caps a contained body at 1440 dp in tokens, its margin exact dp', () => {
         setWindow(4000);
         const tree = render(
             <Body testID="body" width="contained">
                 <Probe testID="probe" />
             </Body>,
-            appTheme
+            SCALED
         );
-        const { margin } = paneMetrics(appTheme, SIZE_CLASS.EXTRA_LARGE);
+        const { margin } = paneMetrics(SCALED, SIZE_CLASS.EXTRA_LARGE);
+        expect(scale).toBe(1.25);
         expect(styleOf(tree, 'body').maxWidth).toBeCloseTo(1440 * scale);
         expect(widthOf(tree, 'probe')).toBeCloseTo(1440 * scale - 2 * margin);
     });
 
     it('decides the hero by the scaled fixed pane: 40 % of the room after the spacer', () => {
-        const metrics = paneMetrics(appTheme, SIZE_CLASS.EXPANDED);
+        const metrics = paneMetrics(SCALED, SIZE_CLASS.EXPANDED);
         const threshold = metrics.fixedPane / 0.4 + metrics.spacer;
         expect(fitsWeights(threshold - 1, HERO, metrics)).toBe(false);
         expect(fitsWeights(threshold + 1, HERO, metrics)).toBe(true);

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -6,7 +6,6 @@ import { Badge, Icon, IconButton, List, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isWeb } from '../accessibility';
-import { leadingInset } from '../Layout/adaptiveNavigation';
 import { paneMetrics } from '../Layout/metrics';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
@@ -59,6 +58,14 @@ const useInteractionState = () => {
 const PAPER_COLLAPSED_ITEM_BADGE = Object.freeze({ dotSize: 8, countSize: 16, offset: 20 });
 
 /**
+ * The menu button's box, Paper's IconButton at its default size (IconButton.tsx: a 24 icon in a container padded 8 on
+ * every side, 40 across), which MD3's 48 dp touch target surrounds (m3 accessibility › touch targets; Compose's
+ * IconButton: a 40 container in a 48 minimum interactive size). Paper's own 6 dp margin is replaced by the 4 that makes
+ * the 48.
+ */
+const MENU_BUTTON = Object.freeze({ iconPadding: 8, container: 40, touchTarget: 48 });
+
+/**
  * An item's badge, on its icon as Paper's Drawer.CollapsedItem places it: `true` a dot, a count or text the large
  * badge. Paper's Badge paints MD3's `error` with `onError` text (the rail's badge colours).
  */
@@ -88,8 +95,9 @@ const RailItem = ({ item, active, expanded, rail, onPress }) => {
     const indicatorHeight = expanded ? rail.expandedIndicatorHeight : rail.collapsedIndicatorHeight;
     const shape = { borderRadius: indicatorHeight / 2 };
     // The active indicator grows from the item's centre when it is chosen and shrinks back when another is, on the
-    // Expressive scheme's default spatial spring (NavigationItem's animateIndicatorProgressAsState).
-    const selection = useRef(new Animated.Value(active ? 1 : 0)).current;
+    // Expressive scheme's default spatial spring (NavigationItem's animateIndicatorProgressAsState). Created once, on
+    // the first render (react.dev useState: avoiding recreating the initial state).
+    const [selection] = useState(() => new Animated.Value(active ? 1 : 0));
     useEffect(() => {
         const animation = Animated.spring(selection, {
             toValue: active ? 1 : 0,
@@ -185,14 +193,28 @@ const RailItem = ({ item, active, expanded, rail, onPress }) => {
  * `action: true` (logging out) acts instead of opening a destination and shows only when expanded. `isActive(item, index)`
  * marks the active destination; `onPress(item)` reports a press.
  *
- * The rail stands at the window's leading edge and pads itself clear of the system bars there: the top, the bottom and
- * its own edge (WideNavigationRailDefaults.windowInsets); its container (`useAdaptiveNavigation().railStyle`) is that
- * much wider. It scrolls when it lists more than a short window holds (a phone on its side).
+ * The menu button of the rail on screen is a disclosure: its state is exposed (`aria-expanded`) beside the action its
+ * label names. The modal rail's (`isModal`) closes the rail, and says so.
+ *
+ * The rail stands at the window's leading edge and clears the system bars there (WideNavigationRailDefaults
+ * .windowInsets): it pads its top and bottom; its container (`useAdaptiveNavigation().railStyle`) pads the leading
+ * edge, the one owner of that inset. It scrolls when it lists more than a short window holds (a phone on its side).
  */
-const ExpressiveRail = ({ isExpanded, menuItems, isActive, onPress, onToggle, renderHeader, containerProps }) => {
+const ExpressiveRail = ({
+    isExpanded,
+    isModal,
+    menuItems,
+    isActive,
+    onPress,
+    onToggle,
+    renderHeader,
+    containerProps,
+}) => {
     const theme = useAppTheme();
     const insets = useSafeAreaInsets();
     const rail = paneMetrics(theme).expressiveRail;
+    let toggleLabel = localized(isExpanded ? 'collapseMenu' : 'expandMenu');
+    if (isModal) toggleLabel = localized('closeMenu');
     const renderItem = ({ item: entry, index }) => (
         <RailItem
             key={entry.key ?? index}
@@ -206,51 +228,93 @@ const ExpressiveRail = ({ isExpanded, menuItems, isActive, onPress, onToggle, re
     const groups = isExpanded
         ? groupsOf(menuItems)
         : [{ entries: menuItems.map((entry, index) => ({ item: entry, index })).filter((e) => isDestination(e.item)) }];
+    // The rail's own width, collapsed or expanded, moving between them on the Expressive scheme's default spatial
+    // spring (WideNavigationRail: its width animated by `motionScheme.defaultSpatialSpec`), so its container, which
+    // takes the rail's width (`useAdaptiveNavigation().railStyle`), and the content beside it follow. Created once, at
+    // the first render's width, so a rail appears at its width without moving.
+    const width = isExpanded ? rail.expandedWidth : rail.collapsedWidth;
+    const [animatedWidth] = useState(() => new Animated.Value(width));
+    useEffect(() => {
+        // A layout property: React Native's native driver animates transforms and opacity only.
+        const animation = Animated.spring(animatedWidth, {
+            toValue: width,
+            ...springConfig(EXPRESSIVE_SPRINGS.defaultSpatial),
+            useNativeDriver: false,
+        });
+        animation.start();
+        return () => animation.stop();
+    }, [width, animatedWidth]);
+    // The collapsed content keeps the collapsed rail's width while the rail moves, so its icons stay where they stand
+    // in both forms (the expanded item's icon starts at the item's padding plus the indicator's, as the collapsed
+    // indicator centres it) and only the labels move.
+    const collapsedColumn = { width: rail.collapsedWidth };
+    // The menu button lines up with the items' icons (androidx WideNavigationRail samples: the header's IconButton
+    // padded 24 from the rail's start, its 40 container at 28, its icon at 36), its 48 touch target at the rail's top
+    // space.
+    const menuButtonMargin = (MENU_BUTTON.touchTarget - MENU_BUTTON.container) / 2;
+    const menuButtonStyle = isExpanded
+        ? {
+              margin: menuButtonMargin,
+              marginStart: rail.itemHorizontalPadding + rail.indicatorHorizontalSpace - MENU_BUTTON.iconPadding,
+          }
+        : { margin: menuButtonMargin };
     return (
-        <ScrollView
-            contentContainerStyle={{
-                paddingTop: insets.top + rail.topSpace,
-                paddingBottom: insets.bottom,
-                paddingStart: leadingInset(insets),
-            }}
-            showsVerticalScrollIndicator={false}
-        >
-            <View {...containerProps}>
-                <View style={[isExpanded ? styles.start : styles.centered, { marginBottom: rail.headerSpace }]}>
-                    <IconButton
-                        icon={isExpanded ? 'menu-open' : 'menu'}
-                        onPress={onToggle}
-                        accessibilityLabel={localized(isExpanded ? 'collapseMenu' : 'expandMenu')}
-                        style={isExpanded ? { marginStart: rail.itemHorizontalPadding } : null}
-                        testID="side-nav-rail-toggle"
-                    />
-                    {renderHeader ? renderHeader() : null}
-                </View>
-                {groups.map((group, position) => (
+        <Animated.View style={[styles.clip, { width: animatedWidth }]} testID="side-nav-rail">
+            <ScrollView
+                contentContainerStyle={{
+                    paddingTop: insets.top + rail.topSpace,
+                    paddingBottom: insets.bottom,
+                }}
+                showsVerticalScrollIndicator={false}
+            >
+                <View {...containerProps}>
                     <View
-                        key={`group-${group.section ?? 'none'}-${position}`}
-                        style={isExpanded ? null : { gap: rail.itemVerticalSpace }}
+                        style={[
+                            isExpanded ? styles.start : [styles.centered, collapsedColumn],
+                            { marginBottom: rail.headerSpace },
+                        ]}
                     >
-                        {group.section !== undefined ? (
-                            <List.Subheader
-                                style={{
-                                    paddingHorizontal: rail.itemHorizontalPadding + rail.indicatorHorizontalSpace,
-                                    paddingTop: rail.sectionHeaderTopSpace,
-                                    paddingBottom: rail.sectionHeaderBottomSpace,
-                                }}
-                            >
-                                {group.section}
-                            </List.Subheader>
-                        ) : null}
-                        {group.entries.map(renderItem)}
+                        <IconButton
+                            icon={isExpanded ? 'menu-open' : 'menu'}
+                            onPress={onToggle}
+                            accessibilityLabel={toggleLabel}
+                            aria-expanded={isModal ? undefined : isExpanded}
+                            style={menuButtonStyle}
+                            testID="side-nav-rail-toggle"
+                        />
+                        {renderHeader ? renderHeader() : null}
                     </View>
-                ))}
-            </View>
-        </ScrollView>
+                    {groups.map((group, position) => (
+                        <View
+                            key={`group-${group.section ?? 'none'}-${position}`}
+                            style={isExpanded ? null : [collapsedColumn, { gap: rail.itemVerticalSpace }]}
+                        >
+                            {group.section !== undefined ? (
+                                <List.Subheader
+                                    style={{
+                                        paddingHorizontal: rail.itemHorizontalPadding + rail.indicatorHorizontalSpace,
+                                        paddingTop: rail.sectionHeaderTopSpace,
+                                        paddingBottom: rail.sectionHeaderBottomSpace,
+                                    }}
+                                >
+                                    {group.section}
+                                </List.Subheader>
+                            ) : null}
+                            {group.entries.map(renderItem)}
+                        </View>
+                    ))}
+                </View>
+            </ScrollView>
+        </Animated.View>
     );
 };
 
 const styles = {
+    // The rail's full height, what does not fit its moving width hidden (an expanded row's label as it opens).
+    clip: {
+        flex: 1,
+        overflow: 'hidden',
+    },
     centered: {
         alignItems: 'center',
     },

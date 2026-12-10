@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 
 import { StyleSheet, View } from 'react-native';
 import { Banner, IconButton, Text } from 'react-native-paper';
@@ -6,22 +6,26 @@ import { Banner, IconButton, Text } from 'react-native-paper';
 import PhotoGallery from '../PhotoGallery/PhotoGallery';
 import { localized } from '../Localization/Localization';
 import { appTheme, useAppTheme } from '../Theme/appTheme';
-import { usePaneMetrics } from '../Layout/metrics';
+import { useSideInset } from '../Layout/LayoutContext';
 
 /**
  * A product's preview (owner, 2026-12-02): the Figma Shopping / Product Preview Panel (file AjgHQJpi1dmb8MQUorCa4m,
- * nodes 279:19344–279:19364), in the app's theme. Its content keeps MD3's margin from the sides (the pane metrics':
- * 16 compact, 24 from medium up; owner, 2026-12-02: MD3 spacing); its gallery is a card of the
- * product's 4:3 shape (utils galleryAspectRatio: owner, 2026-12-02, the panel's 372 × 280 in Google's Android Adaptive
- * UI Samples; no MD3 or Android source sets a product photo's shape),
+ * nodes 279:19344–279:19364), in the app's theme. Its content keeps the system's side inset (`useSideInset`: the
+ * window's margin as a whole screen, the pane's own 16 in a pane with a color of its own; owner, 2026-12-04, as the
+ * pane's other content); its gallery is a card of the
+ * product's 3:2 shape (utils galleryAspectRatio: owner, 2026-12-04, its menu card's shape, so the photo shows uncut;
+ * no MD3 or Android source sets a product photo's shape),
  * MD3's large corner (16), a 1 dp `outlineVariant` border on
- * `surfaceContainerHigh`, the photo cropped to it, and over it its actions 16 in from its edges, the close at the
+ * `secondaryContainer` (every photo's until it loads: m3.material.io's thumbnails), the photo cropped to it, and over it its actions 16 in from its edges, the close at the
  * trailing end (no fullscreen action: owner). The title and the price read in `headlineSmall` (owner: the store's
  * title size, not Figma's headlineMedium) 2 apart, the description
  * in `bodyLarge`, all `onSurface`. Between the parts, 16 (Figma's 18 is off MD3's 4 dp grid).
  *
  * `onClose` closes the preview (shown only when the host passes it: a preview beside the list, whose app bar is not
  * there to go back with). A product without photos draws no gallery; its close stands alone at the trailing end.
+ *
+ * `onLayoutTitleOffsetY` receives the title's distance from the view's top, as VendorView reports its own: the host
+ * puts the title in its app bar once the content scrolls past it (owner, 2026-12-04).
  */
 const ProductView = ({
     title,
@@ -31,10 +35,29 @@ const ProductView = ({
     isOutofStock,
     fulfillmentMethodErrorMessage,
     onClose,
+    onLayoutTitleOffsetY,
 }) => {
     const { colors, roundness, spacing } = useAppTheme();
-    // MD3's margin (16 compact, 24 from medium up), as the pane's other content.
-    const { margin } = usePaneMetrics();
+    // The system's one side inset, as the pane's other content (a ScreenWrapper container's, a Body's).
+    const margin = useSideInset();
+    // A layout's position is its parent's: the title's sits in the content, which sits under the banner, if any.
+    const offsets = useRef({ content: 0, title: undefined });
+    const reportTitleOffsetY = () => {
+        const { content, title: titleY } = offsets.current;
+        if (titleY !== undefined) onLayoutTitleOffsetY(content + titleY);
+    };
+    const onLayoutContent = onLayoutTitleOffsetY
+        ? (event) => {
+              offsets.current.content = event.nativeEvent.layout.y;
+              reportTitleOffsetY();
+          }
+        : undefined;
+    const onLayoutTitle = onLayoutTitleOffsetY
+        ? (event) => {
+              offsets.current.title = event.nativeEvent.layout.y;
+              reportTitleOffsetY();
+          }
+        : undefined;
     const message = [];
 
     if (isOutofStock) {
@@ -68,7 +91,7 @@ const ProductView = ({
                 </Banner>
             ) : null}
 
-            <View style={{ paddingHorizontal: margin, gap: spacing.x4 }}>
+            <View style={{ paddingHorizontal: margin, gap: spacing.x4 }} onLayout={onLayoutContent}>
                 {hasPhotos ? (
                     <PhotoGallery
                         photos={photos}
@@ -78,7 +101,7 @@ const ProductView = ({
                             borderRadius: roundness * 4,
                             borderWidth: 1,
                             borderColor: colors.outlineVariant,
-                            backgroundColor: colors.surfaceContainerHigh,
+                            backgroundColor: colors.secondaryContainer,
                         }}
                         actions={actions}
                         styles={styles.galleryInContent}
@@ -88,7 +111,7 @@ const ProductView = ({
                 )}
 
                 {/* Title and price small, the store's title size (owner, 2026-12-02). */}
-                <View style={{ gap: spacing.x1 / 2 }}>
+                <View style={{ gap: spacing.x1 / 2 }} onLayout={onLayoutTitle}>
                     <Text variant="headlineSmall" accessibilityRole="header" style={text}>
                         {title}
                     </Text>

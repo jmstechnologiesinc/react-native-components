@@ -1,5 +1,6 @@
 import { MD3DarkTheme, MD3LightTheme, configureFonts, useTheme } from 'react-native-paper';
 
+import { SURFACES } from '../Layout/surfaces';
 import { surfaceContainersOf } from './surfaceContainers';
 
 /**
@@ -100,22 +101,32 @@ const scheme = Object.freeze({
  */
 const colors = Object.freeze({ ...scheme, ...surfaceContainersOf(scheme.primary) });
 
-/** The theme every host passes to `PaperProvider`. */
+/**
+ * The theme every host passes to `PaperProvider`. `surfaces` is the product's SurfaceConfig (Layout/surfaces.js): V2,
+ * Daxir's window, pane and navigation roles (owner, 2026-12-03), which the layout reads from the theme (mandate §11),
+ * so the library's own fallback stays generic. Paper's provider keeps the key (it spreads the theme it is given).
+ */
 export const appTheme = Object.freeze({
     ...MD3LightTheme,
     colors,
     fonts: configureFonts({ isV3: true }),
     spacing,
+    surfaces: SURFACES.V2,
 });
 
 /**
- * The dark counterpart: Paper's MD3 dark theme with the dark tones (80/20/30/90) of the custom roles and the same
- * spacing. No host uses it yet; it keeps the custom roles defined wherever a dark provider is used.
+ * The dark counterpart: Paper's MD3 dark theme with the dark tones (80/20/30/90) of the custom roles, the surface
+ * roles Paper lacks at their dark tones (surfaceContainers.js: a selected card's surfaceContainerHigh), and the same
+ * spacing. No host uses it yet; it keeps the custom roles defined wherever a dark provider is used. Its `surfaces` stay
+ * V2's roles, as the layout painted them under any theme before (the dark mapping is the dark program's, D-S7).
  */
 export const appDarkTheme = Object.freeze({
     ...MD3DarkTheme,
     colors: Object.freeze({
         ...MD3DarkTheme.colors,
+        // Paper's dark scheme comes from the palette its light one does; the key is that palette's tone 40 (the light
+        // primary), whose chroma carries the hue exactly, as surfaceContainersOf needs.
+        ...surfaceContainersOf(MD3LightTheme.colors.primary, { dark: true }),
         success: 'rgb(156, 214, 125)',
         onSuccess: 'rgb(12, 57, 0)',
         successContainer: 'rgb(32, 81, 7)',
@@ -127,11 +138,13 @@ export const appDarkTheme = Object.freeze({
     }),
     fonts: configureFonts({ isV3: true }),
     spacing,
+    surfaces: SURFACES.V2,
 });
 
 /**
  * The theme in use (Paper's `useTheme`): the provider's when it is a product theme (it carries `spacing`), else
- * `appTheme` — under no provider or a plain Paper theme (a test, a story) the code still reads the product's tokens.
+ * `appTheme` — under no provider or a plain Paper theme (a test, a story) the code still reads the product's tokens,
+ * its `surfaces` included. One Paper `useTheme` read per call: a reader that needs the theme twice keeps the value.
  *
  * @returns {typeof appTheme}
  */

@@ -5,10 +5,11 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Button, Provider } from 'react-native-paper';
+import { ActivityIndicator, Button, Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
+import { INSTANT_WAIT_MS } from '../../truly-native/TNActivityIndicator/TNActivityIndicator';
 import { EmptyState, ErrorState, LoadingState } from '../States';
 
 jest.useFakeTimers();
@@ -65,6 +66,24 @@ describe('the pane states', () => {
         expect(loading.props['aria-busy']).toBe(true);
         expect(loading.props['aria-label']).toBe('Loading');
         expect(hostOf(render(<LoadingState label="Cargando" />), 'loading-state').props['aria-label']).toBe('Cargando');
+    });
+
+    // MD3: no indicator under 200 ms; past it, Paper's spinner, hidden from assistive technology so the wait has one
+    // progressbar (owner, 2026-12-05).
+    it('LoadingState draws its spinner only past the instant wait, as its only progressbar', () => {
+        const tree = render(<LoadingState label="Loading orders" />);
+        expect(tree.root.findAllByType(ActivityIndicator)).toHaveLength(0);
+        act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS - 1));
+        expect(tree.root.findAllByType(ActivityIndicator)).toHaveLength(0);
+        act(() => jest.advanceTimersByTime(1));
+        const spinner = tree.root.findByType(ActivityIndicator);
+        expect(spinner.parent.props).toMatchObject({
+            'aria-hidden': true,
+            importantForAccessibility: 'no-hide-descendants',
+        });
+        const progressbars = tree.root.findAll((node) => typeof node.type === 'string' && node.props.role === 'progressbar');
+        expect(progressbars).toHaveLength(1);
+        expect(progressbars[0].props['aria-label']).toBe('Loading orders');
     });
 
     it('ErrorState is an alert with a default title and retries with the host’s label', () => {

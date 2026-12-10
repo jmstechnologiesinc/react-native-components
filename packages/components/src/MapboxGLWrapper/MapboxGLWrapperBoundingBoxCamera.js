@@ -1,5 +1,5 @@
 import React, { forwardRef, useImperativeHandle, useRef } from 'react';
-import { Dimensions, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import MapboxGL from '@rnmapbox/maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appTheme } from '../Theme/appTheme';
@@ -48,8 +48,6 @@ const calculateZoomLevel = (boundingBox) => {
     if (area < 0.1) return 12;
     return 10;
 };
-
-const { height } = Dimensions.get('window');
 
 // `snapPoint` is how much of the map is covered from the bottom (a bottom
 // sheet, typically). Declarative equivalent of the imperative
