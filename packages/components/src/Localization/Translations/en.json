@@ -764,8 +764,10 @@
     "menuClosed": "Closed",
     "menuHoursOnDay": "%{day} %{start} – %{end}",
     "menuHoursToday": "Today %{start} – %{end}",
-    "menuHoursFormatHelp": "Use 24-hour format, for example 09:00. To close overnight, set an end time earlier than the start time.",
-    "menuHoursInvalid": "Enter a valid time between 00:00 and 23:59.",
+    "menuHoursFormatHelp": "To close overnight, set an end time earlier than the start time.",
+    "menuHoursInvalid": "The start and end times can’t be the same.",
+    "menuHoursOverlap": "These hours overlap with others. The menu is open for all of them.",
+    "menuOpenAllDay": "Open 24 hours",
     "menuOpensAt": "Opens at %{time}",
     "menuOpensOnDayAt": "Opens %{day} at %{time}",
     "menuOpenUntil": "Open until %{time}",
@@ -777,6 +779,12 @@
     "startTime": "Start",
     "sunday": "Sunday",
     "thursday": "Thursday",
+    "timeHour": "Hour",
+    "timeMinute": "Minute",
+    "timePeriod": {
+        "am": "AM",
+        "pm": "PM"
+    },
     "tuesday": "Tuesday",
     "wednesday": "Wednesday",
     "printer": {
