@@ -37,7 +37,7 @@ function OptionPickerActionSheet({
     multiple = true,
     helpText,
     addButtonTitle = localized('pick'),
-    chipListTitle = localized('Categories'),
+    chipListTitle = localized('categories'),
     titleStyle,
     helperTextStyle,
     buttonWrapperStyle,

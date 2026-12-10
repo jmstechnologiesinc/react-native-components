@@ -151,7 +151,7 @@ describe('Cart', () => {
         const controls = tree.root.findAllByType(CartLineQuantityControl);
 
         expect(texts(tree)).toEqual(
-            expect.arrayContaining(['Store A', '3 Items', 'Burger', '$16.50 · Large', 'Fries', '$3.00'])
+            expect.arrayContaining(['Store A', '3 items', 'Burger', '$16.50 · Large', 'Fries', '$3.00'])
         );
         expect(controls).toHaveLength(2);
         expect(controls[0].props).toEqual(expect.objectContaining({ value: 2, minQuantity: 1, isDisabled: false }));
@@ -296,7 +296,7 @@ describe('Cart', () => {
         const onStartShopping = jest.fn();
         const tree = render(<Cart.Empty onStartShopping={onStartShopping} />);
 
-        expect(texts(tree)).toEqual(expect.arrayContaining(['Your Cart Is Empty', 'Start shopping']));
+        expect(texts(tree)).toEqual(expect.arrayContaining(['Your cart is empty', 'Start shopping']));
         act(() => tree.root.findByType(Button).props.onPress());
         expect(onStartShopping).toHaveBeenCalledTimes(1);
     });

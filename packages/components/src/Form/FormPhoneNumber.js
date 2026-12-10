@@ -80,6 +80,7 @@ const FormPhoneNumber = ({
                     <>
                         <PhoneInput
                             ref={phoneRef}
+                            accessibilityLabel={localized('phoneNumber')}
                             mode={mode}
                             error={showPhoneNumberValidationError && !value}
                             initialCountry="us"

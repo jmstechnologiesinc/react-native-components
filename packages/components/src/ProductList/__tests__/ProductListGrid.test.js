@@ -189,7 +189,7 @@ describe('ProductList.HorizontalCard', () => {
         const media = tree.root.findByType(MediaCard);
 
         expect(media.props.withMedia).toBe(false);
-        expect(media.props.metadata).toEqual(['$24.15', 'Out of Stock']);
+        expect(media.props.metadata).toEqual(['$24.15', 'Out of stock']);
         expect(tree.root.findAll((node) => node.type === CardCoverImage)).toHaveLength(0);
     });
 

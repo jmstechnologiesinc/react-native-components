@@ -319,7 +319,7 @@ const Host = ({ item, isSending = false }) => {
     host.pages = pages;
     return <DocumentUpload item={item} pages={pages} onPagesChange={setPages} isSending={isSending} />;
 };
-const NOT_SENT = 'These photos are not sent yet. Tap «Send to review».';
+const NOT_SENT = 'These photos haven\'t been sent yet. Tap "Submit for review".';
 const PAGE = (index) => `document-requirement-page-${index}`;
 // Opens the photo sheet from a page, and takes what the sheet hands back.
 const takeFor = (tree, index, photo) => {
@@ -370,11 +370,11 @@ describe('DocumentUpload', () => {
         const at = (text) => texts.findIndex((found) => found.startsWith(text));
         expect(at('Honda Accord')).toBeLessThan(at('The current Massachusetts'));
         expect(at('The current Massachusetts')).toBeLessThan(at('Upload document'));
-        expect(at('Upload document')).toBeLessThan(at('For optimal quality'));
+        expect(at('Upload document')).toBeLessThan(at('Hold your phone sideways'));
         // How to take a good photo: a list item led by the info icon, its headline over the advice.
         const quality = propsOf(tree, 'document-requirement-quality');
         expect(quality.title).toBe('Photo tips');
-        expect(quality.description).toMatch(/^For optimal quality/);
+        expect(quality.description).toMatch(/^Hold your phone sideways/);
         expect(quality.left({}).props.icon).toBe('information-outline');
 
         // A read-only session reads the host's note, and is offered no page and no advice.
@@ -390,7 +390,7 @@ describe('DocumentUpload', () => {
         expect(textsOf(tree)).toEqual(expect.arrayContaining(['Upload document', 'JPEG, PNG, or PDF', 'Upload file']));
         expect(propsOf(tree, `${PAGE(0)}-upload`).mode).toBe('contained');
         // The send is the screen's submit button, at the bottom: the card has none.
-        expect(textsOf(tree)).not.toContain('Send to review');
+        expect(textsOf(tree)).not.toContain('Submit for review');
         expect(hasTestID(tree, PAGE(1))).toBe(false);
         press(tree, `${PAGE(0)}-upload`);
         expect(mockPicker.shown).toBe(1);
@@ -463,7 +463,7 @@ describe('DocumentUpload', () => {
         // One page, the file: «not sent yet» and «Replace» say so.
         expect(hasTestID(tree, PAGE(1))).toBe(false);
         expect(textsOf(tree)).toEqual(
-            expect.arrayContaining(['inspection.pdf', 'This file is not sent yet. Tap «Send to review».'])
+            expect.arrayContaining(['inspection.pdf', 'This file hasn\'t been sent yet. Tap "Submit for review".'])
         );
         expect(propsOf(tree, `${PAGE(0)}-replace`).accessibilityLabel).toBe('Replace, Document');
         expect(tree.root.findAllByType(Card.Cover)).toHaveLength(0);

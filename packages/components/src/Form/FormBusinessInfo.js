@@ -311,7 +311,7 @@ const FormBusinessInfo = ({
                 <OptionPickerActionSheet
                     isDisabled={disabled}
                     readOnly={readOnly}
-                    chipListTitle={localized('Industries')}
+                    chipListTitle={localized('businessType')}
                     addButtonTitle={localized('pick')}
                     helpText={localized('helpTextIndustries')}
                     preSelectedOptions={industries}
