@@ -6,6 +6,7 @@ import React from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
+import { HeaderHeightContext } from '@react-navigation/elements';
 import { Divider, Provider } from 'react-native-paper';
 
 import Body from '../../Layout/Body';
@@ -14,12 +15,13 @@ import Panes from '../../Layout/Panes';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import ClosingInvitation from '../ClosingInvitation';
+import FaqAccordion from '../FaqAccordion';
 import LandingHero from '../LandingHero';
 import LandingPage from '../LandingPage';
 import SectionStack from '../SectionStack';
 import SiteFooter from '../SiteFooter';
 
-// The Landing parts on Layout's Body and Panes: the page's frame, the hero's 2 : 3 panes and its 412 form, a section
+// The Landing parts on Layout's Body and Panes: the page's frame, the hero's 2 : 3 panes and its form, a section
 // composed from its pieces in the order written, and the closing invitation's wrapping row. Geometry on a theme that renders
 // dp 1:1 (Paper scales its tokens under jest).
 
@@ -33,9 +35,9 @@ const IDENTITY = {
 const INITIAL_WINDOW = Dimensions.get('window');
 const PHOTO = { source: { uri: 'photo' } };
 
-const setWindow = (width) =>
+const setWindow = (width, height = 1000) =>
     act(() => {
-        Dimensions.set({ window: { ...INITIAL_WINDOW, width, height: 1000 } });
+        Dimensions.set({ window: { ...INITIAL_WINDOW, width, height } });
     });
 
 const mounted = [];
@@ -143,9 +145,8 @@ describe('LandingHero', () => {
     const hero = ({ logo, fill = false, aside = <LandingHero.Photo photo={PHOTO} fill={fill} /> } = {}) => (
         <LandingPage top="hero">
             <LandingHero>
+                {logo ? <LandingHero.Logo>{logo}</LandingHero.Logo> : null}
                 <LandingHero.Main>
-                    {logo ? <LandingHero.Logo>{logo}</LandingHero.Logo> : null}
-
                     <LandingHero.Headline title="Headline" text="What we offer." />
                     <LandingHero.SignIn>
                         <View testID="form" />
@@ -166,12 +167,13 @@ describe('LandingHero', () => {
         [1024, true],
         [1440, true],
         [1920, true],
-    ])('at %i: two panes 2 : 3 side by side %s, the form 412 at most either way', (window, sideBySide) => {
+    ])('at %i: two panes 2 : 3 side by side %s, the form across its column either way', (window, sideBySide) => {
         setWindow(window);
         const tree = render(hero());
         const panes = hostOf(tree, 'landing-hero');
         expect(styleOf(panes).flexDirection).toBe(sideBySide ? 'row' : undefined);
-        expect(styleOf(formBox(tree)).maxWidth).toBe(412);
+        // Owner, 2026-12-11: the sign-in takes the column's whole width on every window.
+        expect(styleOf(formBox(tree)).maxWidth).toBeUndefined();
         expect(headline(tree)).toBe(sideBySide ? 'displayMedium' : 'displaySmall');
         expect(contains(hostOf(tree, 'landing-hero-0'), hostOf(tree, 'form'))).toBe(true);
         if (sideBySide) {
@@ -181,8 +183,7 @@ describe('LandingHero', () => {
         }
     });
 
-    it.each([400, 599])('at %i (a phone, compact): one column, the form across its whole width', (window) => {
-        // Owner, 2026-11-30: on a phone the sign-in takes the column's whole width.
+    it.each([400, 599, 600])('at %i: one column, the form across its whole width', (window) => {
         setWindow(window);
         const tree = render(hero());
         expect(styleOf(hostOf(tree, 'landing-hero')).flexDirection).toBeUndefined();
@@ -192,15 +193,15 @@ describe('LandingHero', () => {
     // The host's logo, drawn at the size the hero gives it.
     const logo = ({ size }) => <View testID="logo" style={{ width: size }} />;
 
-    it("shows the host's logo in the text's column, over the headline, at the app icon's 48 dp", () => {
-        // Owner, 2026-11-30: the logo on the leading side, over the hero's text and sign-in.
+    it("shows the host's logo over the panes, on the leading side at the app icon's 48 dp", () => {
+        // Owner, 2026-12-11.
         setWindow(1440);
         const tree = render(hero({ logo }));
-        expect(contains(hostOf(tree, 'landing-hero-0'), hostOf(tree, 'logo'))).toBe(true);
+        expect(contains(hostOf(tree, 'landing-hero'), hostOf(tree, 'logo'))).toBe(false);
         expect(styleOf(hostOf(tree, 'logo')).width).toBe(48);
         expect(styleOf(hostParent(hostOf(tree, 'logo'))).alignSelf).toBe('flex-start');
-        // 32 dp to the headline in all: the column's 16 and the logo's own 16 (owner, 2026-11-30).
-        expect(styleOf(hostParent(hostOf(tree, 'logo'))).paddingBottom).toBe(16);
+        // 32 dp to the headline (owner, 2026-11-30).
+        expect(styleOf(hostParent(hostOf(tree, 'logo'))).paddingBottom).toBe(32);
     });
 
     it('in one column centres the logo at the welcome’s 88 dp', () => {
@@ -211,24 +212,37 @@ describe('LandingHero', () => {
         expect(styleOf(hostParent(hostOf(tree, 'logo'))).alignSelf).toBe('center');
     });
 
-    it('at 600 (medium): the form 412 at most again', () => {
-        setWindow(600);
-        expect(styleOf(formBox(render(hero()))).maxWidth).toBe(412);
+    // The photograph's pane is 820.8 wide at 1440 and 570 at 1024; the hero keeps 24 above it and below it.
+    it.each([
+        ['the square its photographs are taken in', 1440, 1000, 64, 1],
+        ['never taller, however tall the window', 1024, 1366, 64, 1],
+        ['4:3 where the square would not show whole', 1440, 900, 64, 4 / 3],
+        ['the square again with no header over it', 1440, 900, 0, 1],
+        ['3:2 on a shorter window', 1440, 660, 64, 3 / 2],
+        ['16:9 on a window too short for any', 1440, 400, 64, 16 / 9],
+    ])('beside the sign-in the photograph is Material’s tallest frame that shows whole: %s', (...args) => {
+        // Owner, 2026-12-11: nothing of it under the fold and nobody cut by the frame.
+        const [, width, height, header, aspectRatio] = args;
+        setWindow(width, height);
+        const tree = render(
+            <HeaderHeightContext.Provider value={header}>{hero({ fill: true })}</HeaderHeightContext.Provider>
+        );
+        const image = tree.root.findAll((node) => isHost(node) && node.props.source === PHOTO.source)[0];
+        expect(styleOf(hostParent(image)).aspectRatio).toBe(aspectRatio);
     });
 
-    it('fills the photograph at the first screen’s height side by side; the sign-in never stretches it', () => {
-        setWindow(1440);
+    it('stacked the photograph keeps the 16:9 media frame', () => {
+        setWindow(400);
         const tree = render(hero({ fill: true }));
-        // The window's 1000 less the hero's 24 above and below (the window's margin).
-        const frame = hostParent(tree.root.findAll((node) => isHost(node) && node.props.source === PHOTO.source)[0]);
-        expect(styleOf(hostParent(frame)).height).toBe(952);
+        const image = tree.root.findAll((node) => isHost(node) && node.props.source === PHOTO.source)[0];
+        expect(styleOf(hostParent(image)).aspectRatio).toBe(16 / 9);
     });
 
     it('without an aside: one column, no panes', () => {
         setWindow(1440);
         const tree = render(hero({ aside: null }));
         expect(hostOf(tree, 'landing-hero')).toBeUndefined();
-        expect(styleOf(formBox(tree)).maxWidth).toBe(412);
+        expect(styleOf(formBox(tree)).maxWidth).toBeUndefined();
     });
 
     it('takes any aside the host composes (an avatar instead of the photograph) in the trailing pane', () => {
@@ -258,6 +272,35 @@ describe('LandingHero', () => {
             </LandingPage>
         );
         expect(asideStyle(centred).justifyContent).toBe('center');
+    });
+});
+
+describe('FaqAccordion', () => {
+    const QUESTIONS = [{ key: 'where', question: 'Where?', answer: 'Here.' }];
+
+    // Owner, 2026-12-10: the rows side to side, their text in line with the page's. Paper keeps 16 before the text.
+    it.each([
+        [360, 16],
+        [1440, 24],
+    ])("outside the page's frame, at %i: its text and chevron keep the window's margin, %i", (window, margin) => {
+        setWindow(window);
+        const tree = render(<FaqAccordion items={QUESTIONS} testID="faq" />);
+        expect(styleOf(hostOf(tree, 'faq-where'))).toMatchObject({ paddingLeft: margin - 16, paddingRight: margin });
+    });
+
+    it("its rows are MD3's one-line list item: 56 tall, 8 above and below with Paper's own 6", () => {
+        const tree = render(<FaqAccordion items={QUESTIONS} testID="faq" />);
+        expect(styleOf(hostOf(tree, 'faq-where'))).toMatchObject({ minHeight: 56, paddingVertical: 2 });
+    });
+
+    it("inside the page's frame, which has the margin: Paper's own space", () => {
+        setWindow(1440);
+        const tree = render(
+            <LandingPage>
+                <FaqAccordion items={QUESTIONS} testID="faq" />
+            </LandingPage>
+        );
+        expect(styleOf(hostOf(tree, 'faq-where')).paddingLeft).toBeUndefined();
     });
 });
 

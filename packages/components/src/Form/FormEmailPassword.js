@@ -25,6 +25,8 @@ const FormEmailPassword = ({
     showResetPassword = false,
     showLoginButton = false,
     showSignupButton = false,
+    // The host's page is after sign-ups: its button takes MD3's highest emphasis (filled) and the sign-in's the next.
+    isSignupEmphasized = false,
     mode,
     resetPasswordStyle,
     onLoginPress,
@@ -79,7 +81,12 @@ const FormEmailPassword = ({
 
             {showLoginButton ? (
                 <ScreenWrapper.Section>
-                    <Button mode="contained" loading={isLoginPastInstant} disabled={isLoading} onPress={onLoginPress}>
+                    <Button
+                        mode={isSignupEmphasized ? 'outlined' : 'contained'}
+                        loading={isLoginPastInstant}
+                        disabled={isLoading}
+                        onPress={onLoginPress}
+                    >
                         {localized(loginTitle)}
                     </Button>
                 </ScreenWrapper.Section>
@@ -87,7 +94,7 @@ const FormEmailPassword = ({
 
             {showSignupButton ? (
                 <ScreenWrapper.Section>
-                    <Button mode="outlined" onPress={onSignupPress}>
+                    <Button mode={isSignupEmphasized ? 'contained' : 'outlined'} onPress={onSignupPress}>
                         {localized(signUpTitle)}
                     </Button>
                 </ScreenWrapper.Section>

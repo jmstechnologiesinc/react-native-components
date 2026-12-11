@@ -1,8 +1,10 @@
 import React, { useMemo } from 'react';
 import { FlatList, View } from 'react-native';
 
+import { CARD_MEDIA_ASPECT_RATIO } from '../Landing/landingLayout';
 import { useFeedColumns } from '../Layout/Feed';
 import { useSideInset } from '../Layout/LayoutContext';
+import { useWindowSize } from '../Layout/useWindowSize';
 import VendorListItem from './VendorListItem';
 
 const keyExtractor = (item) => `vendor-list-${item.id}`;
@@ -38,6 +40,11 @@ const VendorList = ({ sections, onPress, withPaddingHorizontal, ...props }) => {
     // the first frame (`useFeedColumns`), so no photo is fetched at a guess and again. A list kept mounted while
     // hidden keeps the width it was given, and its photos with it.
     const photoWidth = itemWidth;
+    // The first screen's photos load at once, not lazily (ImageKit's lazy-loading guide: no image «present in the
+    // viewport»; owner, 2026-12-11): as many rows as the window's height holds photos, so a photo in view never waits.
+    const { height: windowHeight } = useWindowSize();
+    const firstScreen = columns * Math.ceil(windowHeight / (itemWidth / CARD_MEDIA_ASPECT_RATIO));
+    const loadingOf = (index) => (index < firstScreen ? 'eager' : undefined);
 
     return (
         <FlatList
@@ -48,13 +55,24 @@ const VendorList = ({ sections, onPress, withPaddingHorizontal, ...props }) => {
             numColumns={columns}
             columnWrapperStyle={columns > 1 ? rowStyle : undefined}
             keyExtractor={keyExtractor}
-            renderItem={({ item }) =>
+            renderItem={({ item, index }) =>
                 columns > 1 ? (
                     <View style={cellStyle}>
-                        <VendorListItem item={item} photoWidth={photoWidth} onPress={onPress} />
+                        <VendorListItem
+                            item={item}
+                            photoWidth={photoWidth}
+                            loading={loadingOf(index)}
+                            onPress={onPress}
+                        />
                     </View>
                 ) : (
-                    <VendorListItem item={item} photoWidth={photoWidth} style={cardMargins} onPress={onPress} />
+                    <VendorListItem
+                        item={item}
+                        photoWidth={photoWidth}
+                        loading={loadingOf(index)}
+                        style={cardMargins}
+                        onPress={onPress}
+                    />
                 )
             }
             showsVerticalScrollIndicator={false}

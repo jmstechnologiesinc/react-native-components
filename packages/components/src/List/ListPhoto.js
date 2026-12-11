@@ -8,8 +8,8 @@ import { IMAGE_SIZE } from '../utils';
 /**
  * A list row's leading photo (a `List.Item` `left`), in Paper's `List.Image` place and size: `IMAGE_SIZE.listPhoto`
  * (List.Image's 56 dp, MD3's leading image), the size the rows' ImageKit thumbnails are cut to (`imageKitListImage`).
- * It loads as every public photo (owner, 2026-12-04: m3.material.io's mechanism): `secondaryContainer` until it
- * arrives, its 40 px copy (`lqipUri`, imageKitListImagelqip) blurred behind it (ImageKitPlaceholderImage).
+ * It loads as every public photo (owner, 2026-12-04: m3.material.io's mechanism; ImageKitPlaceholderImage), its 40 px
+ * copy (`lqipUri`, imageKitListImagelqip) blurred behind it.
  * It is decorative: the row's title says what it shows.
  *
  * Its corners are MD3 Expressive's (owner, 2026-12-08: «make the list item and item image according to material design
@@ -20,13 +20,10 @@ import { IMAGE_SIZE } from '../utils';
  * @param {{uri: string, lqipUri?: string, style?: any}} props `style` is the row's (`List.Item` passes its margins)
  */
 const ListPhoto = ({ uri, lqipUri, style }) => {
-    const { colors, roundness } = useAppTheme();
+    const { roundness } = useAppTheme();
 
     return (
-        <View
-            style={[style, styles.photo, { backgroundColor: colors.secondaryContainer, borderRadius: 2 * roundness }]}
-            testID="list-image"
-        >
+        <View style={[style, styles.photo, { borderRadius: 2 * roundness }]} testID="list-image">
             <ImageKitPlaceholderImage uri={uri} placeholderUri={lqipUri} style={StyleSheet.absoluteFill} />
         </View>
     );

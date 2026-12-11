@@ -72,10 +72,10 @@ const givenWidth = (width, element = list()) => (
         <LayoutContext.Provider value={{ ...NO_LAYOUT, width }}>{element}</LayoutContext.Provider>
     </Provider>
 );
-const renderIn = (width) => {
+const renderIn = (width, element) => {
     let tree;
     act(() => {
-        tree = renderer.create(givenWidth(width));
+        tree = renderer.create(givenWidth(width, element));
     });
     mounted.push(tree);
     return tree;
@@ -164,6 +164,18 @@ describe('VendorList', () => {
         // A public photo is shown as it is, without a placeholder.
         expect(publicPhoto.uri).toBe('https://example.com/b.jpg');
         expect(publicPhoto.lqipUri).toBeUndefined();
+    });
+
+    // ImageKit's lazy-loading guide: no photo in view waits (owner, 2026-12-11).
+    it("loads the first screen's photos at once, and the rest lazily", () => {
+        act(() => {
+            Dimensions.set({ window: { ...INITIAL_WINDOW, width: 390, height: 844 } });
+        });
+        const stores = [...'abcdefgh'].map((id) => vendor(id, `vendors/${id}.jpg`));
+        const tree = renderIn(390, <VendorList sections={[{ data: stores }]} withPaddingHorizontal onPress={() => {}} />);
+        const loadings = tree.root.findAllByType(CardCoverImage).map((cover) => cover.props.loading);
+        // 358 wide, 179 tall: an 844 tall window holds at most five of them.
+        expect(loadings).toEqual([...Array(5).fill('eager'), ...Array(3).fill(undefined)]);
     });
 
     // Plan 2026-12-08, item 33: what the store offers now, as the host words it, then how far; every line shown.

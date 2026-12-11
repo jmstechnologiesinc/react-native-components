@@ -24,6 +24,7 @@ const EmailOrPhoneSwitcher = ({
     initialLoginOption = LOGIN_OPTIONS.PHONE,
     showResetPassword,
     showConfirmPasswordInput,
+    isSignupEmphasized,
     onEmailPasswordLoginPress,
     onPhoneNumberLoginPress,
     onSignupPress,
@@ -65,6 +66,7 @@ const EmailOrPhoneSwitcher = ({
                     password={password}
                     showLoginButton
                     showSignupButton
+                    isSignupEmphasized={isSignupEmphasized}
                     showConfirmPasswordInput={showConfirmPasswordInput}
                     showResetPassword={showResetPassword}
                     onLoginPress={onEmailPasswordLoginPress}

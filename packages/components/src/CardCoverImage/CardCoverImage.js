@@ -13,14 +13,12 @@ export const CARD_COVER_ASPECT_RATIO = 16 / 9;
  * the same shape — Card.Cover's MD3 corners (3 × roundness) — at 16:9 unless `style` sets another ratio. A `source`
  * from utils' imageKitSource also carries `imageKit`, which the web draws with ImageKit's React Image.
  *
- * @param {{source: {uri: string, lqipUri?: string, imageKit?: object}, style?: any, testID?: string}} props
+ * @param {{source: {uri: string, lqipUri?: string, imageKit?: object}, loading?: 'lazy'|'eager', style?: any,
+ *     testID?: string}} props `loading` the web's: `eager` for a card in the first screen (ImageKitPlaceholderImage)
  */
-const CardCoverImage = ({ source, style, testID }) => {
+const CardCoverImage = ({ source, loading, style, testID }) => {
     const theme = useAppTheme();
-    // Until the photo arrives its place is `secondaryContainer`, as Material Design's site's thumbnails (m3.material.io,
-    // measured 2026-12-04; owner: identical replica), and every photo's in the library (ListPhoto, PhotoGalleryItem,
-    // ProductView's frame).
-    const shape = { borderRadius: 3 * theme.roundness, backgroundColor: theme.colors.secondaryContainer };
+    const shape = { borderRadius: 3 * theme.roundness };
 
     return (
         <View style={[styles.frame, shape, style]} testID={testID}>
@@ -28,6 +26,7 @@ const CardCoverImage = ({ source, style, testID }) => {
                 uri={source?.uri}
                 placeholderUri={source?.lqipUri}
                 imageKit={source?.imageKit}
+                loading={loading}
                 style={styles.image}
                 imageStyle={{ borderRadius: shape.borderRadius }}
             />

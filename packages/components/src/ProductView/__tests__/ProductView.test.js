@@ -52,7 +52,6 @@ describe('ProductView', () => {
             borderRadius: appTheme.roundness * 4,
             borderWidth: 1,
             borderColor: appTheme.colors.outlineVariant,
-            backgroundColor: appTheme.colors.secondaryContainer,
         });
 
         act(() => closeOf(tree)[0].props.onPress());

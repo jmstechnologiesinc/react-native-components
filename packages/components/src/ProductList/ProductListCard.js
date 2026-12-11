@@ -17,8 +17,8 @@ import { imageKitGallerySource } from '../utils';
  *   side (`spacing.x3`), else 8 below only. Selected, it is filled `surfaceContainerHigh`, as the padded card the
  *   sample's list-detail grids select (397:53118);
  * - the photo: square (160 in the component, the column's width in the grids), corner 12 (Card.Cover's
- *   `roundness × 3`), a 1 dp `outlineVariant` border inside, `secondaryContainer` until it loads (every photo's:
- *   m3.material.io's thumbnails, owner 2026-12-04, over the sample's `inverseOnSurface`); the favourite's 24 dp
+ *   `roundness × 3`), a 1 dp `outlineVariant` border inside, every photo's place until it loads
+ *   (ImageKitPlaceholderImage; owner, 2026-12-11, over the sample's `inverseOnSurface`); the favourite's 24 dp
  *   icon 8 from the photo's top and trailing edges, in `outline`;
  * - the name `titleMedium`, the price `bodyLarge` (`size` L) or `bodyMedium` (S), both `onSurface`, nothing between
  *   them; the rating under them: five 16 dp stars and the count in `labelMedium`, both `onSurface`, 4 apart.
@@ -60,7 +60,7 @@ const ProductListCard = ({
         borderRadius: roundness * 4,
     };
     const content = { gap: spacing.x2, ...(padded ? { padding: spacing.x3 } : { paddingBottom: spacing.x2 }) };
-    const frame = { backgroundColor: colors.secondaryContainer, borderColor: colors.outlineVariant };
+    const frame = { borderColor: colors.outlineVariant };
 
     return (
         <Card mode="contained" style={card}>

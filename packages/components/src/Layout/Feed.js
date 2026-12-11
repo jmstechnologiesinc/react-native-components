@@ -51,14 +51,15 @@ export const useFeedColumns = (inset = 0, { gap: ownGap, minWidth, maxColumns } 
  * block does not scroll: it lays its items out in the host's scroll. A long list scrolls virtualized with
  * `useFeedColumns` (VendorList).
  *
- * @param {{children: React.ReactNode, gap?: number, minWidth?: number, maxColumns?: number, testID?: string}}
- *     props `gap`, `minWidth` and `maxColumns` as `useFeedColumns`'s; testIDs `<testID>` and `<testID>-item-<n>`
- *     (default `feed`)
+ * @param {{children: React.ReactNode, gap?: number, rowGap?: number, minWidth?: number, maxColumns?: number,
+ *     testID?: string}} props `gap`, `minWidth` and `maxColumns` as `useFeedColumns`'s; `rowGap` between its rows where
+ *     it is not the columns' `gap` (list items, which MD3 keeps together: 0); testIDs `<testID>` and
+ *     `<testID>-item-<n>` (default `feed`)
  */
-const Feed = ({ children, gap: ownGap, minWidth, maxColumns, testID = 'feed' }) => {
+const Feed = ({ children, gap: ownGap, rowGap, minWidth, maxColumns, testID = 'feed' }) => {
     const { itemWidth, gap } = useFeedColumns(0, { gap: ownGap, minWidth, maxColumns });
     return (
-        <View style={[styles.grid, { gap }]} testID={testID}>
+        <View style={[styles.grid, rowGap === undefined ? { gap } : { columnGap: gap, rowGap }]} testID={testID}>
             {Children.toArray(children).map((child, index) => (
                 <View key={child.key ?? index} style={{ width: itemWidth }} testID={`${testID}-item-${index}`}>
                     {child}

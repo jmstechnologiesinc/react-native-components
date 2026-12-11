@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 
 import ListItem from '../List/ListItem';
+import { multilineItemStyles } from '../List/listItemSize';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
 import { listAvatar } from './listLeading';
@@ -26,6 +27,7 @@ const StepList = ({ items, testID }) => {
                     titleNumberOfLines={0}
                     descriptionNumberOfLines={0}
                     left={listAvatar(item.icon, theme)}
+                    {...multilineItemStyles(theme)}
                     accessibilityLabel={[
                         localized('global.stepOf', { step: index + 1, count: items.length }),
                         item.title,

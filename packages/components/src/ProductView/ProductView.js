@@ -15,8 +15,7 @@ import { useSideInset } from '../Layout/LayoutContext';
  * pane's other content); its gallery is a card of the
  * product's 3:2 shape (utils galleryAspectRatio: owner, 2026-12-04, its menu card's shape, so the photo shows uncut;
  * no MD3 or Android source sets a product photo's shape),
- * MD3's large corner (16), a 1 dp `outlineVariant` border on
- * `secondaryContainer` (every photo's until it loads: m3.material.io's thumbnails), the photo cropped to it, and over it its actions 16 in from its edges, the close at the
+ * MD3's large corner (16), a 1 dp `outlineVariant` border, the photo cropped to it, and over it its actions 16 in from its edges, the close at the
  * trailing end (no fullscreen action: owner). The title and the price read in `headlineSmall` (owner: the store's
  * title size, not Figma's headlineMedium) 2 apart, the description
  * in `bodyLarge`, all `onSurface`. Between the parts, 16 (Figma's 18 is off MD3's 4 dp grid).
@@ -101,7 +100,6 @@ const ProductView = ({
                             borderRadius: roundness * 4,
                             borderWidth: 1,
                             borderColor: colors.outlineVariant,
-                            backgroundColor: colors.secondaryContainer,
                         }}
                         actions={actions}
                         styles={styles.galleryInContent}

@@ -21,11 +21,11 @@ const render = (element) => {
 
 // A public photo in Paper's avatar, loading as every public photo (owner, 2026-12-04: m3.material.io's mechanism).
 describe('PhotoAvatar', () => {
-    it("draws the photo in Paper's avatar circle, its 40 px copy blurred behind it on secondaryContainer", () => {
+    it("draws the photo in Paper's avatar circle, its 40 px copy blurred behind it, with no fill of Paper's", () => {
         const tree = render(<PhotoAvatar uri={PHOTO} lqipUri={PLACEHOLDER} size={40} testID="driver-photo" />);
         const avatar = tree.root.findByType(Avatar.Image);
         expect(avatar.props.size).toBe(40);
-        expect(StyleSheet.flatten(avatar.props.style).backgroundColor).toBe(appTheme.colors.secondaryContainer);
+        expect(StyleSheet.flatten(avatar.props.style).backgroundColor).toBe('transparent');
 
         const [placeholder] = tree.root.findAllByType(BlurPlaceholder);
         expect(placeholder.props).toEqual(expect.objectContaining({ uri: PLACEHOLDER, borderRadius: 20 }));
