@@ -6,6 +6,7 @@ import React from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
+import { HeaderHeightContext } from '@react-navigation/elements';
 import { Divider, Provider } from 'react-native-paper';
 
 import Body from '../../Layout/Body';
@@ -34,9 +35,9 @@ const IDENTITY = {
 const INITIAL_WINDOW = Dimensions.get('window');
 const PHOTO = { source: { uri: 'photo' } };
 
-const setWindow = (width) =>
+const setWindow = (width, height = 1000) =>
     act(() => {
-        Dimensions.set({ window: { ...INITIAL_WINDOW, width, height: 1000 } });
+        Dimensions.set({ window: { ...INITIAL_WINDOW, width, height } });
     });
 
 const mounted = [];
@@ -144,9 +145,8 @@ describe('LandingHero', () => {
     const hero = ({ logo, fill = false, aside = <LandingHero.Photo photo={PHOTO} fill={fill} /> } = {}) => (
         <LandingPage top="hero">
             <LandingHero>
+                {logo ? <LandingHero.Logo>{logo}</LandingHero.Logo> : null}
                 <LandingHero.Main>
-                    {logo ? <LandingHero.Logo>{logo}</LandingHero.Logo> : null}
-
                     <LandingHero.Headline title="Headline" text="What we offer." />
                     <LandingHero.SignIn>
                         <View testID="form" />
@@ -193,15 +193,15 @@ describe('LandingHero', () => {
     // The host's logo, drawn at the size the hero gives it.
     const logo = ({ size }) => <View testID="logo" style={{ width: size }} />;
 
-    it("shows the host's logo in the text's column, over the headline, at the app icon's 48 dp", () => {
-        // Owner, 2026-11-30: the logo on the leading side, over the hero's text and sign-in.
+    it("shows the host's logo over the panes, on the leading side at the app icon's 48 dp", () => {
+        // Owner, 2026-12-11.
         setWindow(1440);
         const tree = render(hero({ logo }));
-        expect(contains(hostOf(tree, 'landing-hero-0'), hostOf(tree, 'logo'))).toBe(true);
+        expect(contains(hostOf(tree, 'landing-hero'), hostOf(tree, 'logo'))).toBe(false);
         expect(styleOf(hostOf(tree, 'logo')).width).toBe(48);
         expect(styleOf(hostParent(hostOf(tree, 'logo'))).alignSelf).toBe('flex-start');
-        // 32 dp to the headline in all: the column's 16 and the logo's own 16 (owner, 2026-11-30).
-        expect(styleOf(hostParent(hostOf(tree, 'logo'))).paddingBottom).toBe(16);
+        // 32 dp to the headline (owner, 2026-11-30).
+        expect(styleOf(hostParent(hostOf(tree, 'logo'))).paddingBottom).toBe(32);
     });
 
     it('in one column centres the logo at the welcome’s 88 dp', () => {
@@ -212,12 +212,30 @@ describe('LandingHero', () => {
         expect(styleOf(hostParent(hostOf(tree, 'logo'))).alignSelf).toBe('center');
     });
 
-    it('fills the photograph at the first screen’s height side by side; the sign-in never stretches it', () => {
-        setWindow(1440);
+    // The photograph's pane is 820.8 wide at 1440 and 570 at 1024; the hero keeps 24 above it and below it.
+    it.each([
+        ['the square its photographs are taken in', 1440, 1000, 64, 1],
+        ['never taller, however tall the window', 1024, 1366, 64, 1],
+        ['4:3 where the square would not show whole', 1440, 900, 64, 4 / 3],
+        ['the square again with no header over it', 1440, 900, 0, 1],
+        ['3:2 on a shorter window', 1440, 660, 64, 3 / 2],
+        ['16:9 on a window too short for any', 1440, 400, 64, 16 / 9],
+    ])('beside the sign-in the photograph is Material’s tallest frame that shows whole: %s', (...args) => {
+        // Owner, 2026-12-11: nothing of it under the fold and nobody cut by the frame.
+        const [, width, height, header, aspectRatio] = args;
+        setWindow(width, height);
+        const tree = render(
+            <HeaderHeightContext.Provider value={header}>{hero({ fill: true })}</HeaderHeightContext.Provider>
+        );
+        const image = tree.root.findAll((node) => isHost(node) && node.props.source === PHOTO.source)[0];
+        expect(styleOf(hostParent(image)).aspectRatio).toBe(aspectRatio);
+    });
+
+    it('stacked the photograph keeps the 16:9 media frame', () => {
+        setWindow(400);
         const tree = render(hero({ fill: true }));
-        // The window's 1000 less the hero's 24 above and below (the window's margin).
-        const frame = hostParent(tree.root.findAll((node) => isHost(node) && node.props.source === PHOTO.source)[0]);
-        expect(styleOf(hostParent(frame)).height).toBe(952);
+        const image = tree.root.findAll((node) => isHost(node) && node.props.source === PHOTO.source)[0];
+        expect(styleOf(hostParent(image)).aspectRatio).toBe(16 / 9);
     });
 
     it('without an aside: one column, no panes', () => {

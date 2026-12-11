@@ -3,7 +3,6 @@ import { Image, StyleSheet, View } from 'react-native';
 
 import ImageKitPlaceholderImage from '../ImageKitPlaceholderImage/ImageKitPlaceholderImage';
 import { useAvailableWidth } from '../Layout/LayoutContext';
-import { useAppTheme } from '../Theme/appTheme';
 import { imageKitLandingSource } from '../utils';
 import { MEDIA_ASPECT_RATIO, useLandingLayout } from './landingLayout';
 
@@ -11,22 +10,19 @@ import { MEDIA_ASPECT_RATIO, useLandingLayout } from './landingLayout';
  * A photograph from the host's media, laid out as Paper's Card.Cover lays out a card's media: a frame with no width of
  * its own, the image filling it, never stretched. MD3's large shape. Decorative: the words beside it say what it shows.
  * One in ImageKit, `{path}`, is cut to the frame there and loads as every photo in the library (owner, 2026-12-11;
- * ImageKitPlaceholderImage, over `secondaryContainer`); a bundled one, `{source}`, is cropped around its centre.
- * - By default the frame is stretched across whatever holds it and takes its height from its `aspectRatio` (the
- *   library's 16:9 media frame, MEDIA_ASPECT_RATIO, by default): it spans 100 % of its pane and scales with the
- *   window, as a card's cover scales with its card.
- * - With `fill` the frame covers what holds it, its width and its height (a pane its row stretches): `aspectRatio` is
- *   then the shape a photograph in ImageKit is cut to (`{width, height}`).
+ * ImageKitPlaceholderImage); a bundled one, `{source}`, is cropped around its centre.
+ * - The frame is stretched across whatever holds it and takes its height from its `aspectRatio` (the library's 16:9
+ *   media frame, MEDIA_ASPECT_RATIO, by default): it spans 100 % of its pane and scales with the window, as a card's
+ *   cover scales with its card. One of the shapes the library has ImageKit cut (utils), so a resized window keeps the
+ *   same photo (owner, 2026-12-11; ImageKit's guide: few variants of one image).
  * - `priority`: the page's main photo, loaded at once and first (PhotoGalleryMainImage).
  *
- * @param {{photo: {path: string} | {source: object}, aspectRatio?: number | {width: number, height: number},
- *     fill?: boolean, priority?: boolean}} props
+ * @param {{photo: {path: string} | {source: object}, aspectRatio?: number, priority?: boolean}} props
  */
-const Photo = ({ photo, aspectRatio = MEDIA_ASPECT_RATIO, fill = false, priority = false }) => {
-    const theme = useAppTheme();
+const Photo = ({ photo, aspectRatio = MEDIA_ASPECT_RATIO, priority = false }) => {
     const layout = useLandingLayout();
     const width = useAvailableWidth();
-    const frame = [styles.frame, fill ? styles.fill : { aspectRatio }, { borderRadius: layout.mediaRadius }];
+    const frame = [styles.frame, { aspectRatio, borderRadius: layout.mediaRadius }];
     if (!photo.path) {
         return (
             <View style={frame}>
@@ -36,7 +32,7 @@ const Photo = ({ photo, aspectRatio = MEDIA_ASPECT_RATIO, fill = false, priority
     }
     const { uri, lqipUri, imageKit } = imageKitLandingSource(photo, width, aspectRatio) ?? {};
     return (
-        <View style={[frame, { backgroundColor: theme.colors.secondaryContainer }]}>
+        <View style={frame}>
             <ImageKitPlaceholderImage
                 uri={uri}
                 placeholderUri={lqipUri}
@@ -52,9 +48,6 @@ const Photo = ({ photo, aspectRatio = MEDIA_ASPECT_RATIO, fill = false, priority
 const styles = StyleSheet.create({
     frame: {
         overflow: 'hidden',
-    },
-    fill: {
-        flex: 1,
     },
     // The frame's whole size, given outright: a bundled image carries its file's own size, which react-native-web
     // would otherwise draw it at (wider than its frame, cut by it).

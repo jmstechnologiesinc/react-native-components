@@ -17,23 +17,27 @@ import TextLink, { LinkElement, targetOf } from './TextLink';
 const LINK_VARIANT = 'titleMedium';
 
 /**
- * A profile: Paper's standard icon button is the link itself (`label` read aloud). Its target is Paper's: the 40 dp
- * container, extended to Material's 48 dp on a phone by Paper's own `hitSlop`. Its outer margin is the row's to set
- * (FooterSection), through Paper's `style`.
+ * A profile: Paper's standard icon button is the link itself (`label` read aloud). Its icon is 32 dp, as Meta asks its
+ * marks no smaller than 29, so Paper's container around it is Material's 48 dp target. Its outer margin is the row's to
+ * set (FooterSection), through Paper's `style`.
  */
-const IconLink = ({ link, LinkComponent }) => (
-    <LinkElement link={link} LinkComponent={LinkComponent}>
-        {(props) => (
-            <IconButton
-                icon={link.icon}
-                accessibilityRole="link"
-                accessibilityLabel={link.label}
-                style={styles.flush}
-                {...props}
-            />
-        )}
-    </LinkElement>
-);
+const IconLink = ({ link, LinkComponent }) => {
+    const { spacing } = useAppTheme();
+    return (
+        <LinkElement link={link} LinkComponent={LinkComponent}>
+            {(props) => (
+                <IconButton
+                    icon={link.icon}
+                    size={spacing.x8}
+                    accessibilityRole="link"
+                    accessibilityLabel={link.label}
+                    style={styles.flush}
+                    {...props}
+                />
+            )}
+        </LinkElement>
+    );
+};
 
 /**
  * A store badge (`image {source, aspectRatio, includesClearSpace?}`), as its owner publishes it, as CustomerApp's footer

@@ -1,7 +1,6 @@
 import { isExpandedOrWider, paneMetrics, tokenScale, useWindowSizeClass } from '../Layout';
 import { READABLE_WIDTH } from '../Layout/metrics';
 import { useAppTheme } from '../Theme/appTheme';
-import { SURFACE_TONES, surfaceToneColor } from '../tones';
 
 // A landing page's editorial values: what every Landing component spaces and shapes itself with, so each one keeps the
 // page's gaps wherever it is used.
@@ -21,6 +20,23 @@ export const MEDIA_ASPECT_RATIO = 16 / 9;
 // develop/web, 2026-11-30; owner's choice over the library's 16:9 for these cards), so the card stays short.
 export const CARD_MEDIA_ASPECT_RATIO = 2;
 
+// The hero photograph's frames beside the sign-in, tallest first: Material's recommended aspect ratios (m1.material.io
+// layout/metrics-keylines; MD3 publishes none of its own) from the square its photographs are taken in to the media
+// frame.
+const HERO_PHOTO_ASPECT_RATIOS = Object.freeze([1, 4 / 3, 3 / 2, MEDIA_ASPECT_RATIO]);
+
+/**
+ * The hero photograph's frame in a pane `width` dp wide: the tallest of Material's that shows whole in `height` dp (a
+ * window too short for any keeps the media frame). One of them, never the pane's own shape: ImageKit then cuts the
+ * photograph to the frame exactly, around its people's faces, so the frame itself cuts nothing.
+ *
+ * @param {number} width
+ * @param {number} height
+ * @returns {number}
+ */
+export const heroPhotoAspectRatio = (width, height) =>
+    HERO_PHOTO_ASPECT_RATIOS.find((ratio) => width / ratio <= height) ?? MEDIA_ASPECT_RATIO;
+
 /**
  * The page's editorial values for the window, every size a theme token:
  * - `gutter`: between a feed's items, 24 dp on an expanded window or wider, 16 dp otherwise;
@@ -32,14 +48,13 @@ export const CARD_MEDIA_ASPECT_RATIO = 2;
  *   `sectionGap`: between two parts of the page (no rule between them) and under the last, 64 dp (`spacing.x16`)
  *   on an expanded window or wider and 48 dp (`spacing.x12`) narrower; `heroTop`: above the hero, under the header,
  *   the window's MD3 margin (16 dp compact, 24 from medium up), as at the page's sides (LandingPage holds both);
- * - `mediaMaxHeight`: the tallest a picture gets, the first screen: the window less the hero's space above and
- *   below;
  * - `cardColor`: a landing card's flat surface at elevation 1 (owner, 2026-11-30: as m3.material.io's own cards, no
- *   shadow): MD3's surface container low, the elevated card's colour (`elevation.level1`, tones.js).
+ *   shadow): `elevation.level1`, the store list's card's (VendorListItem; owner, 2026-12-11), calmer than the scheme's
+ *   surface container low.
  */
 export const useLandingLayout = () => {
     const theme = useAppTheme();
-    const { sizeClass, height } = useWindowSizeClass();
+    const { sizeClass } = useWindowSizeClass();
     const metrics = paneMetrics(theme, sizeClass);
     const wide = isExpandedOrWider(sizeClass);
     // Above the hero, the page's own side margin (owner, 2026-11-30: the same space at the top as at the sides).
@@ -59,12 +74,10 @@ export const useLandingLayout = () => {
         // size, 88 dp (`spacing.x20 + spacing.x2`, as the app's main branch draws it).
         heroLogoSize: theme.spacing.x12,
         heroLogoSizeStacked: theme.spacing.x20 + theme.spacing.x2,
-        // The logo stands apart from the headline as the sign-in does: 16 dp more than the column's gap (32 in all;
-        // owner, 2026-11-30).
-        heroLogoBottom: theme.spacing.x4,
+        // Between the logo and the headline under it: 32 dp (owner, 2026-11-30).
+        heroLogoBottom: theme.spacing.x8,
         heroSignInTop: theme.spacing.x4,
         heroSignInGap: theme.spacing.x2,
-        mediaMaxHeight: height - 2 * heroTop,
-        cardColor: surfaceToneColor(theme, SURFACE_TONES.surfaceContainerLow),
+        cardColor: theme.colors.elevation.level1,
     };
 };
