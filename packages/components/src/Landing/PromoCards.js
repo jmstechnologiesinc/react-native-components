@@ -3,9 +3,10 @@ import { StyleSheet } from 'react-native';
 
 import { Button, Card, Text } from 'react-native-paper';
 
-import { Feed } from '../Layout';
+import { Feed, useFeedColumns } from '../Layout';
 import CardCoverImage from '../CardCoverImage/CardCoverImage';
 import { useAppTheme } from '../Theme/appTheme';
+import { coverSource } from './coverSource';
 import { CARD_MEDIA_ASPECT_RATIO, useLandingLayout } from './landingLayout';
 import { cardIcon } from './listLeading';
 
@@ -18,18 +19,20 @@ import { cardIcon } from './listLeading';
  * m3.material.io's cards' 2:1 frame (`CARD_MEDIA_ASPECT_RATIO`).
  *
  * @param {{items: {key: string, title: string, subtitle: string, text: string, icon: string,
- *     cover: {uri: string, lqipUri?: string},
+ *     cover: {path: string} | {uri: string, lqipUri?: string},
  *     action: {label: string, onPress: () => void, testID?: string}}[], testID?: string}} props
  */
 const PromoCards = ({ items, testID }) => {
     const { spacing } = useAppTheme();
     const layout = useLandingLayout();
+    const columns = { maxColumns: items.length };
+    const { itemWidth } = useFeedColumns(0, columns);
     return (
         // The feed's own gap between cards (MD3: 8 dp at most, Feed).
-        <Feed maxColumns={items.length} testID={testID}>
+        <Feed {...columns} testID={testID}>
             {items.map((item) => (
                 <Card key={item.key} mode="contained" style={[styles.fill, { backgroundColor: layout.cardColor }]}>
-                    <CardCoverImage source={item.cover} style={styles.cover} />
+                    <CardCoverImage source={coverSource(item.cover, itemWidth)} style={styles.cover} />
                     <Card.Title
                         title={item.title}
                         subtitle={item.subtitle}
@@ -37,6 +40,8 @@ const PromoCards = ({ items, testID }) => {
                         titleNumberOfLines={0}
                         subtitleNumberOfLines={0}
                         left={cardIcon(item.icon)}
+                        // The card's 16 dp above its words and 8 under its title (ImageCards), however many lines.
+                        style={{ paddingTop: spacing.x4, paddingBottom: spacing.x2 }}
                     />
                     <Card.Content>
                         <Text variant="bodyMedium">{item.text}</Text>

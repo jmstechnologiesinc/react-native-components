@@ -1,5 +1,5 @@
-import { SIZE_CLASS, isExpandedOrWider, paneMetrics, tokenScale, useWindowSizeClass } from '../Layout';
-import { FORM_MAX_WIDTH, READABLE_WIDTH } from '../Layout/metrics';
+import { isExpandedOrWider, paneMetrics, tokenScale, useWindowSizeClass } from '../Layout';
+import { READABLE_WIDTH } from '../Layout/metrics';
 import { useAppTheme } from '../Theme/appTheme';
 import { SURFACE_TONES, surfaceToneColor } from '../tones';
 
@@ -64,8 +64,6 @@ export const useLandingLayout = () => {
         heroLogoBottom: theme.spacing.x4,
         heroSignInTop: theme.spacing.x4,
         heroSignInGap: theme.spacing.x2,
-        // The sign-in's width: the column's whole width on a phone (MD3's compact window), FORM_MAX_WIDTH from medium up.
-        formWidth: sizeClass === SIZE_CLASS.COMPACT ? undefined : FORM_MAX_WIDTH * tokenScale(theme),
         mediaMaxHeight: height - 2 * heroTop,
         cardColor: surfaceToneColor(theme, SURFACE_TONES.surfaceContainerLow),
     };

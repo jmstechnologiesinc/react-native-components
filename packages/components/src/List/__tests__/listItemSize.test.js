@@ -11,7 +11,7 @@ import { List, Provider } from 'react-native-paper';
 import ListRow from '../../ListRow/ListRow';
 import { appTheme } from '../../Theme/appTheme';
 import ListItem from '../ListItem';
-import { MD3_LIST_ITEM } from '../listItemSize';
+import { MD3_LIST_ITEM, multilineItemStyles } from '../listItemSize';
 
 // MD3's list item container (owner, 2026-12-02, spacing audit §7): 56 at least with a headline alone, 72 with
 // supporting text, 8 above and below its content (Paper's own 6 around its row plus the container's 2).
@@ -39,8 +39,26 @@ afterEach(() => {
 const itemStyle = (tree) => StyleSheet.flatten(tree.root.findByType(List.Item).props.style);
 
 describe('MD3 list item size', () => {
-    it('is the tokens: 56 one-line, 72 two-line, 8 above and below', () => {
-        expect(MD3_LIST_ITEM).toEqual({ oneLineHeight: 56, twoLineHeight: 72, verticalPadding: 8 });
+    it('is the tokens: 56 one-line, 72 two-line, 8 above and below, 12 with three lines', () => {
+        expect(MD3_LIST_ITEM).toEqual({
+            oneLineHeight: 56,
+            twoLineHeight: 72,
+            verticalPadding: 8,
+            threeLineVerticalPadding: 12,
+        });
+    });
+
+    it('multilineItemStyles: two lines of supporting text make 88, one keeps 72, its text at MD3 line heights', () => {
+        const tree = render(<ListItem title="Soup" description="Hot" {...multilineItemStyles(appTheme)} />);
+        const { props } = tree.root.findByType(List.Item);
+        const lineHeight = (style) => StyleSheet.flatten(style).lineHeight;
+        const height = (lines) =>
+            lineHeight(props.titleStyle) + lines * lineHeight(props.descriptionStyle) + 2 * (6 + paddingVertical);
+        const { minHeight, paddingVertical } = itemStyle(tree);
+
+        expect(height(2)).toBe(88);
+        expect(minHeight).toBe(72);
+        expect(height(1)).toBeLessThanOrEqual(minHeight);
     });
 
     it.each([

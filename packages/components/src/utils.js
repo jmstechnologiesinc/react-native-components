@@ -188,6 +188,8 @@ const ASPECT_RATIO_PARAMS = new Map([
 ]);
 
 const aspectRatioParam = (ratio) => {
+    // A frame whose shape follows the window (a landing hero's, as tall as it): its own width and height.
+    if (typeof ratio === 'object') return `${Math.round(ratio.width)}-${Math.round(ratio.height)}`;
     const param = ASPECT_RATIO_PARAMS.get(ratio);
     if (!param) throw new Error(`utils: no ImageKit aspect ratio for ${ratio}`);
     return param;
@@ -373,6 +375,18 @@ function imageKitCardLqip(photo, width, aspectRatio = 16 / 9) {
     return imageKitGalleryImageLqip(photo, width, 'store', aspectRatio);
 }
 
+/**
+ * A landing page's photo as each platform loads it (imageKitSource), cut to its frame around its people's faces
+ * (owner, 2026-12-11: cut around their centre, the square heroes lost the heads), around its centre without any.
+ *
+ * @param {{path: string}} photo
+ * @param {number} width the frame's width, in dp
+ * @param {number|{width: number, height: number}} aspectRatio the frame's shape
+ */
+function imageKitLandingSource(photo, width, aspectRatio) {
+    return imageKitSource(photo, { aspectRatio, fit: FIT.face, quality: DEFAULT_QUALITY }, width);
+}
+
 export {
     AVATAR_SIZE,
     IMAGE_SIZE,
@@ -397,6 +411,7 @@ export {
     imageKitPhotoGalleryMainImageLqip,
     imageKitCard,
     imageKitCardLqip,
+    imageKitLandingSource,
     imageKitListImagelqip,
     isPublicUrl,
 };

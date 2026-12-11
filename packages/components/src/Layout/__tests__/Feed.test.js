@@ -105,6 +105,19 @@ describe('Feed', () => {
         expect(hostOf(tree, 'feed-item-3')).toBeUndefined();
     });
 
+    it('with `rowGap`, its rows stand that far apart and its columns keep the gap', () => {
+        const tree = render(
+            givenWidth(
+                TWO_COLUMNS,
+                <Feed rowGap={0}>
+                    <Text key="ride">Ride</Text>
+                </Feed>
+            )
+        );
+        const style = flatStyle(hostOf(tree, 'feed'));
+        expect([style.columnGap, style.rowGap, style.gap]).toEqual([GAP, 0, undefined]);
+    });
+
     it('is a single column as wide as itself on a phone', () => {
         const tree = render(givenWidth(358, feed()));
         expect(flatStyle(hostOf(tree, 'feed-item-0')).width).toBe(358);

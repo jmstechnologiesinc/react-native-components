@@ -9,7 +9,7 @@ jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { HelperText, Provider, TextInput } from 'react-native-paper';
+import { Button, HelperText, Provider, TextInput } from 'react-native-paper';
 
 import { appTheme } from '../../Theme/appTheme';
 import FormEmailPassword from '../FormEmailPassword';
@@ -54,5 +54,35 @@ describe('Form.EmailPassword', () => {
 
         expect(helperTexts).toEqual([LINE]);
         expect(disabled).toBe(true);
+    });
+
+    // The partner doors' pages are after sign-ups (owner, 2026-12-11): the host moves the filled button, every other
+    // form keeps it on the sign-in.
+    it.each([
+        [undefined, ['contained', 'outlined']],
+        [true, ['outlined', 'contained']],
+    ])('its sign-in and sign-up buttons, the sign-up emphasized %s: %p', (isSignupEmphasized, modes) => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <FormEmailPassword
+                        loginTitle="logIn"
+                        signUpTitle="createAccount"
+                        showPasswordInput={false}
+                        showConfirmPasswordInput={false}
+                        showLoginButton
+                        showSignupButton
+                        isSignupEmphasized={isSignupEmphasized}
+                        inputActionHandler={() => {}}
+                    />
+                </Provider>
+            );
+        });
+        expect(tree.root.findAllByType(Button).map((button) => button.props.mode)).toEqual(modes);
+        act(() => {
+            tree.unmount();
+            jest.runOnlyPendingTimers();
+        });
     });
 });

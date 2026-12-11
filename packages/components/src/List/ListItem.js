@@ -119,6 +119,8 @@ const ListItem = ({
             // MD3's container (56 or 72 at least, 8 above and below), then the insets where it is drawn.
             style={[listItemSizeStyle(hasSupportingText(description, chips)), insets.item, style]}
             titleStyle={titleStyle}
+            // Paper's, for a description of one string; lines of it take it above.
+            descriptionStyle={descriptionStyle}
             {...rests}
         />
     );

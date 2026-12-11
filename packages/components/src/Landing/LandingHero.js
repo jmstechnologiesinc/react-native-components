@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Text } from 'react-native-paper';
 
+import { useAvailableWidth } from '../Layout/LayoutContext';
 import Pane from '../Layout/Pane';
 import Panes, { usePaneSplit } from '../Layout/Panes';
 import { useLandingLayout } from './landingLayout';
@@ -47,10 +48,10 @@ const Logo = ({ children }) => {
 };
 
 /**
- * The page's headline and what it offers, at most a paragraph wide: displayMedium where the panes stand side by side,
- * displaySmall stacked.
+ * The page's headline and, when the host gives it, what it offers, at most a paragraph wide: displayMedium where the
+ * panes stand side by side, displaySmall stacked.
  *
- * @param {{title: string, text: string}} props
+ * @param {{title: string, text?: string}} props
  */
 const Headline = ({ title, text }) => {
     const { sideBySide } = useContext(HeroContext);
@@ -60,40 +61,40 @@ const Headline = ({ title, text }) => {
             <Text variant={sideBySide ? 'displayMedium' : 'displaySmall'} accessibilityRole="header">
                 {title}
             </Text>
-            <Text variant="bodyLarge">{text}</Text>
-        </View>
-    );
-};
-
-/** The sign-in (the host's service choice and form): the landing's form width, its parts 8 dp apart. */
-const SignIn = ({ children }) => {
-    const layout = useLandingLayout();
-    return (
-        <View style={{ paddingTop: layout.heroSignInTop, gap: layout.heroSignInGap, maxWidth: layout.formWidth }}>
-            {children}
+            {text ? <Text variant="bodyLarge">{text}</Text> : null}
         </View>
     );
 };
 
 /**
- * The hero's photograph. Side by side, `fill` covers the aside at the first screen's height (`mediaMaxHeight`, cropped
- * around its centre), as m3.material.io sets the image beside its «Get started»: the frame is that height outright, so
- * a taller sign-in never stretches it; without `fill` it is a card's media frame. Stacked, it spans the pane in the
- * library's 16:9 frame.
+ * The sign-in (the host's service choice and form), its parts 8 dp apart: across the column's whole width on every
+ * window (owner, 2026-12-11).
+ */
+const SignIn = ({ children }) => {
+    const layout = useLandingLayout();
+    return <View style={{ paddingTop: layout.heroSignInTop, gap: layout.heroSignInGap }}>{children}</View>;
+};
+
+/**
+ * The hero's photograph, the page's main one (Photo's `priority`). Side by side, `fill` covers the aside at the first
+ * screen's height (`mediaMaxHeight`, cropped to it), as m3.material.io sets the image beside its «Get started»: the
+ * frame is that height outright, so a taller sign-in never stretches it; without `fill` it is a card's media frame.
+ * Stacked, it spans the pane in the library's 16:9 frame.
  *
- * @param {{photo: {source: object}, fill?: boolean}} props
+ * @param {{photo: {path: string} | {source: object}, fill?: boolean}} props
  */
 const HeroPhoto = ({ photo, fill = false }) => {
     const { sideBySide } = useContext(HeroContext);
     const layout = useLandingLayout();
+    const width = useAvailableWidth();
     if (sideBySide && fill) {
         return (
             <View style={{ height: layout.mediaMaxHeight }}>
-                <Photo photo={photo} fill />
+                <Photo photo={photo} fill aspectRatio={{ width, height: layout.mediaMaxHeight }} priority />
             </View>
         );
     }
-    return <Photo photo={photo} />;
+    return <Photo photo={photo} priority />;
 };
 
 /**

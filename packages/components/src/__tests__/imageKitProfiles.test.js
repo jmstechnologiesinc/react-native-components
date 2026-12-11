@@ -20,6 +20,7 @@ import {
     imageKitGalleryImage,
     imageKitGalleryImageLqip,
     imageKitGallerySource,
+    imageKitLandingSource,
     imageKitListImage,
     imageKitListImagelqip,
     imageKitLogo,
@@ -112,6 +113,15 @@ describe('ImageKit profiles', () => {
         );
         expect(query(imageKitLogo('vendors/v/photos/l.png', 100))).toBe(
             'ar-1-1,cm-pad_resize,bg-FFFFFF,q-80,f-jpg:w-256,c-at_max'
+        );
+    });
+
+    // Owner, 2026-12-11: a landing's photo keeps its people's faces, in a card's frame and in a hero as tall as the window.
+    it('cuts a landing photo to its frame around the faces, whatever the frame’s shape', () => {
+        const photo = { path: 'landing/hero-driver.png' };
+        expect(query(imageKitLandingSource(photo, 100, 16 / 9).uri)).toBe('ar-16-9,fo-face,q-80,f-jpg:w-256,c-at_max');
+        expect(query(imageKitLandingSource(photo, 100, { width: 570.9, height: 1318 }).uri)).toBe(
+            'ar-571-1318,fo-face,q-80,f-jpg:w-256,c-at_max'
         );
     });
 

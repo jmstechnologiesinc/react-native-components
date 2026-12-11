@@ -139,14 +139,6 @@ export const usePaneMetrics = () => {
 };
 
 /**
- * The widest a form gets, in dp (theme-scaled where used): 412 from MD3's medium window up, stacked too; on a phone
- * (compact) the landing's sign-in takes the column's whole width instead (owner, 2026-11-30). A **Daxir decision**
- * (owner, 2026-11-29, D3): a content limit, never a pane's or a feed column's minimum (`fixedPane`,
- * `feedColumnMinWidth`), though it shares the large fixed pane's value. Internal until the console round.
- */
-export const FORM_MAX_WIDTH = 412;
-
-/**
  * The readable width, in dp (theme-scaled where used): 640, a paragraph of about 60 characters (the adaptive Material
  * codelab asks for a line of at most 60 characters; MD3 has no token for it). The landing's text width and a
  * screen form's single column (owner, 2026-11-29: «B», a long form reads too narrow at 412).

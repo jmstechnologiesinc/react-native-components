@@ -4,7 +4,12 @@
  * its content (m3.material.io/components/lists/specs, Baseline: leading element top padding 8), its content centred.
  * Owner, 2026-12-02 (spacing audit §7, C4).
  */
-export const MD3_LIST_ITEM = Object.freeze({ oneLineHeight: 56, twoLineHeight: 72, verticalPadding: 8 });
+export const MD3_LIST_ITEM = Object.freeze({
+    oneLineHeight: 56,
+    twoLineHeight: 72,
+    verticalPadding: 8,
+    threeLineVerticalPadding: 12,
+});
 
 /**
  * The space Paper's `List.Item` keeps above and below its row itself (react-native-paper 5.15.5,
@@ -26,12 +31,29 @@ const WITH_SUPPORTING_TEXT = Object.freeze({ ...ONE_LINE, minHeight: MD3_LIST_IT
  *
  * MD3's three-line item (88, 12 above and below) is chosen by how many lines its supporting text takes once laid out
  * (Compose measures it); nothing here measures, so a row whose supporting text wraps grows with it from the two-line
- * minimum instead.
+ * minimum instead. A list whose supporting text is meant to wrap takes `multilineItemStyles`.
  *
  * @param {boolean} hasSupportingText the item shows supporting text (a description, details) under its headline
  * @returns {object}
  */
 export const listItemSizeStyle = (hasSupportingText) => (hasSupportingText ? WITH_SUPPORTING_TEXT : ONE_LINE);
+
+/**
+ * The ListItem props of a list whose supporting text shows every line (owner, 2026-12-10), over `listItemSizeStyle`:
+ * MD3's 12 dp above and below a three-line item (androidx compose material3 ListItem.kt,
+ * ListItemThreeLineVerticalPadding) and the line heights of its text (ListTokens.kt: headline body large, supporting
+ * text body medium). Every height is then MD3's with nothing measured: 12 + 24 + 2 × 20 + 12 = 88 with two lines of
+ * supporting text, and with one, 68, the container's 72. For a leading icon or avatar (40 dp at most): 72 holds no
+ * taller element within 12 dp.
+ *
+ * @param {object} theme
+ * @returns {{style: object, titleStyle: object, descriptionStyle: object}}
+ */
+export const multilineItemStyles = ({ fonts }) => ({
+    style: { paddingVertical: MD3_LIST_ITEM.threeLineVerticalPadding - PAPER_ROW_MARGIN },
+    titleStyle: { lineHeight: fonts.bodyLarge.lineHeight },
+    descriptionStyle: { lineHeight: fonts.bodyMedium.lineHeight },
+});
 
 /**
  * A receipt's line above its total (an order summary's charges), over `listItemSizeStyle` through the item's `style`:
