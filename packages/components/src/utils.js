@@ -86,6 +86,11 @@ const DEFAULT_QUALITY = 80;
 // replica). It is blurred where it is drawn (BlurPlaceholder), not by ImageKit.
 const PLACEHOLDER_WIDTH = 40;
 
+// The widths, in px, a photo's srcset offers the browser, four of the SDK's own breakpoints: «you can pick three or four
+// candidates» (imagekit.io/responsive-images), since «too many variants of the same image can hinder CDN caching»
+// (imagekit.io/guides/image-optimization). A card at 1×, a phone at 2× and at 3×, and a page's main photo at 2×.
+const SRCSET_WIDTHS = Object.freeze([384, 828, 1200, 1920]);
+
 /**
  * The shape of a gallery's main photo on a compact window, by what the gallery shows. A product is 3:2, the shape of
  * its menu card's photo (MediaCard), so the product shows the photo the customer tapped, uncut: a product's photos
@@ -188,8 +193,6 @@ const ASPECT_RATIO_PARAMS = new Map([
 ]);
 
 const aspectRatioParam = (ratio) => {
-    // A frame whose shape follows the window (a landing hero's, as tall as it): its own width and height.
-    if (typeof ratio === 'object') return `${Math.round(ratio.width)}-${Math.round(ratio.height)}`;
     const param = ASPECT_RATIO_PARAMS.get(ratio);
     if (!param) throw new Error(`utils: no ImageKit aspect ratio for ${ratio}`);
     return param;
@@ -233,7 +236,9 @@ function imageKitImage(photo, profile, width, { placeholder = false } = {}) {
  * A photo for a slot `width` dp wide as each platform loads it (ImageKitPlaceholderImage): the URL an app loads
  * (`uri`), its loading placeholder (`lqipUri`), and for the web what ImageKit's React Image builds its responsive
  * srcset and lazy loading from (`imageKit`: the photo's path, the account's endpoint, the profile's step and the slot's
- * width; the Image adds each candidate's `{ width, crop: 'at_max' }` itself: imagekit.io/docs/integration/react).
+ * width as `sizes`; the Image adds each candidate's `{ width, crop: 'at_max' }` itself: imagekit.io/docs/integration/
+ * javascript). The srcset is the same at every width, so a resized slot changes `sizes` alone and the browser decides
+ * whether it needs another candidate (owner, 2026-12-11: a resized window loaded its photos again).
  * A public URL (not in ImageKit) is `{ uri }` alone; no photo, nothing.
  */
 function imageKitSource(photo, profile, width) {
@@ -248,7 +253,9 @@ function imageKitSource(photo, profile, width) {
             src: path,
             urlEndpoint: imageKitEndpoint(),
             transformation: [profileStep(profile)],
-            width: Math.round(width),
+            sizes: `${Math.round(width)}px`,
+            deviceBreakpoints: SRCSET_WIDTHS,
+            imageBreakpoints: [],
         },
     };
 }
@@ -381,7 +388,7 @@ function imageKitCardLqip(photo, width, aspectRatio = 16 / 9) {
  *
  * @param {{path: string}} photo
  * @param {number} width the frame's width, in dp
- * @param {number|{width: number, height: number}} aspectRatio the frame's shape
+ * @param {number} aspectRatio the frame's shape
  */
 function imageKitLandingSource(photo, width, aspectRatio) {
     return imageKitSource(photo, { aspectRatio, fit: FIT.face, quality: DEFAULT_QUALITY }, width);

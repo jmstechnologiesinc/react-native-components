@@ -19,14 +19,14 @@ const subheadOf = (item) =>
 
 /**
  * One vendor's card in the feed (VendorList), as wide as its cell: `photoWidth` is the width its photo is fetched at
- * (without it the cover keeps its shape and surface, and nothing is fetched); `style` is the list's layout for it (its
- * side margins in a single column).
+ * (without it the cover keeps its shape and surface, and nothing is fetched); `loading` is the photo's (CardCoverImage);
+ * `style` is the list's layout for it (its side margins in a single column).
  *
  * The same card as staging's landing image cards (owner, 2026-12-02; Landing/ImageCards in RNC 0.9.6): Paper's card
  * without a shadow (`contained`) on the elevation-1 surface, the photo in a 2:1 frame, the name in MD3's headline small
  * (every line shown) and its subhead under it, Paper's own parts at their default spaces.
  */
-const VendorListItem = ({ item, photoWidth, style, onPress }) => {
+const VendorListItem = ({ item, photoWidth, loading, style, onPress }) => {
     const theme = useAppTheme();
     // The card shows the store's first photo; passing the whole array built one broken URL from two or more photos.
     // The cover of a store with no photo is the card's own surface.
@@ -42,6 +42,7 @@ const VendorListItem = ({ item, photoWidth, style, onPress }) => {
                         ? imageKitGallerySource(mainPhoto, photoWidth, 'store', CARD_MEDIA_ASPECT_RATIO)
                         : undefined
                 }
+                loading={loading}
                 style={styles.cover}
             />
             {/* MD3 card anatomy (m3 cards guidelines): the name is the headline, what the store offers now and how far

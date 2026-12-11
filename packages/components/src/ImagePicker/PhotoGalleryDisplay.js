@@ -18,7 +18,7 @@ import { appTheme, useAppTheme } from '../Theme/appTheme';
  * when there are none. `placeholderUrls`, resolved by the host too (utils'
  * imageKitListImagelqip), are the public photos' 40 px copies, index by index:
  * each photo loads as every public photo (ImageKitPlaceholderImage; owner,
- * 2026-12-04), `secondaryContainer` until it arrives.
+ * 2026-12-04).
  */
 const PhotoGalleryDisplay = ({
     photoUrls,
@@ -48,12 +48,7 @@ const PhotoGalleryDisplay = ({
                             testID={`${testID}.photo.${index}`}
                             style={[
                                 styles.photo,
-                                {
-                                    width: size,
-                                    height: size,
-                                    borderRadius: theme.roundness,
-                                    backgroundColor: theme.colors.secondaryContainer,
-                                },
+                                { width: size, height: size, borderRadius: theme.roundness },
                                 index === photos.length - 1 && styles.last,
                             ]}
                         >

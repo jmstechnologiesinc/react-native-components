@@ -116,13 +116,13 @@ describe('ImageKit profiles', () => {
         );
     });
 
-    // Owner, 2026-12-11: a landing's photo keeps its people's faces, in a card's frame and in a hero as tall as the window.
-    it('cuts a landing photo to its frame around the faces, whatever the frame’s shape', () => {
+    // Owner, 2026-12-11: a landing's photo keeps its people's faces. It is cut to one of the library's shapes, never to
+    // a frame's own size, which made another photo of every pixel of a resized window.
+    it('cuts a landing photo around the faces, to one of the library’s shapes', () => {
         const photo = { path: 'landing/hero-driver.png' };
         expect(query(imageKitLandingSource(photo, 100, 16 / 9).uri)).toBe('ar-16-9,fo-face,q-80,f-jpg:w-256,c-at_max');
-        expect(query(imageKitLandingSource(photo, 100, { width: 570.9, height: 1318 }).uri)).toBe(
-            'ar-571-1318,fo-face,q-80,f-jpg:w-256,c-at_max'
-        );
+        expect(query(imageKitLandingSource(photo, 100, 1).uri)).toBe('ar-1-1,fo-face,q-80,f-jpg:w-256,c-at_max');
+        expect(() => imageKitLandingSource(photo, 100, { width: 570.9, height: 1318 })).toThrow();
     });
 
     it('passes a public URL through and builds nothing without a photo or a measured slot', () => {
@@ -140,7 +140,9 @@ describe('ImageKit profiles', () => {
             src: 'vendors/v/products/a.png',
             urlEndpoint: expect.stringMatching(/^https:\/\/ik\.imagekit\.io\//),
             transformation: [{ aspectRatio: '1-1', focus: 'auto', quality: 85, format: 'jpg' }],
-            width: 186,
+            sizes: '186px',
+            deviceBreakpoints: [384, 828, 1200, 1920],
+            imageBreakpoints: [],
         });
         expect(imageKitGallerySource('https://example.com/a.jpg', 186)).toEqual({ uri: 'https://example.com/a.jpg' });
         expect(imageKitGallerySource(undefined, 186)).toBeUndefined();
