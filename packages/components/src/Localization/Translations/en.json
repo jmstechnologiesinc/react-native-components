@@ -530,6 +530,7 @@
     "linkSentSuccessfully": "Link sent",
     "resetPasswordEmail": "Check your email and follow the link to reset your password.",
     "useGPSLocation": "Use GPS location",
+    "locationUnavailable": "We couldn't find your location. Enter the address.",
     "pending": "Pending",
     "from": "From",
     "platformCommission": "Platform commission ",

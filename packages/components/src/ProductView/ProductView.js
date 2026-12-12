@@ -1,11 +1,13 @@
 import React, { useRef } from 'react';
 
 import { StyleSheet, View } from 'react-native';
-import { Banner, IconButton, Text } from 'react-native-paper';
+import { IconButton, Text } from 'react-native-paper';
 
 import PhotoGallery from '../PhotoGallery/PhotoGallery';
 import { localized } from '../Localization/Localization';
-import { appTheme, useAppTheme } from '../Theme/appTheme';
+import StatusBanner from '../StatusBanner/StatusBanner';
+import { useAppTheme } from '../Theme/appTheme';
+import { STATUS_TONES, TONE_ICONS } from '../tones';
 import { useSideInset } from '../Layout/LayoutContext';
 
 /**
@@ -20,6 +22,9 @@ import { useSideInset } from '../Layout/LayoutContext';
  * title size, not Figma's headlineMedium) 2 apart, the description
  * in `bodyLarge`, all `onSurface`. Between the parts, 16 (Figma's 18 is off MD3's 4 dp grid).
  *
+ * `refusal` is why the server will not sell it now («Available from 6:00 PM»), worded by the server; it heads the
+ * product's one banner (messaging program C4: one banner per pane, the most important first).
+ *
  * `onClose` closes the preview (shown only when the host passes it: a preview beside the list, whose app bar is not
  * there to go back with). A product without photos draws no gallery; its close stands alone at the trailing end.
  *
@@ -33,6 +38,7 @@ const ProductView = ({
     formattedPrice,
     isOutofStock,
     fulfillmentMethodErrorMessage,
+    refusal,
     onClose,
     onLayoutTitleOffsetY,
 }) => {
@@ -84,13 +90,24 @@ const ProductView = ({
 
     return (
         <>
-            {message.length > 0 ? (
-                <Banner visible={true} actions={[]} elevation={1} style={{ marginBottom: appTheme.spacing.x2 }}>
-                    {message.join(', ')} {localized('global.tryAgainLater')}
-                </Banner>
-            ) : null}
-
             <View style={{ paddingHorizontal: margin, gap: spacing.x4 }} onLayout={onLayoutContent}>
+                {/* The product's one standing message, the app's one banner piece (StatusBanner, MD3's card) in the
+                    content's margins, as the screen's menu-closed message (messaging program C4, fault 7). */}
+                {/* One banner for the pane (C4): why the server will not sell it now first (`refusal`, as it words
+                    it), then what else keeps it from the cart. */}
+                {refusal || message.length > 0 ? (
+                    <StatusBanner
+                        tone={null}
+                        icon={TONE_ICONS[STATUS_TONES.neutral]}
+                        message={[
+                            refusal,
+                            message.length > 0 ? `${message.join(', ')} ${localized('global.tryAgainLater')}` : null,
+                        ]
+                            .filter(Boolean)
+                            .join('\n')}
+                        testID="product-view-unavailable"
+                    />
+                ) : null}
                 {hasPhotos ? (
                     <PhotoGallery
                         photos={photos}

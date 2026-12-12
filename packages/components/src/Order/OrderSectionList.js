@@ -1,16 +1,14 @@
 import React, { useCallback } from 'react';
 
-import { SectionList, StyleSheet, View } from 'react-native';
-
-import { ActivityIndicator, Button, Text } from 'react-native-paper';
+import { SectionList } from 'react-native';
 
 import { LAYOUT_MODE } from '../consts';
 import ListSubheader from '../List/ListSubheader';
 import ScreenWrapper from '../ScreenWrapper';
+import { LoadMoreFooter } from '../States/States';
 import TNEmptyStateView from '../truly-native/TNEmptyStateView';
 import { localized } from '../Localization/Localization';
-import { appTheme, useAppTheme } from '../Theme/appTheme';
-import { useInstantWait } from '../useInstantWait';
+import { appTheme } from '../Theme/appTheme';
 
 import { USER_ROLES } from '@jmstechnologiesinc/user';
 
@@ -72,34 +70,13 @@ const OrderSectionList = ({
     loadMoreFailed = false,
     onLoadMore,
 }) => {
-    const { colors, spacing } = useAppTheme();
-    // The next page's indicator only past MD3's instant wait (m3.material.io, Loading indicator › Usage).
-    const isLoadingMorePastInstant = useInstantWait(loadingMore);
     const onEndReached = useCallback(() => {
         if (hasMore && !loadingMore && !loadMoreFailed) onLoadMore?.();
     }, [hasMore, loadMoreFailed, loadingMore, onLoadMore]);
 
-    let footer = null;
-    if (loadingMore) {
-        footer = (
-            <View style={{ padding: spacing.x4 }} testID="order-list-loading-more">
-                {isLoadingMorePastInstant ? (
-                    <ActivityIndicator animating accessibilityLabel={localized('global.loading')} />
-                ) : null}
-            </View>
-        );
-    } else if (loadMoreFailed) {
-        footer = (
-            <View role="alert" style={[styles.footer, { padding: spacing.x2, gap: spacing.x2 }]}>
-                <Text variant="bodyMedium" style={{ color: colors.error }} testID="order-list-load-more-failed">
-                    {localized('global.somethingWentWrong')}
-                </Text>
-                <Button mode="text" icon="refresh" onPress={onLoadMore} testID="order-list-retry">
-                    {localized('global.retry')}
-                </Button>
-            </View>
-        );
-    }
+    const footer = (
+        <LoadMoreFooter loadingMore={loadingMore} failed={loadMoreFailed} onRetry={onLoadMore} testID="order-list" />
+    );
 
     return (
         <SectionList
@@ -138,15 +115,5 @@ const OrderSectionList = ({
         />
     );
 };
-
-const styles = StyleSheet.create({
-    // DataTableList's footer: the row of the message and the Retry.
-    footer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexWrap: 'wrap',
-    },
-});
 
 export default OrderSectionList;

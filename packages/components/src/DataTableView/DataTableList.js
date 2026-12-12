@@ -1,11 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 
-import { ActivityIndicator, Button, DataTable, Text } from 'react-native-paper';
+import { DataTable, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { LoadMoreFooter } from '../States/States';
 import { useAppTheme } from '../Theme/appTheme';
-import { useInstantWait } from '../useInstantWait';
 
 import { nextSort, SORT_MODE, sortRows } from './DataTableView';
 import { TableHeader, TableRow, webTableProps } from './tableParts';
@@ -66,9 +66,6 @@ const DataTableList = ({
     const { colors, spacing } = useAppTheme();
     const height = rowHeight ?? spacing.x12;
     const [ownSort, setOwnSort] = useState(defaultSort);
-    // The next page's indicator is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage:
-    // «Instant (under 200ms) No indicator»); no page is asked for meanwhile (`onEndReached`).
-    const isLoadingMorePastInstant = useInstantWait(loadingMore);
     const activeSort = sort === undefined ? ownSort : sort;
     // One function per `rowKey`, so the memoized row renderer below can list it as a dependency (react.dev,
     // useCallback: every reactive value it reads is a dependency).
@@ -103,27 +100,15 @@ const DataTableList = ({
         [columns, keyOf, onRowPress, rowAccessibilityLabel, selectedKey, testID]
     );
 
-    let footer = null;
-    if (loadingMore) {
-        footer = (
-            <View style={{ padding: spacing.x4 }} testID={`${testID}-loading-more`}>
-                {isLoadingMorePastInstant ? (
-                    <ActivityIndicator animating accessibilityLabel={localized('global.loading')} />
-                ) : null}
-            </View>
-        );
-    } else if (loadMoreFailed) {
-        footer = (
-            <View role="alert" style={[styles.footer, { padding: spacing.x2, gap: spacing.x2 }]}>
-                <Text variant="bodyMedium" style={{ color: colors.error }} testID={`${testID}-load-more-failed`}>
-                    {loadMoreFailedLabel ?? localized('global.somethingWentWrong')}
-                </Text>
-                <Button mode="text" icon="refresh" onPress={onLoadMore} testID={`${testID}-retry`}>
-                    {localized('global.retry')}
-                </Button>
-            </View>
-        );
-    }
+    const footer = (
+        <LoadMoreFooter
+            loadingMore={loadingMore}
+            failed={loadMoreFailed}
+            onRetry={onLoadMore}
+            failedLabel={loadMoreFailedLabel}
+            testID={testID}
+        />
+    );
 
     return (
         <DataTable
@@ -185,12 +170,6 @@ const styles = StyleSheet.create({
     },
     center: {
         textAlign: 'center',
-    },
-    footer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexWrap: 'wrap',
     },
 });
 

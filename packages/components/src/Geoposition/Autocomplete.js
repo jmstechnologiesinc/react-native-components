@@ -1,20 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState } from 'react';
 
 import { Keyboard, StyleSheet } from 'react-native';
-import { AppLifecycle } from 'react-native-applifecycle';
-import { checkAndAskForPermission, gpsLocation } from '.';
 
 import ListSection from '../List/ListSection';
 import { localized } from '../Localization/Localization';
 import ScreenWrapper from '../ScreenWrapper';
-import StatusBanner from '../StatusBanner/StatusBanner';
 import AutoCompleteInput from '../AutoCompleteInput';
 import LinearProgress from '../LinearProgress/LinearProgress';
 
 import { LocationListItem } from '../LocationListItem/LocationListItem';
 
+import { LocationRefusedBanner, useLocationRefused } from './LocationRefused';
 import RecentLocations from './RecentLocations';
-import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
+import { LOCATE_FAILURE, locateDevice } from './utils';
 
 /**
  * `pending` names the wait of a place picked from the search (the label of the process, or null when none): the
@@ -48,8 +46,6 @@ const Autocomplete = ({
     onRecentLocationPress,
     onOriginLocationPress,
     onDropoffLocationPress,
-    onFailure,
-    onAskForPermission,
     removeDropoffLocation,
     removeOriginLocation,
     onMapPicker,
@@ -57,46 +53,33 @@ const Autocomplete = ({
     isShowMapPicker = false,
     withScrollView = false,
 }) => {
-    const [isLocationPermissionDenied, setPermissions] = useState(false);
+    // One permission flow (messaging program A1): nothing is asked when the screen opens; the person's «Use GPS
+    // location» asks at that moment, a refusal shows the banner with the other way on (typing the address), and a
+    // position the device cannot tell is the search's own error.
+    const [isLocationPermissionDenied, setLocationRefused] = useLocationRefused();
+    const [locateError, setLocateError] = useState(null);
+    const originInputRef = useRef(null);
     const [isOriginFocused, setIsOriginFocused] = useState(false);
     const [isDestinationFocused, setIsDestinationFocused] = useState(false);
 
     const isFocused = isOriginFocused === true || isDestinationFocused === true;
     const isPickPending = Boolean(pending) || (pendingRecentLocationId ?? null) !== null;
 
-    const togglePermisionWarning = () => {
-        checkAndAskForPermission()
-            .then(() => {
-                setPermissions(false);
-            })
-            .catch(() => {
-                setPermissions(true);
-            });
-    };
-
-    useEffect(() => {
-        togglePermisionWarning();
-        const listener = AppLifecycle.addEventListener('change', (state) => {
-            togglePermisionWarning();
-        });
-
-        return () => listener.remove();
-    }, []);
-
     const processAutoCompleteInput = async (data, onLocationPress) => {
         if (isPickPending) {
             return;
         }
+        setLocateError(null);
         if (data.isPredefinedPlace) {
+            let coords;
             try {
-                await checkAndAskForPermission();
-                const {
-                    coords: { latitude, longitude },
-                } = await gpsLocation();
-                onLocationPress({ latitude, longitude });
+                coords = await locateDevice();
             } catch (error) {
-                onFailure();
+                if (error.message === LOCATE_FAILURE.refused) setLocationRefused(true);
+                else setLocateError(localized('locationUnavailable'));
+                return;
             }
+            onLocationPress({ latitude: coords.latitude, longitude: coords.longitude });
         } else {
             onLocationPress(data);
         }
@@ -126,16 +109,13 @@ const Autocomplete = ({
                 {/* The message is MD3's card (StatusBanner), the first content of the screen inside its margins. */}
                 {isLocationPermissionDenied === true ? (
                     <ScreenWrapper.Section withPaddingHorizontal>
-                        <StatusBanner
-                            tone={null}
-                            icon={MATERIAL_ICONS.location}
-                            message={localized('appRequiresGeolocation')}
-                            actions={[{ label: localized('goToSettings'), onPress: onAskForPermission }]}
-                        />
+                        <LocationRefusedBanner onTypeAddress={() => originInputRef.current?.focus()} />
                     </ScreenWrapper.Section>
                 ) : null}
                 <ScreenWrapper.Container>
                     <AutoCompleteInput
+                        ref={originInputRef}
+                        error={locateError}
                         title={originAutoCompleteInputTitle}
                         icon={originAutoCompleteInputIcon}
                         value={originLocation?.formattedAddress}

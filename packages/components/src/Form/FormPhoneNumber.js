@@ -20,7 +20,6 @@ const FormPhoneNumber = ({
     // A new code's send, from the code's dialog: its wait is the dialog's resend button (FormVerificationCode).
     isResendingCode,
     showSubmitButton = true,
-    showPhoneNumberValidationError = true,
     showPhoneVerificationCodeAgreement = true,
     // The number is shown, not asked: a code sent to the number the account already has (the app's step-up). The
     // field takes no typing and its flag opens no country list.
@@ -82,18 +81,12 @@ const FormPhoneNumber = ({
                             ref={phoneRef}
                             accessibilityLabel={localized('phoneNumber')}
                             mode={mode}
-                            error={showPhoneNumberValidationError && !value}
                             initialCountry="us"
                             initialValue={value}
                             disabled={readOnly}
                             onChangePhoneNumber={onChangeText}
                             onPressFlag={readOnly ? undefined : onFlagPress}
                         />
-                        {showPhoneNumberValidationError && !value ? (
-                            <HelperText type="error" padding="none" visible={true}>
-                                {localized('phoneNumberIsRequired')}
-                            </HelperText>
-                        ) : null}
                         {/* The input's own helper text (owner, 2026-11-29): what typing the number agrees to. */}
                         {showPhoneVerificationCodeAgreement ? (
                             <HelperText padding="none">{localized('phoneVerificationCodeAgreement')}</HelperText>

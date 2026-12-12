@@ -55,20 +55,14 @@ describe('VendorView', () => {
                 onLayoutTitleOffsetY={onLayoutTitleOffsetY}
             />
         );
+        // The hours are the header's supporting text under the address (owner D4, 2026-12-11), not a chip.
         const texts = tree.root.findAllByType(Text).map((node) => node.props.children);
-        expect(texts).toEqual(expect.arrayContaining(['Store', '1 City Hall Square']));
-        const [hours, call, ...rest] = tree.root.findAllByType(Chip);
+        expect(texts).toEqual(expect.arrayContaining(['Store', '1 City Hall Square', 'Open until 10:00 PM']));
+        const [call, ...rest] = tree.root.findAllByType(Chip);
         expect(rest).toHaveLength(0);
-        expect(hours.props).toMatchObject({
-            mode: 'outlined',
-            icon: 'clock-outline',
-            accessibilityRole: 'text',
-            children: 'Open until 10:00 PM',
-        });
-        expect(hours.props.onPress).toBeUndefined();
         expect(call.props).toMatchObject({ mode: 'outlined', icon: 'phone', children: localized('global.call') });
-        // Not highlighted: MD3's flat chips, outlined, with no elevation.
-        [hours, call].forEach((chip) => expect(chip.props.elevated).toBeUndefined());
+        // Not highlighted: MD3's flat chip, outlined, with no elevation.
+        expect(call.props.elevated).toBeUndefined();
         act(() => call.props.onPress());
         expect(onPressCall).toHaveBeenCalledTimes(1);
 
@@ -79,12 +73,12 @@ describe('VendorView', () => {
     });
 
     // Plan 2026-12-08, item 36: when an order placed now arrives, between the hours and the call; none untold.
-    it('shows when an order arrives, between its hours and its call, only when told', () => {
+    it('shows when an order arrives, before its call, only when told', () => {
         const props = { title: 'Store', photos: ['vendors/a.jpg'], formattedHours: 'Open until 10:00 PM' };
         const told = render(
             <VendorView {...props} formattedArrival="Arrives around 7:35 PM" onPressCall={jest.fn()} />
         );
-        const [, arrival, call] = told.root.findAllByType(Chip);
+        const [arrival, call] = told.root.findAllByType(Chip);
         expect(arrival.props).toMatchObject({
             mode: 'outlined',
             icon: 'timer-outline',

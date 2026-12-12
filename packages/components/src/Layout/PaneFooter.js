@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Divider, Text } from 'react-native-paper';
 
 import * as ActionGroup from '../ActionGroup/ActionGroup';
+import { SNACKBAR_OBSTACLE, useSnackbarObstacle } from '../Messages/MessageCenter';
 import { useAppTheme } from '../Theme/appTheme';
 
 export const FOOTER_TONES = Object.freeze({ primary: 'primary', danger: 'danger' });
@@ -72,10 +73,13 @@ const PaneFooter = ({
     testID = 'pane-footer',
 }) => {
     const { colors, spacing } = useAppTheme();
+    // A pinned bar at the bottom of its pane: the one snackbar spot stands above it, never over its actions (MD3
+    // Snackbar › Placement, «nudged upwards to avoid … docked toolbars»).
+    const obstacle = useSnackbarObstacle(SNACKBAR_OBSTACLE.BOTTOM);
     if (!caption && !actions.length) return null;
 
     return (
-        <View testID={testID}>
+        <View testID={testID} ref={obstacle.ref} onLayout={obstacle.onLayout}>
             {divider ? <Divider /> : null}
             <View style={{ padding: spacing.x4, gap: spacing.x2 }}>
                 {caption ? (

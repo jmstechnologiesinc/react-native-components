@@ -48,7 +48,6 @@ const EmailOrPhoneSwitcher = ({
                     isVerificationCodeVisible={isVerificationCodeVisible}
                     isVereficationCodeLoading={isVereficationCodeLoading}
                     isResendingCode={isResendingCode}
-                    showPhoneNumberValidationError={false}
                     isLoading={isLoading}
                     vereficationCodeError={vereficationCodeError}
                     onPhoneNumberLoginPress={onPhoneNumberLoginPress}

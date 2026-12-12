@@ -16,9 +16,10 @@ import { useAppTheme } from '../Theme/appTheme';
  * over it). Beside the window's margin (a pane that is not the whole screen) the photo takes MD3's extra-large corner
  * (28, the kit's web hero); as the whole screen it spans it edge to edge, square (the kit's mobile hero). Under it the
  * name, at the product's size, headlineSmall (owner, 2026-12-02 and 2026-12-04: not the kit's Display Medium), and the
- * address, the kit's bodySmall. Over the photo the store's chips (owner, 2026-12-04: «just leave the time and phone
- * chips»): its hours now (`formattedHours`) and an assist chip, an action, its call (`onPressCall`). Between them, when
- * the host tells it, when an order placed now arrives or is ready (`formattedArrival`, plan 2026-12-08 item 36).
+ * address, the kit's bodySmall, then its hours now (`formattedHours`), supporting text as well (owner D4, 2026-12-11:
+ * the hours chip of 2026-12-04 became text, MD3 chips being interactive). Over the photo the store's chips: an assist
+ * chip, an action, its call (`onPressCall`), and before it, when the host tells it, when an order placed now arrives or
+ * is ready (`formattedArrival`, plan 2026-12-08 item 36).
  *
  * `onLayoutTitleOffsetY` receives the name's distance from the view's top, so the host puts the name in its app bar
  * once the content scrolls past it (owner, 2026-12-04: the bar shows only its way back until then).
@@ -45,12 +46,6 @@ const VendorView = ({
     // photo. Not highlighted (owner, 2026-12-04: the tonal elevated ones were too bright): MD3's flat chip, Paper's
     // outlined mode on its surface color, no shadow.
     const chips = [
-        // Its hours now («Abierto hasta las 10:00 PM»), told by the host; no action: read as text (as StatusChip).
-        formattedHours ? (
-            <Chip key="hours" mode="outlined" icon="clock-outline" accessibilityRole="text" testID="vendor-view-hours">
-                {formattedHours}
-            </Chip>
-        ) : null,
         // When an order placed now arrives or is ready («Llega hacia las 7:35 PM»), worded by the host; read as text.
         formattedArrival ? (
             <Chip
@@ -109,6 +104,18 @@ const VendorView = ({
                         {formattedAddress ? (
                             <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
                                 {formattedAddress}
+                            </Text>
+                        ) : null}
+                        {/* Its hours now («Abierto hasta las 10:00 PM», «Cerrado hoy · Abre el viernes…»), worded by the
+                            server: the header's supporting text, as the store list's card shows them, not a chip (MD3
+                            chips are interactive elements; messaging program A2, owner D4 2026-12-11). */}
+                        {formattedHours ? (
+                            <Text
+                                variant="bodySmall"
+                                style={{ color: colors.onSurfaceVariant }}
+                                testID="vendor-view-hours"
+                            >
+                                {formattedHours}
                             </Text>
                         ) : null}
                         {/* How long and at what fee for the way of getting the order picked, worded by the host: the

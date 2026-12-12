@@ -108,7 +108,19 @@ export { default as DocumentUpload } from './Partner/DocumentUpload';
 export { default as DocumentCaptureSlots } from './Partner/DocumentCaptureSlots';
 export { isCaptureComplete } from './Partner/documentCapture';
 export { default as DocumentViewer, ZOOM } from './DocumentViewer/DocumentViewer';
-export { default as DecisionDialog } from './DecisionDialog/DecisionDialog';
+export { default as DecisionDialog, CONFIRM_TONES } from './DecisionDialog/DecisionDialog';
+// The app's one message center (messaging program, 2026-12-11): one snackbar spot and one dialog for the window.
+export {
+    MessagesProvider,
+    MessageDialogHost,
+    SNACKBAR_MAX_WIDTH,
+    SNACKBAR_OBSTACLE,
+    SnackbarHost,
+    snackbarFrame,
+    useClearMessages,
+    useMessages,
+    useSnackbarObstacle,
+} from './Messages';
 // The web keyboard contract of a modal surface (focus in, Tab trap, Esc, focus back to the opener); a no-op off the
 // web.
 export { useModalFocus } from './useModalFocus';
@@ -202,7 +214,7 @@ export { iconSlot, nodeSlot } from './ListRow/listSlots';
 export { selectedRowProps } from './ListRow/selectedRow';
 export { default as MutedText } from './MutedText/MutedText';
 export { default as LinearProgress } from './LinearProgress/LinearProgress';
-export { EmptyState, LoadingState, ErrorState } from './States/States';
+export { EmptyState, LoadingState, ErrorState, LoadMoreFooter } from './States/States';
 export { default as DataTableView, SORT_DIRECTION, SORT_MODE, sortRows, nextSort } from './DataTableView/DataTableView';
 export { default as DataTableList } from './DataTableView/DataTableList';
 export { default as CodeBlock, codeText } from './CodeBlock/CodeBlock';
@@ -212,7 +224,7 @@ export { default as FilterChips } from './FilterChips/FilterChips';
 export { default as StatusBanner } from './StatusBanner/StatusBanner';
 // A filter chip whose single choice opens in a menu (the partner directory's filters, 2026-10-09).
 export { default as MenuFilterChip } from './MenuFilterChip/MenuFilterChip';
-export { ChangedHelperText, FieldErrorText, FieldErrorList } from './Form/FormField';
+export { ChangedHelperText, FieldErrorText, FieldErrorList, FormFieldRefsContext } from './Form/FormField';
 export { useNow } from './useNow';
 export { valueText, EMPTY_VALUE } from './valueText';
 export {
@@ -246,6 +258,11 @@ export {
     checkAndAskForPermission,
     gpsLocation,
     grantedGpsLocation,
+    isLocationRefused,
+    LOCATE_FAILURE,
+    locateDevice,
+    LocationRefusedBanner,
+    useLocationRefused,
     RecentLocations,
     DriverInstructionForm,
     Autocomplete,

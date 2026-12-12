@@ -1,9 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { HelperText, TextInput } from 'react-native-paper';
+import { HelperText } from 'react-native-paper';
 
 import { isWeb } from '../accessibility';
+import FormField from '../Form/FormField';
 
 /**
  * An outlined text field (multi-line by default) with its helper or error line (MD3): a Paper `TextInput
@@ -28,7 +29,8 @@ const NoteField = ({
     testID = 'note-field',
 }) => (
     <View>
-        <TextInput
+        {/* The form's common field: in error it gets MD3's error state and the error icon (messaging program C5). */}
+        <FormField
             mode="outlined"
             label={required ? `${label} *` : label}
             value={value}

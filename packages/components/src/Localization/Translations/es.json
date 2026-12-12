@@ -530,6 +530,7 @@
     "linkSentSuccessfully": "Enlace enviado",
     "resetPasswordEmail": "Revisa tu correo y sigue el enlace para restablecer tu contraseña.",
     "useGPSLocation": "Utilizar ubicación GPS",
+    "locationUnavailable": "No pudimos encontrar tu ubicación. Escribe la dirección.",
     "pending": "Pendiente",
     "from": "De",
     "platformCommission": "Comisión de la plataforma ",
