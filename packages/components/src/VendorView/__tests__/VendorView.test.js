@@ -111,6 +111,33 @@ describe('VendorView', () => {
         expect(details).toHaveLength(0);
     });
 
+    // Report 2026-12-10, piece 3 B3: each notice its own card with its own actions, never one joined sentence.
+    it('draws each notice on its own card, with its actions', () => {
+        const onPress = jest.fn();
+        const tree = render(
+            <VendorView
+                title="Store"
+                notices={[
+                    {
+                        key: 'orderability',
+                        message: 'Too far.',
+                        actions: [{ label: 'Change address', onPress, testID: 'change-address' }],
+                    },
+                    { key: 'minimumAge', message: 'You must be 21.' },
+                ]}
+            />
+        );
+        const notice = (key) => tree.root.find((node) => node.props.testID === `vendor-view-notice-${key}`);
+        expect(notice('orderability').props.message).toBe('Too far.');
+        expect(notice('minimumAge').props.message).toBe('You must be 21.');
+
+        act(() => tree.root.find((node) => node.props.testID === 'change-address' && node.props.onPress).props.onPress());
+        expect(onPress).toHaveBeenCalled();
+
+        const quiet = render(<VendorView title="Store" />);
+        expect(quiet.root.findAll((node) => String(node.props.testID).startsWith('vendor-view-notice'))).toHaveLength(0);
+    });
+
     // Owner, 2026-12-09: while the host reads them the line keeps one line's height, empty and hidden from assistive
     // technology, so nothing under the header moves.
     it('keeps the line’s place while its details are read', () => {

@@ -23,6 +23,9 @@ import { useAppTheme } from '../Theme/appTheme';
  *
  * `onLayoutTitleOffsetY` receives the name's distance from the view's top, so the host puts the name in its app bar
  * once the content scrolls past it (owner, 2026-12-04: the bar shows only its way back until then).
+ *
+ * @param {{notices?: Array<{key: string, message: string, actions?: Array<{label: string, onPress: () => void}>}>}}
+ *     props `notices` the store's, each worded by the host, with what the customer can do about it
  */
 const VendorView = ({
     title,
@@ -31,7 +34,7 @@ const VendorView = ({
     formattedAddress,
     formattedFulfillmentDetails,
     fulfillmentDetailsLoading = false,
-    formattedErrors = [],
+    notices = [],
     onPressVendorOverview,
     formattedHours,
     formattedArrival,
@@ -146,15 +149,22 @@ const VendorView = ({
                 </ScreenWrapper.Section>
             </TouchableRipple>
 
-            {/* What keeps the store from taking an order: MD3's card (StatusBanner), under the store's words (owner,
-                2026-12-04; it stood first since 2026-12-02). A component keeps the margin ruler while the photo, media,
-                takes the pane's full width (m3 layout, grids: «Rulers allow components and media to use different
-                margin widths»; owner, 2026-12-02). */}
-            {formattedErrors?.length > 0 ? (
-                <ScreenWrapper.Section withPaddingHorizontal>
-                    <StatusBanner tone={null} icon="car-off" message={formattedErrors} />
+            {/* What keeps the store from taking an order, or limits it: MD3's card (StatusBanner), under the store's
+                words (owner, 2026-12-04; it stood first since 2026-12-02), one card per notice with its own actions,
+                never joined into one sentence (report 2026-12-10, piece 3 B3). A component keeps the margin ruler while
+                the photo, media, takes the pane's full width (m3 layout, grids: «Rulers allow components and media to
+                use different margin widths»; owner, 2026-12-02). */}
+            {notices.map(({ key, message, actions }) => (
+                <ScreenWrapper.Section key={key} withPaddingHorizontal>
+                    <StatusBanner
+                        tone={null}
+                        icon="car-off"
+                        message={message}
+                        actions={actions}
+                        testID={`vendor-view-notice-${key}`}
+                    />
                 </ScreenWrapper.Section>
-            ) : null}
+            ))}
         </>
     );
 };

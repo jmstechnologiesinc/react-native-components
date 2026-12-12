@@ -33,7 +33,6 @@ export const Description = () => (
                 formattedAddress={mockData[1].location.formattedAddress}
                 photos={photos}
                 description={mockData[1].description}
-                formattedErrors={false}
             />
         }
     />
@@ -47,7 +46,7 @@ export const Banner = () => (
                 formatteFulfillmentMethod={`${mockData[0].formattedFulfillmentMethod} - ${mockData[0].formattedHitDistance}`}
                 formattedAddress={mockData[1].location.formattedAddress}
                 photos={photos}
-                formattedErrors={[mockData[1].formattedFulfillmentMethods.description]}
+                notices={[{ key: 'fulfillment', message: mockData[1].formattedFulfillmentMethods.description }]}
             />
         }
     />
@@ -69,7 +68,6 @@ export const StickyProductList = () => (
                 isMultiProducts={true}
                 catalogFilter={0}
                 selectedFulfillmentMethod="pickup"
-                formattedErrors={false}
             />
         }
     />
