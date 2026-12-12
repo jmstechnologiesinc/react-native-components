@@ -6,7 +6,7 @@ import React from 'react';
 import { I18nManager, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Badge, Divider, Drawer, List, Provider } from 'react-native-paper';
+import { Badge, Divider, Drawer, Icon, List, Provider } from 'react-native-paper';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { setI18nConfig } from '../../Localization/Localization';
@@ -419,6 +419,22 @@ describe('SideNav', () => {
             expect(widthOf(tree)).toBeGreaterThan(96);
             act(() => jest.advanceTimersByTime(2000));
             expect(widthOf(tree)).toBe(96);
+        });
+
+        // MD3 navigation rail › Icons: the active destination's icon is filled, the others outlined (owner, 2026-12-12).
+        it.each([false, true])('fills the active destination icon only (expanded: %s)', (isExpanded) => {
+            const paired = [
+                { key: 'orders', title: 'Orders', icon: 'clipboard-text-outline', focusedIcon: 'clipboard-text' },
+                { key: 'settings', title: 'Settings', icon: 'cog-outline', focusedIcon: 'cog' },
+                { key: 'rules', title: 'Rules', icon: 'scale-balance' },
+            ];
+            const sources = (selectedKey) =>
+                render(rail({ isExpanded, menuItems: paired, selectedKey }))
+                    .root.findAll((node) => node.type === Icon)
+                    .map((node) => node.props.source)
+                    .filter((source) => !['menu', 'menu-open'].includes(source));
+            expect(sources('settings')).toEqual(['clipboard-text-outline', 'cog', 'scale-balance']);
+            expect(sources('rules')).toEqual(['clipboard-text-outline', 'cog-outline', 'scale-balance']);
         });
 
         it("badges an item's icon as Paper's collapsed drawer item does: a dot, or a count", () => {

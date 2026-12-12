@@ -11,6 +11,7 @@ import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
 import { EXPRESSIVE_SPRINGS, springConfig } from '../Theme/motion';
 import { groupsOf } from './groups';
+import { itemIconOf } from './itemIcon';
 
 // An item opens a destination unless it is marked an `action` (logging out); the collapsed rail shows the
 // destinations only.
@@ -127,7 +128,7 @@ const RailItem = ({ item, active, expanded, rail, onPress }) => {
     );
     const icon = (
         <View>
-            <Icon source={item.icon} size={rail.iconSize} color={iconColor} />
+            <Icon source={itemIconOf(item, active)} size={rail.iconSize} color={iconColor} />
             <RailBadge badge={item.badge} />
         </View>
     );

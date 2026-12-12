@@ -9,6 +9,7 @@ import { localized } from '../Localization/Localization';
 import { appTheme } from '../Theme/appTheme';
 import ExpressiveRail from './ExpressiveRail';
 import { groupsOf } from './groups';
+import { itemIconOf } from './itemIcon';
 
 export const SIDE_NAV_VARIANTS = Object.freeze({ drawer: 'drawer', rail: 'rail', expressiveRail: 'expressiveRail' });
 
@@ -35,8 +36,9 @@ const syncAriaCurrent = (root, activeIndex) => {
 };
 
 /**
- * `menuItems`: `[{ key?, title, icon, badge?, section?, testID?, accessibilityLabel? }]`. An item is active
- * when its `key` equals `selectedKey`, or — without `selectedKey` — when its index equals `selectedIndex`.
+ * `menuItems`: `[{ key?, title, icon, focusedIcon?, badge?, section?, testID?, accessibilityLabel? }]`. An item is
+ * active when its `key` equals `selectedKey`, or — without `selectedKey` — when its index equals `selectedIndex`.
+ * `focusedIcon` is the filled icon the active item shows, `icon` the outlined one the others show (itemIcon.js).
  * `renderHeader` draws above the items (a FAB, say).
  *
  * `section` groups destinations the MD3 way: consecutive items with the same section label are one group.
@@ -110,7 +112,7 @@ const SideNav = ({
         <Drawer.Item
             key={item.key ?? index}
             label={item.title}
-            icon={item.icon}
+            icon={itemIconOf(item, isActive(item, index))}
             active={isActive(item, index)}
             onPress={() => onPress(item)}
             {...itemProps(item, index)}
@@ -127,7 +129,8 @@ const SideNav = ({
             >
                 <Drawer.CollapsedItem
                     label={item.title}
-                    focusedIcon={item.icon}
+                    focusedIcon={itemIconOf(item, true)}
+                    unfocusedIcon={item.icon}
                     badge={item.badge}
                     active={isActive(item, index)}
                     onPress={() => onPress(item)}
