@@ -47,6 +47,9 @@ const ERRORS = [
 
 const linesOf = (tree) => tree.root.findAllByType(HelperText).map((line) => line.props.children);
 
+// A code with no text of its own is never shown raw (messaging program C6, 2026-12-11): the catalogue's «isn't valid».
+const NOT_VALID = "Some of the information isn't valid. Check it and try again.";
+
 describe('the form field helpers', () => {
     it('ChangedHelperText says «Changed» only when visible', () => {
         expect(textOf(render(<ChangedHelperText visible />))).toContain('Changed');
@@ -61,7 +64,7 @@ describe('the form field helpers', () => {
 
     it('FieldErrorList shows every error, one line each, form-level ones included', () => {
         const tree = render(<FieldErrorList errors={ERRORS} />);
-        expect(linesOf(tree)).toEqual(['mismatch', 'Make is required', 'duplicate_partner']);
+        expect(linesOf(tree)).toEqual([NOT_VALID, 'Make is required', NOT_VALID]);
         expect(hostOf(tree, 'field-errors.form')).toBeDefined();
         expect(hostOf(tree, 'field-errors.licensePlateNumber')).toBeDefined();
     });
@@ -74,7 +77,7 @@ describe('the form field helpers', () => {
                 fieldLabel={(field) => (field === 'licensePlateNumber' ? 'Plate' : field)}
             />
         );
-        expect(linesOf(tree)).toEqual(['Plate: mismatch', 'duplicate_partner']);
+        expect(linesOf(tree)).toEqual([`Plate: ${NOT_VALID}`, NOT_VALID]);
     });
 
     it('FieldErrorList renders nothing when no error remains', () => {

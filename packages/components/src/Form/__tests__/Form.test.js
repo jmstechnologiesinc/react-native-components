@@ -304,11 +304,14 @@ describe('server errors on the forms', () => {
         expect(hostOf(tree, 'error.firstName')).toHaveLength(0);
     });
 
-    it('falls back to the code when the host resolved no message', () => {
+    // Messaging program C6 (2026-12-11): a code means nothing to the user, so an unworded one reads as «not valid».
+    it('falls back to the general text, never the code, when the host resolved no message', () => {
         const tree = render(
             <Form.VehicleInfo {...VEHICLE} errors={[{ field: 'licensePlateNumber', code: 'mismatch' }]} />
         );
-        expect(textOf(hostOf(tree, 'error.licensePlateNumber')[0])).toContain('mismatch');
+        const text = textOf(hostOf(tree, 'error.licensePlateNumber')[0]);
+        expect(text).toContain(localized('auth/invalid-argument'));
+        expect(text).not.toContain('mismatch');
         expect(inError(tree, 'ABC123')).toBe(true);
     });
 
@@ -351,12 +354,19 @@ describe('server errors on the forms', () => {
         expect(hostOf(tree, 'error.email')).toHaveLength(0);
     });
 
-    it('keeps the form’s own required message next to a server error', () => {
+    // Messaging program C5 (2026-12-11; K-32): the form decides nothing is required; the server's error is the only one.
+    it('shows the server’s error alone, never a required message of its own', () => {
         const tree = render(
             <Form.PersonInfo {...PERSON} firstName="" errors={[{ field: 'firstName', code: 'blocked_name' }]} />
         );
         expect(hostOf(tree, 'error.firstName')).toHaveLength(1);
-        expect(JSON.stringify(tree.toJSON())).toContain('blocked_name');
+        expect(JSON.stringify(tree.toJSON())).not.toContain(localized('firstNameIsRequired'));
+    });
+
+    it('marks no empty name by itself', () => {
+        const tree = render(<Form.PersonInfo {...PERSON} firstName="" lastName="" />);
+        expect(JSON.stringify(tree.toJSON())).not.toContain(localized('firstNameIsRequired'));
+        expect(JSON.stringify(tree.toJSON())).not.toContain(localized('lastNameIsRequired'));
     });
 
     it('renders no error line without the prop', () => {
@@ -587,7 +597,8 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 inputActionHandler={() => {}}
             />
         );
-        expect(changedCount(tree)).toBe(2);
+        // The VIN's error replaces its «Changed» line (MD3: the error text replaces the supporting text).
+        expect(changedCount(tree)).toBe(1);
         expect(outlinedInPrimary(tree, 'Silver')).toBe(true);
         expect(hostOf(tree, 'error.vin')).toHaveLength(1);
         expect(inError(tree, '0SAMPLE0VIN000001')).toBe(true);

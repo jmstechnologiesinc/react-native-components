@@ -85,6 +85,48 @@ const isLocationGranted = async () => {
 };
 
 /**
+ * Whether the person refused the location for good, read without showing any prompt: blocked on the phone (the system
+ * will not ask again; only Settings can change it) or denied in the browser. A permission never answered, or answered
+ * «no» once on Android, is not refused: the system can still ask, when the person next wants the location (messaging
+ * program A1; developer.android.com, Request runtime permissions: ask in context, never insist).
+ */
+export const isLocationRefused = async () => {
+    if (Platform.OS === 'ios' || Platform.OS === 'android') {
+        const permission =
+            Platform.OS === 'ios' ? PERMISSIONS.IOS.LOCATION_WHEN_IN_USE : PERMISSIONS.ANDROID.ACCESS_FINE_LOCATION;
+        return (await check(permission)) === RESULTS.BLOCKED;
+    }
+    if (typeof navigator === 'undefined' || !navigator.permissions) return false;
+    return (await navigator.permissions.query({ name: 'geolocation' })).state === 'denied';
+};
+
+/** Why `locateDevice` found no position: the person refused the permission, or the device could not tell where it is. */
+export const LOCATE_FAILURE = Object.freeze({ refused: 'LOCATION_REFUSED', unavailable: 'LOCATION_UNAVAILABLE' });
+
+// The W3C Geolocation API's PERMISSION_DENIED (GeolocationPositionError.code 1).
+const GEOLOCATION_PERMISSION_DENIED = 1;
+
+/**
+ * The device's position (`coords`), asked for at the moment the person wants it: the system's prompt first when it can
+ * still ask (on the web the browser asks by itself on the read). Rejects with an `Error` whose message is a
+ * `LOCATE_FAILURE`.
+ */
+export const locateDevice = async () => {
+    if (Platform.OS === 'ios' || Platform.OS === 'android') {
+        try {
+            await checkAndAskForPermission();
+        } catch (error) {
+            throw new Error(LOCATE_FAILURE.refused);
+        }
+    }
+    const position = await gpsLocation();
+    if (position?.coords) return position.coords;
+    throw new Error(
+        position?.code === GEOLOCATION_PERMISSION_DENIED ? LOCATE_FAILURE.refused : LOCATE_FAILURE.unavailable
+    );
+};
+
+/**
  * The device's location when the person has already allowed it, else `undefined`, never asking. For reads nobody
  * started (a session's start): a permission prompt waits for an answer with no timeout (the W3C timeout leaves the
  * prompt out), so such a read would hold its caller until someone answers. Asking belongs to a flow the person starts,

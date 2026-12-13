@@ -1,9 +1,10 @@
 import React, { useId, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { Button, Dialog, HelperText, Portal, RadioButton, Text, TextInput } from 'react-native-paper';
+import { Button, Dialog, HelperText, Portal, RadioButton, Text } from 'react-native-paper';
 
 import { isWeb } from '../accessibility';
+import FormField from '../Form/FormField';
 import { PaneSurfaceProvider } from '../Layout/Pane';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
@@ -40,18 +41,29 @@ const isUnset = (value) => value === undefined || value === null || value === ''
  * `aria-modal` and `aria-labelledby` its title; focus moves into it when it
  * opens, Tab stays inside, Esc dismisses it unless `busy`, and focus returns
  * to what opened it (`useModalFocus`). Native renders exactly as before.
+ *
+ * It is the app's one basic dialog (messaging program, 2026-12-11), so its actions are MD3's (m3.material.io,
+ * Dialogs › Guidelines): at most two text buttons, the dismissive one first and the confirming one closest to the
+ * edge («Display two text buttons next to one another»); without `confirmLabel` it is an acknowledgement, its one
+ * button `dismissLabel` («A single action may be provided only if it's an acknowledgement»). `optionRequired={false}`
+ * lets the confirmation go with no option chosen (an optional answer); `dismissable={false}` keeps the dialog until
+ * one of its buttons is pressed. `icon` (a Paper icon source) is MD3's optional hero icon.
  */
 const DecisionDialog = ({
     visible,
+    icon,
     title,
     description,
     options,
     selectedOption,
     onSelectOption,
+    optionRequired = true,
     note,
     summary,
     confirmLabel,
     confirmTone = CONFIRM_TONES.primary,
+    dismissLabel,
+    dismissable = true,
     busy = false,
     onConfirm,
     onDismiss,
@@ -72,24 +84,38 @@ const DecisionDialog = ({
     const selectOption = isControlled ? onSelectOption : setOwnOption;
     const hasOptions = Array.isArray(options) && options.length > 0;
     const isDanger = confirmTone === CONFIRM_TONES.danger;
-    const missingChoice = hasOptions && isUnset(currentOption);
+    const missingChoice = hasOptions && optionRequired && isUnset(currentOption);
     const missingNote = Boolean(note?.required) && isBlank(note?.value);
+    const isAcknowledgement = !confirmLabel;
     const web = isWeb();
     const titleId = `decision-dialog-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
-    const dismiss = busy ? undefined : onDismiss;
+    // Only one of its buttons closes a dialog that is not dismissable, or one whose decision is on its way.
+    const dismiss = busy || !dismissable ? undefined : onDismiss;
     const frameRef = useModalFocus({ visible: Boolean(visible) && web, onDismiss: dismiss });
     // The confirm button's wait is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage:
     // «Instant (under 200ms) No indicator»); `busy` locks the dialog from its first frame.
     const isPastInstant = useInstantWait(busy);
 
+    // MD3's headline is optional (Dialogs › Anatomy); without one the supporting text names the dialog.
+    const descriptionId = `${titleId}-description`;
     const content = [
-        <Dialog.Title key="title" nativeID={web ? titleId : undefined} testID={testID ? `${testID}-title` : undefined}>
-            {title}
-        </Dialog.Title>,
+        // MD3's optional hero icon, above a centred headline (Dialogs › Anatomy); Paper's own `Dialog.Icon`.
+        icon ? <Dialog.Icon key="icon" icon={icon} /> : null,
+        title ? (
+            <Dialog.Title
+                key="title"
+                nativeID={web ? titleId : undefined}
+                style={icon ? styles.centredTitle : undefined}
+                testID={testID ? `${testID}-title` : undefined}
+            >
+                {title}
+            </Dialog.Title>
+        ) : null,
         <Dialog.ScrollArea key="body" style={styles.scrollArea}>
             <ScrollView contentContainerStyle={{ paddingHorizontal: theme.spacing.x6 }}>
                 {description ? (
                     <Text
+                        nativeID={web ? descriptionId : undefined}
                         variant="bodyMedium"
                         style={{ color: theme.colors.onSurfaceVariant, marginBottom: theme.spacing.x4 }}
                     >
@@ -133,7 +159,8 @@ const DecisionDialog = ({
 
                 {note ? (
                     <>
-                        <TextInput
+                        {/* The form's common field: in error it gets MD3's error state and icon (messaging C5). */}
+                        <FormField
                             mode="outlined"
                             multiline
                             label={note.label}
@@ -162,19 +189,19 @@ const DecisionDialog = ({
         </Dialog.ScrollArea>,
         <Dialog.Actions key="actions">
             <Button onPress={onDismiss} disabled={busy} testID={testID ? `${testID}-cancel` : undefined}>
-                {localized('global.cancel')}
+                {dismissLabel ?? localized(isAcknowledgement ? 'ok' : 'global.cancel')}
             </Button>
-            <Button
-                mode="contained"
-                buttonColor={isDanger ? theme.colors.error : undefined}
-                textColor={isDanger ? theme.colors.onError : undefined}
-                loading={isPastInstant}
-                disabled={busy || missingChoice || missingNote}
-                onPress={() => onConfirm?.(currentOption)}
-                testID={testID ? `${testID}-confirm` : undefined}
-            >
-                {confirmLabel}
-            </Button>
+            {isAcknowledgement ? null : (
+                <Button
+                    textColor={isDanger ? theme.colors.error : undefined}
+                    loading={isPastInstant}
+                    disabled={busy || missingChoice || missingNote}
+                    onPress={() => onConfirm?.(currentOption)}
+                    testID={testID ? `${testID}-confirm` : undefined}
+                >
+                    {confirmLabel}
+                </Button>
+            )}
         </Dialog.Actions>,
     ];
 
@@ -184,7 +211,7 @@ const DecisionDialog = ({
             <PaneSurfaceProvider color={theme.colors.elevation.level3}>
                 <Dialog
                     visible={visible}
-                    dismissable={!busy}
+                    dismissable={!busy && dismissable}
                     onDismiss={dismiss}
                     style={[isWide ? styles.wideDialog : null, web ? { maxHeight } : null]}
                 >
@@ -193,7 +220,7 @@ const DecisionDialog = ({
                             ref={frameRef}
                             role="dialog"
                             aria-modal
-                            aria-labelledby={titleId}
+                            aria-labelledby={title ? titleId : descriptionId}
                             style={styles.webFrame}
                             testID={testID ? `${testID}-frame` : undefined}
                         >
@@ -209,6 +236,10 @@ const DecisionDialog = ({
 };
 
 const styles = StyleSheet.create({
+    // Under a hero icon the headline is centred (MD3 Dialogs › Anatomy; Paper's `Dialog.Icon` example).
+    centredTitle: {
+        textAlign: 'center',
+    },
     // The web frame sits between Paper's Dialog and its sections: it must
     // shrink like them so a long dialog still scrolls in its ScrollArea.
     webFrame: {

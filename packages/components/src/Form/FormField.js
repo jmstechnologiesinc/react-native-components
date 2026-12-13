@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createContext, useCallback, useContext } from 'react';
 import { View } from 'react-native';
 
 import { HelperText, TextInput } from 'react-native-paper';
@@ -9,6 +9,11 @@ import { useAppTheme } from '../Theme/appTheme';
 // C-25 — how a form marks a field the server reports as changed
 // (`highlightFields`) or wrong (`errors`). The names are the ones the form
 // reports to `inputActionHandler`.
+
+/** The inputs of a form by field (`{[field]: input}`, in the order they mounted, which is the form's from top to
+ *  bottom), for its host to take the focus to the first field the server refused (MD3 Text fields › Error; messaging
+ *  program C5, 2026-12-11). The host provides one object per form; every `FormField` under it registers itself. */
+export const FormFieldRefsContext = createContext(null);
 
 export const isHighlighted = (highlightFields, field) =>
     Array.isArray(highlightFields) && highlightFields.includes(field);
@@ -31,18 +36,26 @@ export const ChangedHelperText = ({ visible }) => {
     ) : null;
 };
 
+/** The text of a field error for the user: the host's (`message`), else the catalogue's text for its code
+ *  (`errors.reason.<code>`, the app's field codes), else the catalogue's general «isn't valid». Never the raw code
+ *  (messaging program C6: a code means nothing to the user). */
+export const fieldErrorTextOf = (error) => {
+    if (error.message) return error.message;
+    const key = error.code ? `errors.reason.${error.code}` : null;
+    const text = key ? localized(key) : null;
+    return text && text !== key ? text : localized('auth/invalid-argument');
+};
+
 /** One error line per server error of `field`. The host resolves the text
- *  (`message`); with only a `code`, the code itself is shown. The form never
- *  validates anything by itself here (K-32). */
+ *  (`message`; `fieldErrorTextOf` otherwise). The form never validates anything by itself here (K-32). */
 export const FieldErrorText = ({ field, errors }) =>
     errorsOf(errors, field).map((error, index) => (
         <HelperText key={`${error.code}.${index}`} type="error" padding="none" visible={true} testID={`error.${field}`}>
-            {error.message || error.code}
+            {fieldErrorTextOf(error)}
         </HelperText>
     ));
 
-/** Every server error of a list, one error line each (`message`, else the raw
- *  `code`): the errors a form does not render (a field it has no input for, a
+/** Every server error of a list, one error line each (`fieldErrorTextOf`): the errors a form does not render (a field it has no input for, a
  *  form-level code), or a whole list shown outside a form. `exclude` leaves out
  *  the fields whose errors already sit under their inputs; `fieldLabel(field)`
  *  prefixes a line with the field's name («Plate: mismatch»). Renders nothing
@@ -57,7 +70,7 @@ export const FieldErrorList = ({ errors, exclude, fieldLabel, testID = 'field-er
     return (
         <View testID={testID}>
             {shown.map((error, index) => {
-                const text = error.message || error.code;
+                const text = fieldErrorTextOf(error);
                 const label = error.field && fieldLabel ? fieldLabel(error.field) : null;
                 return (
                     <HelperText
@@ -87,7 +100,13 @@ export const FieldErrorList = ({ errors, exclude, fieldLabel, testID = 'field-er
  *  `readonly` input: focusable and selectable, announced as read-only) and a
  *  custom `input` such as `SecretInputText` reads. It is not `disabled`,
  *  which says the control is unavailable and greys it out; a field can be
- *  both, and then it is disabled. */
+ *  both, and then it is disabled.
+ *
+ *  In error it is MD3's text field in error (m3.material.io, Text fields ›
+ *  Guidelines › Error): the error text replaces the supporting text (the
+ *  «Changed» line), and a Paper input with no trailing icon of its own gets
+ *  the error icon there («an error icon is strongly recommended»; colour alone
+ *  is not a marker, WCAG 1.4.1). */
 const FormField = ({
     highlighted = false,
     readOnly = false,
@@ -95,22 +114,43 @@ const FormField = ({
     errors,
     error,
     input: Input = TextInput,
+    ref: hostRef,
     ...props
 }) => {
     const theme = useAppTheme();
+    const fieldRefs = useContext(FormFieldRefsContext);
+    // The input registers under its field while mounted, so the host can take the focus to it (FormFieldRefsContext);
+    // a ref the host gave the field still gets the input too.
+    const inputRef = useCallback(
+        (node) => {
+            if (fieldRefs && field) {
+                if (node) fieldRefs[field] = node;
+                else delete fieldRefs[field];
+            }
+            if (typeof hostRef === 'function') hostRef(node);
+            else if (hostRef) hostRef.current = node;
+        },
+        [fieldRefs, field, hostRef]
+    );
     const hasServerError = errorsOf(errors, field).length > 0;
+    const inError = Boolean(error) || hasServerError;
+    const showsErrorIcon = inError && Input === TextInput && !props.right;
     return (
         <>
             <Input
                 {...props}
+                ref={inputRef}
                 {...(readOnly && { editable: false, readOnly: true })}
-                {...((error || hasServerError) && { error: true })}
+                {...(inError && { error: true })}
+                {...(showsErrorIcon && {
+                    right: <TextInput.Icon icon="alert-circle" color={theme.colors.error} />,
+                })}
                 {...(highlighted && {
                     outlineColor: theme.colors.primary,
                     activeOutlineColor: theme.colors.primary,
                 })}
             />
-            <ChangedHelperText visible={highlighted} />
+            <ChangedHelperText visible={highlighted && !inError} />
             <FieldErrorText field={field} errors={errors} />
         </>
     );

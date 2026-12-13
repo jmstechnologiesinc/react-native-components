@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 
-import { TextInput, Button, HelperText } from 'react-native-paper';
+import { Button, HelperText } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
 
+import FormField from './FormField';
 import SecretInputText from './SecretInputText';
 
 const FormEmailPassword = ({
@@ -28,6 +29,9 @@ const FormEmailPassword = ({
     // The host's page is after sign-ups: its button takes MD3's highest emphasis (filled) and the sign-in's the next.
     isSignupEmphasized = false,
     mode,
+    // C-25 as on the other forms: the server's field errors (`{field, code, message?}`), each under its input
+    // (`email`, `password`, `passwordConfirm`); without them the inputs are drawn as before.
+    errors,
     resetPasswordStyle,
     onLoginPress,
     onSignupPress,
@@ -41,7 +45,9 @@ const FormEmailPassword = ({
     return (
         <>
             <ScreenWrapper.Section title={title}>
-                <TextInput
+                <FormField
+                    field="email"
+                    errors={errors}
                     mode={mode}
                     label={localized('email')}
                     value={email}
@@ -57,7 +63,10 @@ const FormEmailPassword = ({
 
             {showPasswordInput ? (
                 <ScreenWrapper.Section>
-                    <SecretInputText
+                    <FormField
+                        input={SecretInputText}
+                        field="password"
+                        errors={errors}
                         mode={mode}
                         label={localized('password')}
                         value={isPasswordDisabled ? '********' : password}
@@ -69,7 +78,10 @@ const FormEmailPassword = ({
 
             {showConfirmPasswordInput && (
                 <ScreenWrapper.Section>
-                    <SecretInputText
+                    <FormField
+                        input={SecretInputText}
+                        field="passwordConfirm"
+                        errors={errors}
                         mode={mode}
                         label={localized('confirmPassword')}
                         value={passwordConfirm}

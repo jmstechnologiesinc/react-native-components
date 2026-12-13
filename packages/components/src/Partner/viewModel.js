@@ -240,6 +240,14 @@ export const requirementLabel = (key) => {
 /** The label of a Stripe `details_code` (canon §7.4), in the words the partner reads. */
 export const detailsCodeLabel = (code) => labelOf(GROUP.detailsCode, code);
 
+/** The same label, or null for a code the catalogue does not word: a field error shows its general text then, never
+ *  the raw code (messaging program C6, 2026-12-11; FormField `fieldErrorTextOf`). */
+export const detailsCodeText = (code) => (isAbsent(code) ? null : catalogText(GROUP.detailsCode, code));
+
+/** The words of a command's refusal reason, or null for one the catalogue does not word: the host then says its
+ *  general text, never the raw reason (messaging program C6, 2026-12-11). */
+export const refusalText = (reason) => (isAbsent(reason) ? null : catalogText(GROUP.refusal, reason));
+
 /** The same code in the words a reviewer reads (owner, 2026-11-04: each audience its own text). */
 export const staffDetailsCodeLabel = (code) => labelOf(STAFF_GROUP.detailsCode, code);
 
@@ -260,14 +268,18 @@ export const factLabel = (fact) => statusLabel('fact', fact);
  * (`zen.<code>`) is ZEN's vocabulary, not the package's: it has no catalogue
  * key and comes back raw, for the host to word generically.
  */
-export const fieldErrorLabel = (code) => {
+export const fieldErrorLabel = (code) => (isAbsent(code) ? null : fieldErrorText(code) ?? String(code));
+
+/** The same label, or null for a code the catalogue does not word (a ZEN diagnostic among them): a field error shows
+ *  its general text then, never the raw code (messaging program C6, 2026-12-11; FormField `fieldErrorTextOf`). */
+export const fieldErrorText = (code) => {
     if (isAbsent(code)) return null;
     const groups = [STATUS_KIND_GROUP.field_error, STATUS_KIND_GROUP.rule_error, GROUP.refusal];
     for (const group of groups) {
         const text = catalogText(group, code);
         if (text !== null) return text;
     }
-    return String(code);
+    return null;
 };
 
 /**

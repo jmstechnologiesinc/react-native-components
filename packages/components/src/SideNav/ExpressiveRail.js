@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
+import color from 'color';
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Badge, Icon, IconButton, List, Text } from 'react-native-paper';
+import { Badge, Icon, IconButton, List, Text, TouchableRipple } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isWeb } from '../accessibility';
@@ -11,6 +12,7 @@ import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
 import { EXPRESSIVE_SPRINGS, springConfig } from '../Theme/motion';
 import { groupsOf } from './groups';
+import { itemIconOf } from './itemIcon';
 
 // An item opens a destination unless it is marked an `action` (logging out); the collapsed rail shows the
 // destinations only.
@@ -24,6 +26,35 @@ const isDestination = (item) => !item.action;
 const STATE_LAYER_OPACITY = Object.freeze({ hovered: 0.08, focused: 0.1, pressed: 0.1 });
 
 /**
+ * The states an item's own layer shows, pressed over focused over hovered. Expanded, the item is Paper's Drawer.Item
+ * effect (owner B, 2026-12-12): its TouchableRipple draws the hover and the press, and no focus (TouchableRipple.tsx:
+ * its focused state «is not ready yet»), so the item's own layer shows the keyboard's focus alone.
+ */
+const SHOWN_STATES = Object.freeze({
+    collapsed: Object.freeze(['pressed', 'focused', 'hovered']),
+    expanded: Object.freeze(['focused']),
+});
+
+/**
+ * The ripple of Paper's Drawer.Item, its content colour at 12 % (DrawerItem.tsx, react-native-paper 5.15.5), the
+ * expanded item's press effect (owner B, 2026-12-12).
+ */
+const PAPER_DRAWER_ITEM_RIPPLE_ALPHA = 0.12;
+
+/**
+ * The active indicator's motion, Paper's MD3 BottomNavigation.Bar's, the app's navigation bar on a compact window
+ * (owner B, 2026-12-12: no motion of the rail's own): a 150 ms timing (× the theme's animation scale) on React Native's
+ * default easing, the pill scaled across from 40 % of its width, faded in over the first fifth of showing it and out
+ * over the first fifth of hiding it, as Material Components for Android does (BottomNavigationBar.tsx,
+ * react-native-paper 5.15.5: `animateToIndex`, `outlineScale`, `outlineOpacity`).
+ */
+const PAPER_BAR_INDICATOR = Object.freeze({ duration: 150, fromScale: 0.4, fadeShare: 0.2 });
+
+// A label is never cut and never ends in an ellipsis: it stays on one line where it fits and breaks between words
+// where it does not (m3.material.io navigation rail › Label text, owner 2026-12-12: MD3 over Paper's drawer items,
+// which cut a collapsed label at two lines and an expanded one at one). No `numberOfLines`, then.
+
+/**
  * Whether a focus is the keyboard's, the only one MD3's focus state shows. On the web a click focuses the button too,
  * before any press starts (the browser focuses on mousedown; react-native-web starts the press 50 ms later or on
  * release), so the focus event itself must tell: the browser marks a keyboard's focus `:focus-visible`, and
@@ -32,8 +63,8 @@ const STATE_LAYER_OPACITY = Object.freeze({ hovered: 0.08, focused: 0.1, pressed
  */
 const isKeyboardFocus = (event) => !isWeb() || event.nativeEvent.target.matches(':focus-visible');
 
-/** The state an item shows, from the pointer and the keyboard. */
-const useInteractionState = () => {
+/** The state an item's own layer shows (one of SHOWN_STATES), from the pointer and the keyboard. */
+const useInteractionState = (shownStates) => {
     const [state, setState] = useState({ hovered: false, focused: false, pressed: false });
     const set = (change) => setState((current) => ({ ...current, ...change }));
     const handlers = {
@@ -46,7 +77,7 @@ const useInteractionState = () => {
         },
         onBlur: () => set({ focused: false }),
     };
-    const shown = ['pressed', 'focused', 'hovered'].find((name) => state[name]);
+    const shown = shownStates.find((name) => state[name]);
     return { handlers, opacity: shown ? STATE_LAYER_OPACITY[shown] : 0 };
 };
 
@@ -84,36 +115,49 @@ const RailBadge = ({ badge }) => {
  * its label (NavigationRailVerticalItem); expanded, icon and label in a row inside the indicator
  * (NavigationRailHorizontalItem). Colours are the theme's roles the rail's colour tokens name: the active indicator
  * `secondaryContainer`, the active icon `onSecondaryContainer`, the active label `secondary` (owner R-2: the token's
- * value in both forms), the rest `onSurfaceVariant`. The whole item is pressable; its hover, focus and pressed state
- * layer is drawn on the indicator's shape.
+ * value in both forms), the rest `onSurfaceVariant`. Collapsed, the whole item is pressable and its hover, focus and
+ * pressed state layer is drawn on the indicator's shape; expanded, the indicator is the pressable, with Paper's
+ * Drawer.Item effect (its TouchableRipple, clipped to the pill) and the item's own layer for the keyboard's focus.
  */
 const RailItem = ({ item, active, expanded, rail, onPress }) => {
-    const { colors } = useAppTheme();
-    const { handlers, opacity } = useInteractionState();
+    const { colors, animation: themeAnimation } = useAppTheme();
+    const { handlers, opacity } = useInteractionState(expanded ? SHOWN_STATES.expanded : SHOWN_STATES.collapsed);
     const iconColor = active ? colors.onSecondaryContainer : colors.onSurfaceVariant;
     const labelColor = active ? colors.secondary : colors.onSurfaceVariant;
     const indicatorHeight = expanded ? rail.expandedIndicatorHeight : rail.collapsedIndicatorHeight;
     const shape = { borderRadius: indicatorHeight / 2 };
-    // The active indicator grows from the item's centre when it is chosen and shrinks back when another is, on the
-    // Expressive scheme's default spatial spring (NavigationItem's animateIndicatorProgressAsState). Created once, on
-    // the first render (react.dev useState: avoiding recreating the initial state).
+    // The active indicator shows when the item is chosen and hides when another is, as Paper's navigation bar moves
+    // its pill (PAPER_BAR_INDICATOR). Created once, on the first render (react.dev useState: avoiding recreating the
+    // initial state).
     const [selection] = useState(() => new Animated.Value(active ? 1 : 0));
     useEffect(() => {
-        const animation = Animated.spring(selection, {
+        const timing = Animated.timing(selection, {
             toValue: active ? 1 : 0,
-            ...springConfig(EXPRESSIVE_SPRINGS.defaultSpatial),
+            duration: PAPER_BAR_INDICATOR.duration * themeAnimation.scale,
             useNativeDriver: !isWeb(),
         });
-        animation.start();
-        return () => animation.stop();
+        timing.start();
+        return () => timing.stop();
+    }, [active, selection, themeAnimation.scale]);
+    const indicatorMotion = useMemo(() => {
+        const { fromScale, fadeShare } = PAPER_BAR_INDICATOR;
+        const fade = active
+            ? { inputRange: [0, fadeShare, 1], outputRange: [0, 1, 1] }
+            : { inputRange: [0, 1 - fadeShare, 1], outputRange: [0, 0, 1] };
+        return {
+            opacity: selection.interpolate({ ...fade, extrapolate: 'clamp' }),
+            transform: [{ scaleX: selection.interpolate({ inputRange: [0, 1], outputRange: [fromScale, 1] }) }],
+        };
     }, [active, selection]);
     const indicator = (
         <>
             <Animated.View
+                testID={item.testID ? `${item.testID}-indicator` : undefined}
                 style={[
                     StyleSheet.absoluteFill,
                     shape,
-                    { backgroundColor: colors.secondaryContainer, transform: [{ scaleX: selection }] },
+                    { backgroundColor: colors.secondaryContainer },
+                    indicatorMotion,
                 ]}
             />
             {opacity > 0 ? (
@@ -127,61 +171,85 @@ const RailItem = ({ item, active, expanded, rail, onPress }) => {
     );
     const icon = (
         <View>
-            <Icon source={item.icon} size={rail.iconSize} color={iconColor} />
+            <Icon source={itemIconOf(item, active)} size={rail.iconSize} color={iconColor} />
             <RailBadge badge={item.badge} />
         </View>
     );
+    const semantics = {
+        accessibilityRole: 'button',
+        accessibilityState: { selected: active },
+        'aria-current': active ? 'page' : undefined,
+        accessibilityLabel: item.accessibilityLabel ?? item.title,
+        testID: item.testID,
+    };
+    if (expanded) {
+        // The pill is the pressable, as Paper's Drawer.Item is its own pill (`borderless` clips the ripple to it), and
+        // it stops at the rail's edge: a label longer than the room left breaks between words inside it.
+        return (
+            <View style={{ paddingStart: rail.itemHorizontalPadding }}>
+                <TouchableRipple
+                    borderless
+                    onPress={onPress}
+                    rippleColor={color(iconColor).alpha(PAPER_DRAWER_ITEM_RIPPLE_ALPHA).rgb().string()}
+                    {...handlers}
+                    {...semantics}
+                    style={[styles.pill, shape]}
+                >
+                    {/* The pill is its content plus the indicator's space around it, 56 for one line, taller for a
+                        label on two (WideNavigationRail ItemStartIconIndicatorVerticalPadding: (56 − 24) / 2). */}
+                    <View
+                        style={[
+                            styles.row,
+                            {
+                                paddingVertical: (indicatorHeight - rail.iconSize) / 2,
+                                paddingHorizontal: rail.indicatorHorizontalSpace,
+                            },
+                        ]}
+                    >
+                        {indicator}
+                        {icon}
+                        <Text
+                            variant="labelLarge"
+                            style={[styles.rowLabel, { marginStart: rail.expandedIconLabelSpace, color: labelColor }]}
+                        >
+                            {item.title}
+                        </Text>
+                    </View>
+                </TouchableRipple>
+            </View>
+        );
+    }
     return (
         <Pressable
             onPress={onPress}
             {...handlers}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            aria-current={active ? 'page' : undefined}
-            accessibilityLabel={item.accessibilityLabel ?? item.title}
-            testID={item.testID}
-            style={
-                expanded
-                    ? { paddingStart: rail.itemHorizontalPadding }
-                    : [
-                          styles.centered,
-                          {
-                              minHeight: rail.itemHeight,
-                              paddingHorizontal: rail.itemHorizontalPadding,
-                              paddingVertical: rail.itemContainerVerticalSpace,
-                          },
-                      ]
-            }
+            {...semantics}
+            style={[styles.centered, { minHeight: rail.itemHeight, paddingVertical: rail.itemContainerVerticalSpace }]}
         >
-            {expanded ? (
+            {/* The item's horizontal padding is around its indicator only: the label takes the item's whole width
+                (Compose AnimatedMeasurePolicy measures it with the item's constraints, contentPadding placing the
+                icon alone), so a label as wide as «Configuración» stays on one line. */}
+            <View style={styles.centered}>
                 <View
-                    style={[styles.row, { height: indicatorHeight, paddingHorizontal: rail.indicatorHorizontalSpace }]}
+                    style={[
+                        styles.indicator,
+                        {
+                            width: rail.collapsedIndicatorWidth,
+                            height: indicatorHeight,
+                            marginHorizontal: rail.itemHorizontalPadding,
+                        },
+                    ]}
                 >
                     {indicator}
                     {icon}
-                    <Text
-                        variant="labelLarge"
-                        numberOfLines={1}
-                        style={{ marginStart: rail.expandedIconLabelSpace, color: labelColor }}
-                    >
-                        {item.title}
-                    </Text>
                 </View>
-            ) : (
-                <View style={styles.centered}>
-                    <View style={[styles.indicator, { width: rail.collapsedIndicatorWidth, height: indicatorHeight }]}>
-                        {indicator}
-                        {icon}
-                    </View>
-                    <Text
-                        variant="labelMedium"
-                        numberOfLines={1}
-                        style={{ marginTop: rail.collapsedIconLabelSpace, color: labelColor }}
-                    >
-                        {item.title}
-                    </Text>
-                </View>
-            )}
+                <Text
+                    variant="labelMedium"
+                    style={[styles.columnLabel, { marginTop: rail.collapsedIconLabelSpace, color: labelColor }]}
+                >
+                    {item.title}
+                </Text>
+            </View>
         </Pressable>
     );
 };
@@ -321,11 +389,23 @@ const styles = {
     start: {
         alignItems: 'flex-start',
     },
-    // An expanded item's indicator holds its icon and label in a row, as wide as they are.
+    // An expanded item's pill, as wide as its icon and label, never wider than the rail leaves it.
+    pill: {
+        alignSelf: 'flex-start',
+        maxWidth: '100%',
+    },
+    // The pill's content: its icon and label in a row.
     row: {
         flexDirection: 'row',
         alignItems: 'center',
-        alignSelf: 'flex-start',
+    },
+    // The row's label gives way to the icon, so a long one breaks between words inside the pill.
+    rowLabel: {
+        flexShrink: 1,
+    },
+    // A collapsed item's label, centred under its icon, its lines too (Drawer.CollapsedItem).
+    columnLabel: {
+        textAlign: 'center',
     },
     indicator: {
         alignItems: 'center',

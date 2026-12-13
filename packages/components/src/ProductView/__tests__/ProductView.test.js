@@ -11,6 +11,7 @@ import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import PhotoGallery from '../../PhotoGallery/PhotoGallery';
 import ProductView from '../ProductView';
+import StatusBanner from '../../StatusBanner/StatusBanner';
 
 // The Figma product preview panel (owner, 2026-12-02): its gallery card square (Android's 1:1), its close only
 // where the host closes the preview, and nothing drawn for photos a product does not have.
@@ -80,5 +81,19 @@ describe('ProductView', () => {
         expect(onLayoutTitleOffsetY).toHaveBeenLastCalledWith(240);
         act(() => content.props.onLayout(layout(56)));
         expect(onLayoutTitleOffsetY).toHaveBeenLastCalledWith(296);
+    });
+
+    // Messaging program C4: one banner for the pane, the server's reason first.
+    it('tells every reason in one banner, the server’s refusal first', () => {
+        const tree = render(
+            <ProductView
+                title="Ajiaco"
+                refusal="Not available. Opens at 5:00 PM"
+                fulfillmentMethodErrorMessage="No pickup"
+            />
+        );
+        const banners = tree.root.findAllByType(StatusBanner);
+        expect(banners).toHaveLength(1);
+        expect(banners[0].props.message).toBe('Not available. Opens at 5:00 PM\nNo pickup Try again later.');
     });
 });

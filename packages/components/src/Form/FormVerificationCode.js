@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 
-import { Button, TextInput, Portal, Dialog, HelperText, Text } from 'react-native-paper';
+import { Button, Portal, Dialog, HelperText, Text } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
 import { StyleSheet } from 'react-native';
 
 import ScreenWrapper from '../ScreenWrapper';
+import FormField from './FormField';
 
 export const PHONE_NUMBER_VERIFICATION_CODE_LENGTH = 6;
 export function isValidPhoneNumberVerificationCode(code) {
@@ -47,7 +48,9 @@ const VerificationCodeBody = ({
                         <Text>{localized('enterTheVerificationCode')}</Text>
                     </ScreenWrapper.Section>
                     <ScreenWrapper.Section>
-                        <TextInput
+                        {/* The form's common field: a refused code puts it in MD3's error state, with its icon. */}
+                        <FormField
+                            error={Boolean(error)}
                             textContentType="oneTimeCode"
                             autocomplete="one-time-code"
                             keyboardType="numeric"

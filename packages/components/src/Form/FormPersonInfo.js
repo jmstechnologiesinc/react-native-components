@@ -1,6 +1,5 @@
 import React from 'react';
 
-import { HelperText } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 
@@ -14,9 +13,9 @@ const FormPersonInfo = ({
     isDisabled,
     readOnly = false,
     highlightFields,
+    // The server says what is missing (K-32; messaging program C5, 2026-12-11): the form no longer decides a name
+    // is required by itself. Its errors come in `errors`, under their fields.
     errors,
-    showFirstNameValidationError = true,
-    showLastNameValidationError = true,
     showPhoneInput = true,
     showEmailInput = true,
     inputActionHandler,
@@ -35,17 +34,11 @@ const FormPersonInfo = ({
                     highlighted={isHighlighted(highlightFields, 'firstName')}
                     disabled={disabled}
                     readOnly={readOnly}
-                    error={showFirstNameValidationError && !firstName}
                     label={localized('firstName')}
                     value={firstName}
                     autoCapitalize="words"
                     onChangeText={(text) => inputActionHandler('firstName', text)}
                 />
-                {showFirstNameValidationError && !firstName ? (
-                    <HelperText type="error" padding="none" visible={true}>
-                        {localized('firstNameIsRequired')}
-                    </HelperText>
-                ) : null}
             </ScreenWrapper.Section>
             <ScreenWrapper.Section>
                 <FormField
@@ -55,17 +48,11 @@ const FormPersonInfo = ({
                     highlighted={isHighlighted(highlightFields, 'lastName')}
                     disabled={disabled}
                     readOnly={readOnly}
-                    error={showLastNameValidationError && !lastName}
                     label={localized('lastName')}
                     value={lastName}
                     autoCapitalize="words"
                     onChangeText={(text) => inputActionHandler('lastName', text)}
                 />
-                {showLastNameValidationError && !lastName ? (
-                    <HelperText type="error" padding="none" visible={true}>
-                        {localized('lastNameIsRequired')}
-                    </HelperText>
-                ) : null}
             </ScreenWrapper.Section>
 
             {showEmailInput ? (

@@ -10,7 +10,7 @@ import { ActivityIndicator, Button, Provider } from 'react-native-paper';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import { INSTANT_WAIT_MS } from '../../truly-native/TNActivityIndicator/TNActivityIndicator';
-import { EmptyState, ErrorState, LoadingState } from '../States';
+import { EmptyState, ErrorState, LoadingState, LoadMoreFooter } from '../States';
 
 jest.useFakeTimers();
 
@@ -55,6 +55,21 @@ describe('the pane states', () => {
         expect(onAction).toHaveBeenCalledTimes(1);
     });
 
+    // Messaging program C7 (owner 2026-12-11): an action on its way blocks its button at once and draws its wait past
+    // the instant wait; what it met is said under it, announced.
+    it('EmptyState waits in its button while busy, and says the action’s error under it', () => {
+        const tree = render(
+            <EmptyState title="Check" actionLabel="Start" onAction={jest.fn()} busy error="Could not start" />
+        );
+        const button = tree.root.findByType(Button);
+        expect(button.props.disabled).toBe(true);
+        expect(button.props.loading).toBe(false);
+        act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS));
+        expect(tree.root.findByType(Button).props.loading).toBe(true);
+        expect(textOf(tree)).toContain('Could not start');
+        expect(tree.root.findAll((node) => node.props.role === 'alert').length).toBeGreaterThan(0);
+    });
+
     it('EmptyState draws no button without an action', () => {
         const tree = render(<EmptyState title="Nothing" actionLabel="Go" />);
         expect(tree.root.findAllByType(Button)).toHaveLength(0);
@@ -81,7 +96,9 @@ describe('the pane states', () => {
             'aria-hidden': true,
             importantForAccessibility: 'no-hide-descendants',
         });
-        const progressbars = tree.root.findAll((node) => typeof node.type === 'string' && node.props.role === 'progressbar');
+        const progressbars = tree.root.findAll(
+            (node) => typeof node.type === 'string' && node.props.role === 'progressbar'
+        );
         expect(progressbars).toHaveLength(1);
         expect(progressbars[0].props['aria-label']).toBe('Loading orders');
     });
@@ -99,5 +116,31 @@ describe('the pane states', () => {
         expect(textOf(custom)).toContain('Offline');
         expect(textOf(custom)).toContain('Reintentar');
         expect(render(<ErrorState />).root.findAllByType(Button)).toHaveLength(0);
+    });
+
+    // Messaging program C7: one footer for every paged list.
+    it('LoadMoreFooter: the spinner past the instant wait, or the failure announced beside a Retry', () => {
+        const loading = render(<LoadMoreFooter loadingMore testID="t" />);
+        expect(hostOf(loading, 't-loading-more')).toBeTruthy();
+        expect(loading.root.findAllByType(ActivityIndicator)).toHaveLength(0);
+        act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS));
+        expect(loading.root.findAllByType(ActivityIndicator)).toHaveLength(1);
+
+        const onRetry = jest.fn();
+        const failed = render(<LoadMoreFooter failed onRetry={onRetry} failedLabel="Couldn't load more" testID="t" />);
+        expect(hostOf(failed, 't-load-more-failed')).toBeTruthy();
+        expect(textOf(failed)).toContain("Couldn't load more");
+        expect(
+            failed.root.findAll((node) => typeof node.type === 'string' && node.props.role === 'alert')
+        ).toHaveLength(1);
+        act(() => failed.root.findByType(Button).props.onPress());
+        expect(onRetry).toHaveBeenCalledTimes(1);
+
+        // Nothing loading and nothing failed: no footer at all.
+        expect(
+            render(<LoadMoreFooter testID="t" />).root.findAll(
+                (node) => typeof node.type === 'string' && /^t-/.test(node.props.testID ?? '')
+            )
+        ).toHaveLength(0);
     });
 });

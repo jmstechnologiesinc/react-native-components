@@ -193,6 +193,12 @@ describe('ProductList.HorizontalCard', () => {
         expect(tree.root.findAll((node) => node.type === CardCoverImage)).toHaveLength(0);
     });
 
+    // Messaging program A2: a menu the server says is closed is one word in the card's data, beside the price.
+    it('says «Closed» beside the price for a closed menu', () => {
+        const tree = render(<ProductListHorizontalCard title="Ajiaco" formattedPrice="$24.15" isMenuClosed />, 412);
+        expect(tree.root.findByType(MediaCard).props.metadata).toEqual(['$24.15', 'Closed']);
+    });
+
     it('cuts a horizontal photo 3:2 and keeps it at the top, its own height, when the text is taller', () => {
         const tree = render(<ProductListHorizontalCard title="Ajiaco" photo="menu/ajiaco.jpg" />, 412);
         const cover = tree.root.findByType(CardCoverImage);

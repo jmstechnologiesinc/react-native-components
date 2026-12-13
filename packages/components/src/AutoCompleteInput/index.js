@@ -1,6 +1,6 @@
-import React, { useRef, useEffect, useMemo } from 'react';
+import React, { useRef, useEffect, useImperativeHandle, useMemo } from 'react';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
-import { TextInput } from 'react-native-paper';
+import { HelperText, TextInput } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { Config } from '../Config';
@@ -26,8 +26,12 @@ const AutoCompleteInput = ({
     onClear,
     locationPermissionStatus,
     onCallMapPicker,
+    error,
+    ref: hostRef,
 }) => {
     const ref = useRef(null);
+    // The host takes the focus to the search (a banner's «Enter a new location», messaging program A1).
+    useImperativeHandle(hostRef, () => ({ focus: () => ref.current?.focus() }), []);
 
     useEffect(() => {
         ref.current.setAddressText(value);
@@ -91,6 +95,13 @@ const AutoCompleteInput = ({
                 showMapPicker={showMapPicker}
                 onCallMapPicker={onCallMapPicker}
             />
+            {/* What the search met (the device could not tell where it is): the field's error, under it and
+                announced (MD3 Text fields › Error; messaging program A1). */}
+            {error ? (
+                <HelperText type="error" visible role="alert" testID="auto-complete-input-error">
+                    {error}
+                </HelperText>
+            ) : null}
         </ScreenWrapper.Section>
     );
 };

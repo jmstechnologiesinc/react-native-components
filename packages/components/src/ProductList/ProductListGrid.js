@@ -11,6 +11,11 @@ import ProductListHorizontalCard from './ProductListHorizontalCard';
 
 const keyExtractor = (productItem) => productItem.id;
 
+// The server's word on a product it cannot sell now because its menu is closed (functions/inventory/orderability.js,
+// ORDER_REFUSAL.menuClosed): one word in the card's data, beside the price (messaging program A2, report §4).
+const isMenuClosed = (productItem) =>
+    productItem.orderability?.canOrder === false && productItem.orderability.reason === 'menuClosed';
+
 // MD3's list subheader height, as ProductList.Sticky's category headers.
 const SUBHEADER_STYLE = { height: 48 };
 
@@ -95,6 +100,7 @@ const ProductListGrid = ({
                         description={item.description}
                         formattedPrice={item.price?.formattedValue}
                         isOutofStock={item.availability?.isOutofStock}
+                        isMenuClosed={isMenuClosed(item)}
                         cartQuantity={productItemQuantityMapping?.[item.id]}
                         selected={Boolean(isSelected?.(item))}
                         onPress={() => onPress(item)}
@@ -106,7 +112,13 @@ const ProductListGrid = ({
                         photo={item.photo}
                         photoWidth={width - inset}
                         formattedPrice={item.price?.formattedValue}
-                        supportingText={item.availability?.isOutofStock ? localized('outOfStock') : undefined}
+                        supportingText={
+                            item.availability?.isOutofStock
+                                ? localized('outOfStock')
+                                : isMenuClosed(item)
+                                ? localized('menuClosed')
+                                : undefined
+                        }
                         cartQuantity={productItemQuantityMapping?.[item.id]}
                         padded={padded}
                         size={cardSize}

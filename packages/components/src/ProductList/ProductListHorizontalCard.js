@@ -13,8 +13,9 @@ import { localized } from '../Localization/Localization';
  * photo's slot, so its text takes the card (as a list item without an image starts at its padding).
  *
  * @param {{title: string, photo?: string|object, description?: string, formattedPrice?: string,
- *     isOutofStock?: boolean, formattedQuantity?: string, cartQuantity?: number, selected?: boolean,
- *     onPress?: () => void, testID?: string}} props the fields ProductList.Item takes; `cartQuantity` the item's units
+ *     isOutofStock?: boolean, isMenuClosed?: boolean, formattedQuantity?: string, cartQuantity?: number,
+ *     selected?: boolean, onPress?: () => void, testID?: string}} props the fields ProductList.Item takes;
+ *     `isMenuClosed` adds the word «Closed» beside the price (a menu the server says is closed); `cartQuantity` the item's units
  *     in the cart, at the bottom line's trailing end after the app's cart icon, as the video card shows its views
  *     (Figma 45:6002, owner 2026-12-03); nothing when none are
  */
@@ -24,6 +25,7 @@ const ProductListHorizontalCard = ({
     description,
     formattedPrice,
     isOutofStock = false,
+    isMenuClosed = false,
     formattedQuantity,
     cartQuantity,
     selected = false,
@@ -35,7 +37,11 @@ const ProductListHorizontalCard = ({
         title={title}
         subtitle={description}
         subtitleLines={DESCRIPTION_LINES}
-        metadata={[formattedPrice, formattedQuantity, isOutofStock ? localized('outOfStock') : null].filter(Boolean)}
+        metadata={[
+            formattedPrice,
+            formattedQuantity,
+            isOutofStock ? localized('outOfStock') : isMenuClosed ? localized('menuClosed') : null,
+        ].filter(Boolean)}
         photo={photo}
         photoKind="product"
         withMedia={Boolean(photo)}

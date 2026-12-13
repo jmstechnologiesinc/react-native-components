@@ -3,10 +3,11 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
-import { I18nManager, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import color from 'color';
+import { Animated, I18nManager, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Badge, Divider, Drawer, List, Provider } from 'react-native-paper';
+import { Badge, Divider, Drawer, Icon, List, Provider, TouchableRipple } from 'react-native-paper';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { setI18nConfig } from '../../Localization/Localization';
@@ -304,35 +305,117 @@ describe('SideNav', () => {
         });
 
         // R-1 (owner, 2026-12-01): onSecondaryContainer at 0.08 hovered, 0.10 focused and pressed, on the indicator.
-        it.each([false, true])(
-            'draws the hover, focus and pressed state layers on the indicator shape (expanded: %s)',
-            (isExpanded) => {
-                const tree = render(rail({ isExpanded }));
-                const item = () => itemOf(tree, 'item-home');
-                const layer = () => stateLayerOf(tree, 'item-home');
-                const radius = isExpanded ? 28 : 16;
-                expect(layer()).toBeNull();
+        it('draws the hover, focus and pressed state layers on the indicator shape when collapsed', () => {
+            const tree = render(rail({ isExpanded: false }));
+            const item = () => itemOf(tree, 'item-home');
+            const layer = () => stateLayerOf(tree, 'item-home');
+            expect(layer()).toBeNull();
 
-                act(() => item().props.onHoverIn());
-                expect(layer()).toMatchObject({
-                    backgroundColor: appTheme.colors.onSecondaryContainer,
-                    opacity: 0.08,
-                    borderRadius: radius,
-                    position: 'absolute',
-                });
-                act(() => item().props.onPressIn());
-                expect(layer().opacity).toBe(0.1);
-                act(() => item().props.onPressOut());
-                act(() => item().props.onHoverOut());
-                expect(layer()).toBeNull();
+            act(() => item().props.onHoverIn());
+            expect(layer()).toMatchObject({
+                backgroundColor: appTheme.colors.onSecondaryContainer,
+                opacity: 0.08,
+                borderRadius: 16,
+                position: 'absolute',
+            });
+            act(() => item().props.onPressIn());
+            expect(layer().opacity).toBe(0.1);
+            act(() => item().props.onPressOut());
+            act(() => item().props.onHoverOut());
+            expect(layer()).toBeNull();
 
-                // On native a focus is the keyboard's.
-                act(() => item().props.onFocus({ nativeEvent: {} }));
-                expect(layer().opacity).toBe(0.1);
-                act(() => item().props.onBlur());
-                expect(layer()).toBeNull();
-            }
-        );
+            // On native a focus is the keyboard's.
+            act(() => item().props.onFocus({ nativeEvent: {} }));
+            expect(layer().opacity).toBe(0.1);
+            act(() => item().props.onBlur());
+            expect(layer()).toBeNull();
+        });
+
+        // Owner B, 2026-12-12: expanded, the pill is Paper's Drawer.Item effect, its TouchableRipple clipped to the
+        // pill in the content colour at 12 %, which draws the hover and the press; the item's own layer shows the
+        // keyboard's focus only.
+        it("presses an expanded item with Paper's Drawer.Item ripple, its own layer for the focus only", () => {
+            const tree = render(rail({ isExpanded: true }));
+            const item = () => itemOf(tree, 'item-home');
+            const layer = () => stateLayerOf(tree, 'item-home');
+            expect(item().type).toBe(TouchableRipple);
+            expect(item().props).toMatchObject({
+                borderless: true,
+                rippleColor: color(appTheme.colors.onSurfaceVariant).alpha(0.12).rgb().string(),
+            });
+            expect(StyleSheet.flatten(item().props.style)).toMatchObject({ borderRadius: 28, maxWidth: '100%' });
+            expect(itemOf(tree, 'item-settings').props.rippleColor).toBe(
+                color(appTheme.colors.onSecondaryContainer).alpha(0.12).rgb().string()
+            );
+
+            act(() => item().props.onHoverIn());
+            act(() => item().props.onPressIn());
+            expect(layer()).toBeNull();
+            act(() => item().props.onPressOut());
+            act(() => item().props.onHoverOut());
+
+            act(() => item().props.onFocus({ nativeEvent: {} }));
+            expect(layer()).toMatchObject({ opacity: 0.1, borderRadius: 28 });
+            act(() => item().props.onBlur());
+            expect(layer()).toBeNull();
+        });
+
+        // Owner B, 2026-12-12: the indicator moves as Paper's navigation bar moves its pill (BottomNavigationBar.tsx):
+        // 150 ms, scaled across from 40 %, faded in over the first fifth of showing it, out over the first fifth of
+        // hiding it.
+        it.each([false, true])("moves the indicator as Paper's navigation bar does (expanded: %s)", (isExpanded) => {
+            // The web's JS driver, whose values the test can read as they move (the native driver's move off the JS
+            // thread).
+            jest.replaceProperty(Platform, 'OS', 'web');
+            const timing = jest.spyOn(Animated, 'timing');
+            const tree = render(rail({ isExpanded }));
+            const indicatorOf = (testID) =>
+                StyleSheet.flatten(
+                    tree.root.find(
+                        (node) => typeof node.type !== 'string' && node.props.testID === `${testID}-indicator`
+                    ).props.style
+                );
+            const motion = (testID) => {
+                const { opacity, transform } = indicatorOf(testID);
+                const scale = transform[0].scaleX;
+                return { opacity: opacity.__getValue(), scaleX: scale.__getValue() };
+            };
+            expect(motion('item-settings')).toEqual({ opacity: 1, scaleX: 1 });
+            expect(motion('item-home')).toEqual({ opacity: 0, scaleX: 0.4 });
+
+            act(() => {
+                tree.update(<Provider theme={appTheme}>{rail({ isExpanded, selectedKey: 'home' })}</Provider>);
+            });
+            expect(timing).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({ toValue: 1, duration: 150 })
+            );
+            expect(timing).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({ toValue: 0, duration: 150 })
+            );
+            act(() => jest.advanceTimersByTime(30));
+            // On the way: the chosen pill fading in, the other fading out.
+            expect(motion('item-home').opacity).toBeGreaterThan(0);
+            expect(motion('item-settings').opacity).toBeLessThan(1);
+            act(() => jest.advanceTimersByTime(500));
+            expect(motion('item-home')).toEqual({ opacity: 1, scaleX: 1 });
+            expect(motion('item-settings')).toEqual({ opacity: 0, scaleX: 0.4 });
+        });
+
+        // Owner, 2026-12-12 (MD3 over Paper's drawer items): a label is never cut nor ended in an ellipsis; it breaks
+        // between words where it does not fit, centred when collapsed, inside the pill when expanded.
+        it.each([
+            [false, { textAlign: 'center' }],
+            [true, { flexShrink: 1 }],
+        ])('never cuts a label (expanded: %s)', (isExpanded, style) => {
+            const tree = render(rail({ isExpanded }));
+            const label = itemOf(tree, 'item-home').findAll(
+                (node) => node.type === Text && node.props.children === 'Home'
+            )[0];
+            expect(label.props.numberOfLines).toBeUndefined();
+            expect(StyleSheet.flatten(label.props.style)).toMatchObject(style);
+        });
 
         // On the web a click focuses the button before its press starts (mousedown focuses; react-native-web starts
         // the press 50 ms later or on release): only a focus the browser marks :focus-visible (the keyboard's) shows.
@@ -363,14 +446,26 @@ describe('SideNav', () => {
             expect(StyleSheet.flatten(itemOf(collapsed, 'item-home').props.style)).toMatchObject({
                 minHeight: 64,
                 paddingVertical: 6,
-                paddingHorizontal: 20,
             });
+            // The item's 20 is around its indicator alone; its label takes the item's width (owner, 2026-12-12).
+            const indicatorBox = itemOf(collapsed, 'item-home').findAll(
+                (node) => node.type === View && StyleSheet.flatten(node.props.style)?.width === 56
+            )[0];
+            expect(StyleSheet.flatten(indicatorBox.props.style)).toMatchObject({ height: 32, marginHorizontal: 20 });
             const expanded = render(rail({ isExpanded: true }));
             expect(StyleSheet.flatten(expanded.root.findByType(List.Subheader).props.style)).toMatchObject({
                 paddingHorizontal: 36,
                 paddingTop: 12,
                 paddingBottom: 8,
             });
+            // The pill is its content plus 16 around it, 56 for one line and taller for two (WideNavigationRail
+            // ItemStartIconIndicatorVerticalPadding; owner, 2026-12-12).
+            const pillContent = itemOf(expanded, 'item-home').props.children;
+            expect(StyleSheet.flatten(pillContent.props.style)).toMatchObject({
+                paddingVertical: 16,
+                paddingHorizontal: 16,
+            });
+            expect(StyleSheet.flatten(pillContent.props.style).height).toBeUndefined();
         });
 
         // CH-46 (F-35): the leading edge's inset has one owner, the container (useAdaptiveNavigation().railStyle).
@@ -419,6 +514,22 @@ describe('SideNav', () => {
             expect(widthOf(tree)).toBeGreaterThan(96);
             act(() => jest.advanceTimersByTime(2000));
             expect(widthOf(tree)).toBe(96);
+        });
+
+        // MD3 navigation rail › Icons: the active destination's icon is filled, the others outlined (owner, 2026-12-12).
+        it.each([false, true])('fills the active destination icon only (expanded: %s)', (isExpanded) => {
+            const paired = [
+                { key: 'orders', title: 'Orders', icon: 'clipboard-text-outline', focusedIcon: 'clipboard-text' },
+                { key: 'settings', title: 'Settings', icon: 'cog-outline', focusedIcon: 'cog' },
+                { key: 'rules', title: 'Rules', icon: 'scale-balance' },
+            ];
+            const sources = (selectedKey) =>
+                render(rail({ isExpanded, menuItems: paired, selectedKey }))
+                    .root.findAll((node) => node.type === Icon)
+                    .map((node) => node.props.source)
+                    .filter((source) => !['menu', 'menu-open'].includes(source));
+            expect(sources('settings')).toEqual(['clipboard-text-outline', 'cog', 'scale-balance']);
+            expect(sources('rules')).toEqual(['clipboard-text-outline', 'cog-outline', 'scale-balance']);
         });
 
         it("badges an item's icon as Paper's collapsed drawer item does: a dot, or a count", () => {
