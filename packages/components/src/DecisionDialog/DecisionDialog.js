@@ -1,12 +1,13 @@
 import React, { useId, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { Button, Dialog, HelperText, Portal, RadioButton, Text } from 'react-native-paper';
+import { Button, Dialog, HelperText, Portal, Text } from 'react-native-paper';
 
 import { isWeb } from '../accessibility';
 import FormField from '../Form/FormField';
 import { PaneSurfaceProvider } from '../Layout/Pane';
 import { localized } from '../Localization/Localization';
+import NestedOptionPicker from '../OptionPicker/NestedOptionPicker';
 import { useAppTheme } from '../Theme/appTheme';
 import { useInstantWait } from '../useInstantWait';
 import { useModalFocus } from '../useModalFocus';
@@ -48,6 +49,15 @@ const isUnset = (value) => value === undefined || value === null || value === ''
  * button `dismissLabel` («A single action may be provided only if it's an acknowledgement»). `optionRequired={false}`
  * lets the confirmation go with no option chosen (an optional answer); `dismissable={false}` keeps the dialog until
  * one of its buttons is pressed. `icon` (a Paper icon source) is MD3's optional hero icon.
+ *
+ * A choice is a list in the dialog (m3.material.io, Dialogs › Guidelines: basic dialogs «most often appear as alerts or
+ * lists»), drawn as Material Components for Android draws a dialog's choice list (`mtrl_alert_select_dialog_*.xml`):
+ * each row the dialog's width and pressable edge to edge, its control at the start, its content brought to the
+ * dialog's 24 dp edge by the row's own insets (NestedOptionPicker; owner 2026-12-13: «100 % Material Design 3»). The
+ * rows are `options` (one choice, radio buttons) or, for a host's own choice, `list` (`{data, renderItem, choiceMade}`:
+ * FlatList's data and row, and whether a choice is made, without which confirm stays disabled, «Disable confirming
+ * actions until a choice is made»). The description stands above them; the note, the summary and `children` below,
+ * inside the dialog's 24 dp edge.
  */
 const DecisionDialog = ({
     visible,
@@ -67,6 +77,7 @@ const DecisionDialog = ({
     busy = false,
     onConfirm,
     onDismiss,
+    list,
     children,
     testID,
 }) => {
@@ -84,7 +95,31 @@ const DecisionDialog = ({
     const selectOption = isControlled ? onSelectOption : setOwnOption;
     const hasOptions = Array.isArray(options) && options.length > 0;
     const isDanger = confirmTone === CONFIRM_TONES.danger;
-    const missingChoice = hasOptions && optionRequired && isUnset(currentOption);
+    const missingChoice =
+        (hasOptions && optionRequired && isUnset(currentOption)) || (!hasOptions && list?.choiceMade === false);
+    // The dialog's options and a host's `list` are the same rows: MD3 list items of the dialog's width, their control
+    // leading (NestedOptionPicker).
+    const rows = hasOptions
+        ? options.map((option) => ({
+              id: option.value,
+              title: option.label,
+              description: option.description,
+              testID: testID ? `${testID}-option-${option.value}` : undefined,
+          }))
+        : list?.data ?? [];
+    const chosen = isUnset(currentOption) ? [] : [{ id: currentOption }];
+    const renderRow = hasOptions
+        ? ({ item }) => (
+              <NestedOptionPicker
+                  option={item}
+                  selectedOptions={chosen}
+                  multiple={false}
+                  isDisabled={busy}
+                  controlPosition="leading"
+                  onOptionPress={(row) => selectOption(row.id)}
+              />
+          )
+        : list?.renderItem;
     const missingNote = Boolean(note?.required) && isBlank(note?.value);
     const isAcknowledgement = !confirmLabel;
     const web = isWeb();
@@ -98,6 +133,52 @@ const DecisionDialog = ({
 
     // MD3's headline is optional (Dialogs › Anatomy); without one the supporting text names the dialog.
     const descriptionId = `${titleId}-description`;
+    // Above the rows, the description; below them, the rest. Both inside the dialog's 24 dp edge.
+    const header = description ? (
+        <Text
+            nativeID={web ? descriptionId : undefined}
+            variant="bodyMedium"
+            style={{
+                color: theme.colors.onSurfaceVariant,
+                marginBottom: theme.spacing.x4,
+                marginHorizontal: theme.spacing.x6,
+            }}
+        >
+            {description}
+        </Text>
+    ) : null;
+    const footer = (
+        <View style={{ paddingHorizontal: theme.spacing.x6 }}>
+            {note ? (
+                <>
+                    {/* The form's common field: in error it gets MD3's error state and icon (messaging C5). */}
+                    <FormField
+                        mode="outlined"
+                        multiline
+                        label={note.label}
+                        value={note.value}
+                        onChangeText={note.onChangeText}
+                        error={Boolean(note.error)}
+                        disabled={busy}
+                        accessibilityLabel={note.label}
+                        style={{ marginTop: theme.spacing.x2 }}
+                        testID={testID ? `${testID}-note` : undefined}
+                    />
+                    <HelperText
+                        type={note.error ? 'error' : 'info'}
+                        visible={Boolean(note.error || note.required)}
+                        padding="none"
+                    >
+                        {note.error || localized('global.required')}
+                    </HelperText>
+                </>
+            ) : null}
+
+            {typeof summary === 'string' ? <Text variant="bodyMedium">{summary}</Text> : summary}
+
+            {children}
+        </View>
+    );
     const content = [
         // MD3's optional hero icon, above a centred headline (Dialogs › Anatomy); Paper's own `Dialog.Icon`.
         icon ? <Dialog.Icon key="icon" icon={icon} /> : null,
@@ -111,81 +192,27 @@ const DecisionDialog = ({
                 {title}
             </Dialog.Title>
         ) : null,
+        // Paper's Dialog.ScrollArea, its scroller as Paper documents it, «`ScrollView`, `FlatList` etc. depending on
+        // your requirement»: a host's list, as long as its data, a FlatList laid out as it scrolls; the dialog's own
+        // options, a few fixed ones, with the rest in one ScrollView.
         <Dialog.ScrollArea key="body" style={styles.scrollArea}>
-            <ScrollView contentContainerStyle={{ paddingHorizontal: theme.spacing.x6 }}>
-                {description ? (
-                    <Text
-                        nativeID={web ? descriptionId : undefined}
-                        variant="bodyMedium"
-                        style={{ color: theme.colors.onSurfaceVariant, marginBottom: theme.spacing.x4 }}
-                    >
-                        {description}
-                    </Text>
-                ) : null}
-
-                {hasOptions ? (
-                    <RadioButton.Group value={currentOption} onValueChange={selectOption}>
-                        {options.map((option) => (
-                            <React.Fragment key={option.value}>
-                                <RadioButton.Item
-                                    mode="android"
-                                    position="leading"
-                                    label={option.label}
-                                    value={option.value}
-                                    disabled={busy}
-                                    accessibilityLabel={
-                                        option.description ? `${option.label}, ${option.description}` : option.label
-                                    }
-                                    labelStyle={styles.optionLabel}
-                                    style={styles.option}
-                                    testID={testID ? `${testID}-option-${option.value}` : undefined}
-                                />
-                                {option.description ? (
-                                    <Text
-                                        variant="bodySmall"
-                                        style={{
-                                            color: theme.colors.onSurfaceVariant,
-                                            paddingLeft: theme.spacing.x12,
-                                            marginBottom: theme.spacing.x2,
-                                        }}
-                                    >
-                                        {option.description}
-                                    </Text>
-                                ) : null}
-                            </React.Fragment>
-                        ))}
-                    </RadioButton.Group>
-                ) : null}
-
-                {note ? (
-                    <>
-                        {/* The form's common field: in error it gets MD3's error state and icon (messaging C5). */}
-                        <FormField
-                            mode="outlined"
-                            multiline
-                            label={note.label}
-                            value={note.value}
-                            onChangeText={note.onChangeText}
-                            error={Boolean(note.error)}
-                            disabled={busy}
-                            accessibilityLabel={note.label}
-                            style={{ marginTop: theme.spacing.x2 }}
-                            testID={testID ? `${testID}-note` : undefined}
-                        />
-                        <HelperText
-                            type={note.error ? 'error' : 'info'}
-                            visible={Boolean(note.error || note.required)}
-                            padding="none"
-                        >
-                            {note.error || localized('global.required')}
-                        </HelperText>
-                    </>
-                ) : null}
-
-                {typeof summary === 'string' ? <Text variant="bodyMedium">{summary}</Text> : summary}
-
-                {children}
-            </ScrollView>
+            {list ? (
+                <FlatList
+                    data={rows}
+                    renderItem={renderRow}
+                    keyExtractor={(row) => String(row.id)}
+                    ListHeaderComponent={header}
+                    ListFooterComponent={footer}
+                />
+            ) : (
+                <ScrollView>
+                    {header}
+                    {rows.map((row) => (
+                        <React.Fragment key={String(row.id)}>{renderRow({ item: row })}</React.Fragment>
+                    ))}
+                    {footer}
+                </ScrollView>
+            )}
         </Dialog.ScrollArea>,
         <Dialog.Actions key="actions">
             <Button onPress={onDismiss} disabled={busy} testID={testID ? `${testID}-cancel` : undefined}>
@@ -252,12 +279,6 @@ const styles = StyleSheet.create({
     },
     scrollArea: {
         paddingHorizontal: 0,
-    },
-    option: {
-        paddingHorizontal: 0,
-    },
-    optionLabel: {
-        textAlign: 'left',
     },
 });
 

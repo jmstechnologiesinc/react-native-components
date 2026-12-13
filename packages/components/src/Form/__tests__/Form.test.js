@@ -10,7 +10,7 @@ import AutoCompleteInput from '../../AutoCompleteInput';
 import ButtonWrapper from '../../ButtonWrapper/ButtonWrapper';
 import ChipList from '../../ChipList/ChipList';
 import { localized, setI18nConfig } from '../../Localization/Localization';
-import OptionSheet from '../../OptionPicker/OptionSheet';
+import DecisionDialog from '../../DecisionDialog/DecisionDialog';
 import { appTheme } from '../../Theme/appTheme';
 // Each form by its own module: `Form.js` also carries `PhoneNumber`, whose
 // phone-input library imports this package's whole barrel back. (BusinessInfo
@@ -212,12 +212,12 @@ describe('Form.BusinessInfo', () => {
         expect(tree.root.findAllByType(ButtonWrapper)).toHaveLength(0);
         expect(tree.root.findByType(ChipList).props).toMatchObject({ onPress: null, onClose: null, isDisabled: false });
         expect(tree.root.findAllByType(Chip).map((chip) => chip.props.disabled)).toEqual([false]);
-        // No help on how to pick, and no sheet to pick from (review LO-4).
+        // No help on how to pick, and no dialog to pick from (review LO-4).
         expect(JSON.stringify(tree.toJSON())).not.toContain(localized('helpTextIndustries'));
-        expect(tree.root.findAllByType(OptionSheet)).toHaveLength(0);
+        expect(tree.root.findAllByType(DecisionDialog)).toHaveLength(0);
         const editable = render(<Form.BusinessInfo {...BUSINESS} industries={industries} />);
         expect(JSON.stringify(editable.toJSON())).toContain(localized('helpTextIndustries'));
-        expect(editable.root.findAllByType(OptionSheet)).toHaveLength(1);
+        expect(editable.root.findAllByType(DecisionDialog)).toHaveLength(1);
     });
 
     it('keeps the industries picker as it was under isDisabled and while editable', () => {

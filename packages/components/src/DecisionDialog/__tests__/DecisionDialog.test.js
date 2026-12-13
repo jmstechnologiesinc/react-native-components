@@ -91,6 +91,20 @@ describe('DecisionDialog', () => {
         expect(onSelectOption).toHaveBeenCalledWith('document_expired');
     });
 
+    it("draws a host's list as its rows, confirm waiting until the host says a choice is made", () => {
+        const list = (choiceMade) => ({
+            data: [{ id: 'a', title: 'A' }],
+            choiceMade,
+            renderItem: ({ item }) => <Text testID={`row-${item.id}`}>{item.title}</Text>,
+        });
+        const none = render(<DecisionDialog {...base} list={list(false)} />);
+        expect(hostOf(none, 'row-a')).toBeTruthy();
+        expect(byTestID(none, 'confirm').props.accessibilityState.disabled).toBe(true);
+
+        const made = render(<DecisionDialog {...base} list={list(true)} />);
+        expect(byTestID(made, 'confirm').props.accessibilityState.disabled).toBe(false);
+    });
+
     it('keeps confirm disabled until an option is chosen', () => {
         const tree = render(<DecisionDialog {...base} options={OPTIONS} />);
         expect(byTestID(tree, 'confirm').props.accessibilityState.disabled).toBe(true);
