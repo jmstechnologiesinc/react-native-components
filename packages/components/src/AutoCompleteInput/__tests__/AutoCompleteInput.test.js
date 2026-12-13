@@ -96,6 +96,22 @@ describe('AutoCompleteInput', () => {
         expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
     });
 
+    // A wait the chosen place started: the search bar's own indicator in place of its clear icon, past MD3's instant
+    // wait only; the field is busy from the wait's first frame.
+    it('draws the search bar loading only past the instant wait, the field busy from the start', () => {
+        const tree = render(<AutoCompleteInput title="address" predefinedPlaces={false} loading />);
+        const searchbar = () => tree.root.findByType(Searchbar);
+        expect(searchbar().props.loading).toBe(false);
+        expect(searchbar().props['aria-busy']).toBe(true);
+
+        act(() => jest.advanceTimersByTime(200));
+        expect(searchbar().props.loading).toBe(true);
+
+        update(tree, <AutoCompleteInput title="address" predefinedPlaces={false} />);
+        expect(searchbar().props.loading).toBe(false);
+        expect(searchbar().props['aria-busy']).toBe(false);
+    });
+
     it('offers no GPS place when the screen asks for none', () => {
         const tree = render(<AutoCompleteInput title="address" predefinedPlaces={false} />);
 

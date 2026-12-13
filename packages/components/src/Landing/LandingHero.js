@@ -15,8 +15,9 @@ import Photo from './Photo';
 // The hero's two panes: the main column takes two fifths of the room, the aside three (Daxir decision, 2026-11-29).
 const HERO_PANES = Object.freeze([Object.freeze({ weight: 2 }), Object.freeze({ weight: 3 })]);
 
-// Whether the hero's two panes stand side by side, for the parts that change with it (headline size, photo frame).
-const HeroContext = createContext({ sideBySide: false });
+// Whether the hero's two panes stand side by side, for the parts that change with it (headline size, photo frame),
+// and whether the host's logo stands over the hero, which centres the headline under it in one column.
+const HeroContext = createContext({ sideBySide: false, withLogo: false });
 
 /** The leading pane's content: the host's logo, headline and sign-in, one under the other. */
 const Main = ({ children }) => {
@@ -52,19 +53,26 @@ const Logo = ({ children }) => {
 
 /**
  * The page's headline and, when the host gives it, what it offers, at most a paragraph wide: displayMedium where the
- * panes stand side by side, displaySmall stacked.
+ * panes stand side by side, displaySmall stacked. In one column under the host's centred logo it is centred too, so
+ * the logo, the words and the form share one axis (owner, 2026-12-13); otherwise it keeps the leading edge.
  *
  * @param {{title: string, text?: string}} props
  */
 const Headline = ({ title, text }) => {
-    const { sideBySide } = useContext(HeroContext);
+    const { sideBySide, withLogo } = useContext(HeroContext);
     const layout = useLandingLayout();
+    const centred = withLogo && !sideBySide;
+    const textStyle = centred ? styles.textCentred : null;
     return (
-        <View style={{ gap: layout.heroGap, maxWidth: layout.textWidth }}>
-            <Text variant={sideBySide ? 'displayMedium' : 'displaySmall'} accessibilityRole="header">
+        <View style={[{ gap: layout.heroGap, maxWidth: layout.textWidth }, centred ? styles.center : null]}>
+            <Text variant={sideBySide ? 'displayMedium' : 'displaySmall'} accessibilityRole="header" style={textStyle}>
                 {title}
             </Text>
-            {text ? <Text variant="bodyLarge">{text}</Text> : null}
+            {text ? (
+                <Text variant="bodyLarge" style={textStyle}>
+                    {text}
+                </Text>
+            ) : null}
         </View>
     );
 };
@@ -127,13 +135,14 @@ const HeroPhoto = ({ photo, fill = false }) => {
  */
 const LandingHero = ({ testID = 'landing-hero', children }) => {
     const { sideBySide } = usePaneSplit(HERO_PANES);
-    const context = useMemo(() => ({ sideBySide }), [sideBySide]);
     // The logo is the one `LandingHero.Logo` and the aside the one `LandingHero.Aside`; everything else is the main
     // column (a host may wrap `Main` in a component of its own).
     const parts = Children.toArray(children).filter(isValidElement);
     const logo = parts.find((part) => part.type === Logo);
     const aside = parts.find((part) => part.type === Aside);
     const main = parts.filter((part) => part !== logo && part !== aside);
+    const withLogo = Boolean(logo);
+    const context = useMemo(() => ({ sideBySide, withLogo }), [sideBySide, withLogo]);
     return (
         <HeroContext.Provider value={context}>
             <View>
@@ -175,6 +184,9 @@ const styles = StyleSheet.create({
     },
     center: {
         alignSelf: 'center',
+    },
+    textCentred: {
+        textAlign: 'center',
     },
 });
 

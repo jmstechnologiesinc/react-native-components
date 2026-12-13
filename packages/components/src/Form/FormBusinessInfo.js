@@ -158,12 +158,13 @@ const FormBusinessInfo = ({
                 ) : (
                     <>
                         {/* Picked from Google's suggestions, as the driver's operating address is: the server places
-                            it with the same geocoding and refuses one it cannot (owner, 2026-11-07). The suggestions
-                            have no read-only state, so the console (readOnly) and a locked store (isDisabled) keep
-                            the field. */}
+                            it with the same geocoding and refuses one it cannot (owner, 2026-11-07), on the same
+                            search bar under its title (owner, 2026-12-13: the driver's search, reused). The
+                            suggestions have no read-only state, so the console (readOnly) and a locked store
+                            (isDisabled) keep the field. */}
                         <AutoCompleteInput
                             title="storeAddress"
-                            mode="outlined"
+                            icon="magnify"
                             value={location ?? ''}
                             predefinedPlaces={false}
                             showGps={false}

@@ -4,12 +4,17 @@ import { HelperText, TextInput } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { Config } from '../Config';
+import { useInstantWait } from '../useInstantWait';
 
 /**
  * A place picked from Google's suggestions. By default its input is a search bar under the section's `title`.
  * `mode="outlined"`, a form's field: an outlined text field labelled `title`, as the form's other fields
  * (`mode="outlined"`), through the places library's `textInputProps.InputComp`; its trailing clear icon does what the
  * search bar's does (`onClear`).
+ *
+ * `loading`, a wait the chosen place started (what it is for is read): the search bar's own loading indicator in
+ * place of its clear icon (Paper Searchbar `loading`), drawn only past MD3's instant wait (m3.material.io, Loading
+ * indicator › Usage: «Instant (under 200ms) No indicator»), and the field marked busy meanwhile (owner, 2026-12-13).
  */
 const AutoCompleteInput = ({
     title,
@@ -27,9 +32,11 @@ const AutoCompleteInput = ({
     locationPermissionStatus,
     onCallMapPicker,
     error,
+    loading = false,
     ref: hostRef,
 }) => {
     const ref = useRef(null);
+    const isLoadingShown = useInstantWait(loading);
     // The host takes the focus to the search (a banner's «Enter a new location», messaging program A1).
     useImperativeHandle(hostRef, () => ({ focus: () => ref.current?.focus() }), []);
 
@@ -58,6 +65,8 @@ const AutoCompleteInput = ({
               ) : undefined,
           }
         : null;
+    // The places library hands these to Paper's Searchbar, which draws its loading indicator for them.
+    const searchbarProps = { loading: isLoadingShown, 'aria-busy': Boolean(loading) };
 
     return (
         <ScreenWrapper.Section title={outlined ? undefined : localized(title)}>
@@ -78,7 +87,7 @@ const AutoCompleteInput = ({
                     onBlur: () => {
                         onBlur?.();
                     },
-                    ...outlinedInputProps,
+                    ...(outlined ? outlinedInputProps : searchbarProps),
                 }}
                 // Places API (New) Autocomplete, on the phone and on the web alike: it answers browsers directly, so no
                 // proxy. The host's key (Config: react-native-config on the phone, configureComponents on the web),
