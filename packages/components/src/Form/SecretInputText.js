@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { TextInput } from 'react-native-paper';
 
+import { localized } from '../Localization/Localization';
+
 // The «show» toggle is an entry aid for whoever types the secret: a disabled
 // input never offered it, and `readOnly` (optional; the partner console, through
 // `FormField`) shows the secret read-only — `editable={false}` and `readOnly` on
@@ -29,6 +31,10 @@ const SecretInputText = ({ label, value, onChangeText, disabled, readOnly = fals
                     <TextInput.Icon
                         icon={isTextSecureEntry ? 'eye' : 'eye-off'}
                         onPress={() => setIsTextSecureEntry(!isTextSecureEntry)}
+                        // An icon-only button names its action (Material Web icon-button.md, aria-label).
+                        accessibilityLabel={localized(isTextSecureEntry ? 'global.showSecret' : 'global.hideSecret', {
+                            label,
+                        })}
                     />
                 ) : null
             }

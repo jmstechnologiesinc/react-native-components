@@ -63,6 +63,11 @@ describe('TNEmptyStateView', () => {
         ]);
     });
 
+    it('draws its action as an outlined button, as every empty state does (owner, 2026-12-14)', () => {
+        const tree = view({ buttonName: 'Start shopping', onPress: jest.fn() });
+        expect(tree.root.findByType(Button).props.mode).toBe('outlined');
+    });
+
     it('disables its action while one is on its way', () => {
         const tree = view({ buttonName: 'Start', onPress: jest.fn(), buttonDisabled: true });
         expect(tree.root.findByType(Button).props.disabled).toBe(true);

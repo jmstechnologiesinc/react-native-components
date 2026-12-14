@@ -12,20 +12,19 @@ import { List } from 'react-native-paper';
 const iconSlots = new Map();
 
 /**
- * A `List.Icon` in a slot; `color` defaults to the one `List.Item` passes. One function per icon and
- * colour.
+ * A `List.Icon` in a slot, in the colour `List.Item` passes it: MD3's list icon (`list-item-leading-icon-color` /
+ * `list-item-trailing-icon-color`, on-surface-variant), which a row does not override (owner, 2026-12-14). One
+ * function per icon.
  *
  * @param {string} icon
- * @param {string} [color]
  */
-export const iconSlot = (icon, color) => {
-    const key = `${icon}|${color ?? ''}`;
-    if (!iconSlots.has(key)) {
-        iconSlots.set(key, function IconSlot(props) {
-            return <List.Icon {...props} icon={icon} color={color ?? props.color} />;
+export const iconSlot = (icon) => {
+    if (!iconSlots.has(icon)) {
+        iconSlots.set(icon, function IconSlot(props) {
+            return <List.Icon {...props} icon={icon} />;
         });
     }
-    return iconSlots.get(key);
+    return iconSlots.get(icon);
 };
 
 /** A ready-made node in a slot. @param {React.ReactNode} node */

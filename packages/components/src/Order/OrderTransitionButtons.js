@@ -3,7 +3,6 @@ import React from 'react';
 import { TONES } from '@jmstechnologiesinc/order-narration';
 import * as ActionGroup from '../ActionGroup/ActionGroup';
 import ScreenWrapper from '../ScreenWrapper';
-import { useAppTheme } from '../Theme/appTheme';
 
 // ADR-0017 §5.4 — the buttons stop reading the status.
 //
@@ -21,26 +20,29 @@ import { useAppTheme } from '../Theme/appTheme';
 // Now the narration declares a TONE and this component decides what a tone
 // looks like here. `order-narration` ships no colour on purpose — it cannot
 // see the theme — so this table is the other half of that contract, and it is
-// the only place in the slice where MD3 tokens meet the narration. The red is
-// the theme's `error` role (the theme in use), never a fixed palette tone.
-const styleForTone = (tone, colors) => {
+// the only place in the slice where MD3 tokens meet the narration. A destructive
+// action is a text button like a neutral one, in the text button's own colour:
+// MD3 has no destructive role (its error role is for error states), and the
+// order-ending requests are confirmed in a dialog first (useOrderView; owner,
+// 2026-12-14).
+const styleForTone = (tone) => {
     switch (tone) {
         case TONES.destructive:
-            return { mode: 'text', compact: true, textColor: colors.error, contentStyle: { flexGrow: 2 } };
         case TONES.neutral:
-            return { mode: 'text', compact: true, contentStyle: { flexGrow: 2 } };
+            // Paper's `compact` is no MD3 button (Material Web v0.192: one padding per button; owner, 2026-12-14).
+            return { mode: 'text', contentStyle: { flexGrow: 2 } };
         default:
             return { compact: false, contentStyle: { flexGrow: 3 } };
     }
 };
 
-const fromAction = (action, colors) => ({
+const fromAction = (action) => ({
     ...action,
     // `value` is what `onPress` has always carried to the caller. It is the
     // INTENT now, not a status: nothing downstream can write it by accident.
     value: action.intent,
     icon: action.icon || undefined,
-    ...styleForTone(action.tone, colors),
+    ...styleForTone(action.tone),
 });
 
 // C6 (M96): the legacy `buttons` shape (`[{ title, value }]`, a status or an
@@ -52,9 +54,8 @@ const fromAction = (action, colors) => ({
 // (m3.material.io, Loading indicator › Placement; Progress indicators › Usage:
 // one indicator per wait; owner, 2026-12-05).
 const OrderTransitionButtons = ({ actions, onPress, pendingIntent = null }) => {
-    const { colors } = useAppTheme();
     const rendered = actions?.map((action) => ({
-        ...fromAction(action, colors),
+        ...fromAction(action),
         isLoading: pendingIntent !== null && action.intent === pendingIntent,
     }));
 

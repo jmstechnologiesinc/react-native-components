@@ -6,7 +6,8 @@ import { List } from 'react-native-paper';
 import ListRow from '../ListRow/ListRow';
 import { ruleClauseRows } from './viewModel';
 
-const openIcon = <List.Icon icon="open-in-new" />;
+// A slot, so the icon takes the colour Paper's List.Item hands it (MD3's list trailing icon; ListRow `trailing`).
+const openIcon = (props) => <List.Icon {...props} icon="open-in-new" />;
 
 /**
  * Request #105: a requirement's composed rule as the server sent it, one `ListRow` (a Paper `List.Item`) per clause:

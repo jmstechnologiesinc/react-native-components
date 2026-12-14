@@ -20,7 +20,12 @@ const MapboxGLWrapperLocationTooltip = ({
             <TouchableRipple onPress={onPress}>
                 <View style={styles.markerContainer}>
                     <Text variant="titleMedium">{title?.length > 20 ? `${title.substring(0, 20)}...` : title}</Text>
-                    {onPress ? <MaterialCommunityIcons name="chevron-right" size={24} color="black" /> : null}
+                    {onPress ? <MaterialCommunityIcons
+                            name="chevron-right"
+                            size={24}
+                            // The neutral icon role (MD3 has no tooltip on a map; owner, 2026-12-14).
+                            color={appTheme.colors.onSurfaceVariant}
+                        /> : null}
                 </View>
             </TouchableRipple>
         </MapboxGL.MarkerView>

@@ -48,6 +48,7 @@ export { default as ButtonWrapper } from './ButtonWrapper/ButtonWrapper';
 // C-35 — the display-only gallery (resolved URIs, no picker).
 export { default as PhotoGalleryDisplay } from './ImagePicker/PhotoGalleryDisplay';
 export { default as PhotoAvatar } from './PhotoAvatar/PhotoAvatar';
+export { default as ContainerAvatar } from './ContainerAvatar/ContainerAvatar';
 export { default as ListPhoto } from './List/ListPhoto';
 export {
     makeLinkingCall,

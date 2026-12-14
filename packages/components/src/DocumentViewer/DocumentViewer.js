@@ -183,7 +183,6 @@ const DocumentViewer = ({
                 ) : null}
                 {hasSides ? (
                     <SegmentedButtons
-                        density="small"
                         value={currentSide}
                         onValueChange={setSide}
                         buttons={sides.map((item) => ({

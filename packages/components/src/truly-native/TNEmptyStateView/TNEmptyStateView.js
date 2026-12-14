@@ -19,12 +19,15 @@ const ICON_SIZE = 48;
  * `{title, description, buttonName?, buttonIcon?, onPress?, buttonDisabled?, error?}`. `buttonDisabled` disables the
  * action (one on its way, which `isLoading` shows); `error` says what the action met, under it.
  *
+ * The action is an outlined button on every empty state, as EmptyState and ErrorState draw it: one role, one look
+ * (owner, 2026-12-14; MD3 has no empty-state guidance, so the library's own choice holds everywhere).
+ *
  * `icon` (a Material icon name), at MD3's largest icon size (ICON_SIZE), in `onSurfaceVariant`, above the title and
  * description (owner, 2026-12-05; on 2026-12-04 it stood alone), 16 apart as they are. It is decorative: the title says
  * what the empty page is.
  */
 const TNEmptyStateView = ({
-    buttonMode = 'contained',
+    buttonMode = 'outlined',
     titleVariant = 'headlineMedium',
     bodyVariant = 'bodyMedium',
     image,

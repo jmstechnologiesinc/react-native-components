@@ -292,7 +292,11 @@
         "profilePhoto": "Profile photo",
         "noProfilePhoto": "No profile photo",
         "removeOne": "Remove one",
-        "addOne": "Add one"
+        "addOne": "Add one",
+        "showSecret": "Show %{label}",
+        "hideSecret": "Hide %{label}",
+        "changePhoto": "Change photo",
+        "recenterMap": "Re-center map"
     },
     "noLocation": "No location",
     "taxCode": "Tax code",

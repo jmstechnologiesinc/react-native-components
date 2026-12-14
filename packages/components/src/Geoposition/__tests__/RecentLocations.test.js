@@ -29,6 +29,22 @@ describe('RecentLocations', () => {
         expect(tree.root.findByType(List.Subheader).props.children).toBe('Destination suggestions');
     });
 
+    // MD3's list leading icon: the colour Paper's List.Item hands it, never one of the row's (owner, 2026-12-14).
+    it('draws each address icon in the list icon colour', () => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <RecentLocations locations={[location('1')]} variant="locationHistory" />
+                </Provider>
+            );
+        });
+        const [icon] = tree.root.findAllByType(List.Icon);
+        expect(icon.props.icon).toBe('map-clock-outline');
+        expect(icon.props.color).toBe(appTheme.colors.onSurfaceVariant);
+        act(() => tree.unmount());
+    });
+
     // The pressed address's save waits in its own row (its leading slot), never over the screen.
     it('draws the pending address’s wait in its row and keeps every row unpressable meanwhile', () => {
         // The wait is drawn past MD3's instant wait.

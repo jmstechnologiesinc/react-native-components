@@ -37,7 +37,7 @@ const Breadcrumbs = ({ items, accessibilityLabel, style, testID = 'breadcrumbs' 
                                 </Text>
                             ) : null}
                             {item.onPress && !current ? (
-                                <Button mode="text" compact onPress={item.onPress} testID={item.testID}>
+                                <Button mode="text" onPress={item.onPress} testID={item.testID}>
                                     {item.label}
                                 </Button>
                             ) : (

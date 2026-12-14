@@ -16,8 +16,11 @@ export const FOOTER_TONES = Object.freeze({ primary: 'primary', danger: 'danger'
  * @property {string} [icon]
  * @property {() => void} onPress
  * @property {boolean} [primary] the one contained button; when none says so, the last action that is not
- *     `danger` (an adverse action alone stays outlined: it is never the emphasised default)
- * @property {'primary'|'danger'} [tone] `danger` paints the button in the error colour
+ *     `danger` (an adverse action alone stays outlined: it is never the emphasised default). `primary: false` is never
+ *     that default either: an action that ends no flow (a step through a list, leaving it) is not MD3's filled «final
+ *     action that completes a flow» (Material Web button.md; owner, 2026-12-14)
+ * @property {'primary'|'danger'} [tone] `danger` marks an adverse action: never the contained default. It takes no
+ *     colour of its own: MD3 has no destructive role, the button keeps its mode's colours (owner, 2026-12-14)
  * @property {boolean} [disabled]
  * @property {boolean} [loading] this action is on its way: the wait's one indicator, in its button
  */
@@ -26,27 +29,22 @@ export const FOOTER_TONES = Object.freeze({ primary: 'primary', danger: 'danger'
  * The `ActionGroup.Buttons` entries of a footer's actions: at most one contained button (MD3).
  *
  * @param {FooterAction[]} actions
- * @param {object} colors the theme's colours
  */
-export const footerButtons = (actions, colors) => {
+export const footerButtons = (actions) => {
     const flagged = actions.findIndex((action) => action.primary);
-    const lastSafe = actions.map((action) => action.tone !== FOOTER_TONES.danger).lastIndexOf(true);
+    const lastSafe = actions
+        .map((action) => action.tone !== FOOTER_TONES.danger && action.primary !== false)
+        .lastIndexOf(true);
     const primaryIndex = flagged >= 0 ? flagged : lastSafe;
-    return actions.map((action, index) => {
-        const contained = index === primaryIndex;
-        const danger = action.tone === FOOTER_TONES.danger;
-        return {
-            key: action.key,
-            title: action.label,
-            icon: action.icon,
-            isDisabled: action.disabled,
-            isLoading: action.loading,
-            mode: contained ? 'contained' : 'outlined',
-            textColor: danger && !contained ? colors.error : undefined,
-            theme: danger && contained ? { colors: { primary: colors.error, onPrimary: colors.onError } } : undefined,
-            run: action.onPress,
-        };
-    });
+    return actions.map((action, index) => ({
+        key: action.key,
+        title: action.label,
+        icon: action.icon,
+        isDisabled: action.disabled,
+        isLoading: action.loading,
+        mode: index === primaryIndex ? 'contained' : 'outlined',
+        run: action.onPress,
+    }));
 };
 
 /**
@@ -88,7 +86,7 @@ const PaneFooter = ({
                     </Text>
                 ) : null}
                 <ActionGroup.Buttons
-                    buttons={footerButtons(actions, colors)}
+                    buttons={footerButtons(actions)}
                     isLoading={busy}
                     isStretched={stretched}
                     containerStyle={styles.actions}
