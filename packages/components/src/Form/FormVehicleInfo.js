@@ -234,7 +234,8 @@ const FormVehicleInfo = ({
 };
 
 const styles = StyleSheet.create({
-    // The Retry keeps its own width, at the start under make's error text, not stretched across the column.
+    // The Retry keeps Paper's own button width, at the start under make's error text, not stretched across the
+    // column: as MenuScheduleForm's «add hours» text button under its fields (MenuScheduleForm.js, 68380a1).
     retry: {
         alignSelf: 'flex-start',
     },
