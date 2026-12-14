@@ -17,11 +17,13 @@ import { addFlatCatalog, catalogText, FALLBACK_LOCALE, SUPPORTED_LOCALES } from 
 // cached every visit under that default, so a browser that once opened a Spanish page still carries `i18nextLng=es`,
 // and read as a choice it turned every page without a language in its address Spanish (daxir-qa #354). Only
 // chooseLanguage writes the versioned key, so only a person's own choice counts; the old key is no longer read.
+// The version (owner, 2026-12-14) is how a later change of what a remembered choice means drops the old ones the
+// same way: a new version, not a cleanup of the browser's storage.
 //
 // An address may also name its language in its query: Firebase's custom e-mail action handler receives the user's
 // language as `lang` (`/auth/action?mode=…&oobCode=…&lang=es`), so the page an e-mail opens speaks the e-mail's
 // language (daxir-qa #130). It comes after the path, which still wins, and like the path it is never remembered.
-const CHOSEN_LANGUAGE_KEY = 'daxirChosenLng';
+const CHOSEN_LANGUAGE_KEY = 'daxirChosenLng.v1';
 
 const DETECTION = {
     order: ['path', 'querystring', 'localStorage', 'navigator'],
