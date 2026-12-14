@@ -35,7 +35,7 @@
         "@imagekit/react": "5.0.3",
         "@jmstechnologiesinc/bottom-sheet": "^5.2.16",
         "@jmstechnologiesinc/cart": "^0.1.3",
-        "@jmstechnologiesinc/commons": "^0.1.10",
+        "@jmstechnologiesinc/commons": "^0.1.9",
         "@jmstechnologiesinc/order": "^0.6.0",
         "@jmstechnologiesinc/order-narration": "^0.0.12",
         "@jmstechnologiesinc/partner": "0.3.4",
