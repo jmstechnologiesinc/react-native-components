@@ -30,7 +30,10 @@ import {
 // The time picker is react-native-paper-dates' TimePickerModal, the one Paper's documentation recommends (Paper has
 // none): MD3's dial with its keyboard input a toggle away (m3.material.io › Time pickers). It reads its few words from
 // translations registered by language; the words a reader meets in it — hour, minute — are this catalogue's, so the
-// text audit keeps one source for them.
+// text audit keeps one source for them. A recorded deviation (owner, 2026-12-14): its 12-hour switch reads «AM/PM»
+// and its dial/keyboard toggle is announced «toggle keyboard» in every language, both fixed in the package (0.24.2,
+// AmPmSwitcher.tsx and TimePickerModal.tsx), which is not patched here: untranslatable until the package reads them
+// from its translations.
 const withCatalogClockWords = (translations) => () => ({
     ...translations,
     hour: localized('timeHour'),
