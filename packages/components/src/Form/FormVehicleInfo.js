@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { ActivityIndicator, TextInput } from 'react-native-paper';
+import { ActivityIndicator, HelperText, TextInput } from 'react-native-paper';
 
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
@@ -113,20 +113,28 @@ const FormVehicleInfo = ({
             right: isCatalogPastInstant ? <TextInput.Icon icon={CatalogWait} /> : undefined,
             testID: `vehicle.${field}.loading`,
         });
-    // A make or a model whose slice could not be read: locked, the host's text under make.
+    // A make or a model whose slice could not be read: locked, the host's text under make. That text is no server
+    // error (`errors` holds only those, `{field, code}` of §8.1), so make is put in error through FormField's own
+    // `error` and the text drawn as FieldErrorText draws one: MD3's error text under the field.
     const unreadField = (field, name) => (
-        <FormField
-            mode="outlined"
-            {...marked(field)}
-            errors={
-                field === 'make' ? [...(errors ?? []), { field, code: 'catalogUnread', message: catalogError }] : errors
-            }
-            disabled
-            label={localized(field)}
-            value={name}
-            {...WORDS}
-            testID={`vehicle.${field}.unread`}
-        />
+        <>
+            <FormField
+                mode="outlined"
+                {...marked(field)}
+                errors={errors}
+                error={field === 'make'}
+                disabled
+                label={localized(field)}
+                value={name}
+                {...WORDS}
+                testID={`vehicle.${field}.unread`}
+            />
+            {field === 'make' ? (
+                <HelperText type="error" padding="none" visible={true} testID="error.make">
+                    {catalogError}
+                </HelperText>
+            ) : null}
+        </>
     );
     // A make or a model: picked from the slice when it lists any, typed otherwise.
     const namedField = (field, idField, id, name, options) => {

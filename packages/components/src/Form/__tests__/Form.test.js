@@ -251,11 +251,18 @@ describe('Form.BusinessInfo', () => {
     it('shows the legal name and tax address with the tax id, and reports each by its field', () => {
         const changes = [];
         const tree = render(
-            <Form.BusinessInfo {...BUSINESS} {...LEGAL} inputActionHandler={(field, value) => changes.push([field, value])} />
+            <Form.BusinessInfo
+                {...BUSINESS}
+                {...LEGAL}
+                inputActionHandler={(field, value) => changes.push([field, value])}
+            />
         );
         act(() => inputWithValue(tree, 'Casa Nostra LLC').props.onChangeText('Casa Nostra Inc'));
         act(() => inputWithValue(tree, '9 Elm St, Boston').props.onChangeText('10 Elm St'));
-        expect(changes).toEqual([['legalName', 'Casa Nostra Inc'], ['taxAddress', '10 Elm St']]);
+        expect(changes).toEqual([
+            ['legalName', 'Casa Nostra Inc'],
+            ['taxAddress', '10 Elm St'],
+        ]);
         expect(JSON.stringify(tree.toJSON())).toContain('(EIN)');
         const hidden = render(<Form.BusinessInfo {...BUSINESS} {...LEGAL} showTIN={false} />);
         expect(hidden.root.findAll((node) => node.props.value === 'Casa Nostra LLC')).toHaveLength(0);
@@ -509,7 +516,8 @@ describe('Form.VehicleInfo with the catalogue', () => {
 
         act(() => search().props.onChangeText('mexico'));
         expect(listed()).toEqual(['MX-MEX']);
-        act(() => search().props.onSubmitEditing());
+        // Picked as any option is (Enter picks nothing: audit 2026-12-14).
+        pressable(tree, 'vehicle.licensePlateRegion.MX-MEX');
         expect(reported).toEqual([['licensePlateRegion', 'MX-MEX']]);
     });
 
@@ -603,9 +611,15 @@ describe('Form.VehicleInfo with the catalogue', () => {
         ]);
         expect(drawnInput(tree, 'Tes').textColor).toBe(colors.onSurfaceDisabled);
         expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make')).toHaveLength(0);
-        // The text sits under make, once, as its field error.
+        // The text sits under make, once, as its field error; make is in error, model is not, and no made-up server
+        // error carries it (audit 2026-12-14).
         expect(hostOf(tree, 'error.make').map(textOf)).toEqual(['"Couldn’t load the list of makes and models."']);
         expect(hostOf(tree, 'error.model')).toHaveLength(0);
+        expect(fields.map(({ error }) => Boolean(error))).toEqual([true, false]);
+        const withServerError = unread({ errors: [{ field: 'model', code: 'required' }] });
+        expect(
+            withServerError.root.findAll((node) => Array.isArray(node.props.errors)).map((node) => node.props.errors)
+        ).not.toContainEqual(expect.arrayContaining([expect.objectContaining({ field: 'make' })]));
         // No wait is drawn, even while the host retries.
         const retrying = unread({ loading: true });
         act(() => jest.advanceTimersByTime(1000));
