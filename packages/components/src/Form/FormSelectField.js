@@ -120,8 +120,9 @@ const FormSelectField = ({
             }
         >
             {filterable ? (
-                // Inset as the menu's items are (12dp at the sides) and set off from them by the menu's own 8dp
-                // vertical padding (m3.material.io/components/menus/specs).
+                // Inset as the menu's items are and set off from them by the menu's own vertical padding: Paper's
+                // MD3 values (react-native-paper 5.15 Menu/MenuItem.tsx `containerPadding` 12, Menu.tsx
+                // `paddingVertical: 8`), as theme.spacing.x3 and x2.
                 <View style={{ paddingHorizontal: theme.spacing.x3, paddingBottom: theme.spacing.x2 }}>
                     <TextInput
                         mode="outlined"
