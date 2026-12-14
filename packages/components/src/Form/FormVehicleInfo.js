@@ -1,6 +1,7 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 
-import { ActivityIndicator, HelperText, TextInput } from 'react-native-paper';
+import { ActivityIndicator, Button, HelperText, TextInput } from 'react-native-paper';
 
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
@@ -50,6 +51,10 @@ const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLa
  * would never match one (daxir-qa #361, #285) — with no wait drawn, since nothing is being waited for from them, and
  * the text under make, as its field error (`FieldErrorText`). It wins over `loading`: a retry the host runs after the
  * failure keeps the failure said.
+ *
+ * `onCatalogRetry` (with `catalogError`; optional) is the host's retry of that read, when one can help: its Retry is
+ * drawn under make's error text, beside the field that failed (daxir-qa #361), as a paged list's footer draws its own
+ * (`LoadMoreFooter`). Without it the form draws no retry.
  */
 const FormVehicleInfo = ({
     title,
@@ -72,6 +77,7 @@ const FormVehicleInfo = ({
     flags,
     loading = false,
     catalogError = null,
+    onCatalogRetry,
 }) => {
     // `readOnly` (the console) shows the values without letting them change; it is
     // not `isDisabled` (the app), which greys the fields out.
@@ -133,6 +139,17 @@ const FormVehicleInfo = ({
                 <HelperText type="error" padding="none" visible={true} testID="error.make">
                     {catalogError}
                 </HelperText>
+            ) : null}
+            {field === 'make' && onCatalogRetry ? (
+                <Button
+                    mode="text"
+                    icon="refresh"
+                    onPress={onCatalogRetry}
+                    style={styles.retry}
+                    testID="vehicle.catalog.retry"
+                >
+                    {localized('global.retry')}
+                </Button>
             ) : null}
         </>
     );
@@ -215,5 +232,12 @@ const FormVehicleInfo = ({
         </ScreenWrapper.Container>
     );
 };
+
+const styles = StyleSheet.create({
+    // The Retry keeps its own width, at the start under make's error text, not stretched across the column.
+    retry: {
+        alignSelf: 'flex-start',
+    },
+});
 
 export default FormVehicleInfo;

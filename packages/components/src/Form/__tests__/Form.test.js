@@ -627,6 +627,40 @@ describe('Form.VehicleInfo with the catalogue', () => {
             expect.any(Function)
         );
         expect(hostOf(retrying, 'error.make')).toHaveLength(1);
+        // Without the host's retry the form draws none.
+        expect(tree.root.findAll((node) => node.props.testID === 'vehicle.catalog.retry')).toHaveLength(0);
+    });
+
+    it('draws the host’s catalogue retry under make’s error text, once (daxir-qa #361)', () => {
+        const onCatalogRetry = jest.fn();
+        const tree = render(
+            <Form.VehicleInfo
+                {...CATALOG_VEHICLE}
+                makeId={undefined}
+                modelId={undefined}
+                make=""
+                model=""
+                catalog={{ ...CATALOG, makes: [], models: [] }}
+                catalogError="Couldn’t load the list of makes and models."
+                onCatalogRetry={onCatalogRetry}
+                inputActionHandler={() => {}}
+            />
+        );
+        const retries = tree.root.findAll(
+            (node) => node.props.testID === 'vehicle.catalog.retry' && typeof node.props.onPress === 'function'
+        );
+        expect(retries.map((node) => node.props.mode)).toEqual(['text']);
+        act(() => retries[0].props.onPress());
+        expect(onCatalogRetry).toHaveBeenCalledTimes(1);
+        // Make's section holds its error text and then the Retry, beside the field that failed.
+        const makeSection = tree.root.find(
+            (node) =>
+                node.props.children &&
+                node.findAll((child) => child.props.testID === 'error.make').length > 0 &&
+                node.findAll((child) => child.props.testID === 'vehicle.model.unread').length === 0 &&
+                node.findAll((child) => child.props.testID === 'vehicle.catalog.retry').length > 0
+        );
+        expect(makeSection).toBeDefined();
     });
 
     it('shows a stored make the slice no longer lists by its name', () => {
