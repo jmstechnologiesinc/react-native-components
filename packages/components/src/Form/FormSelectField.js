@@ -19,13 +19,13 @@ import FormField from './FormField';
  * `readOnly` shows the picked label as a read-only field (`FormField`'s `readOnly`): no menu to open, no dropdown
  * icon, not a button, in the enabled colours. `disabled` keeps the greyed field that opens nothing.
  *
- * `filterable` (opt-in; daxir-qa #362, owner 2026-12-14) is for a long list (a catalogue's makes): MD3's editable
- * exposed dropdown, where typing narrows the options. The text is typed in a field at the head of the menu, not in the
- * anchor: on the web Paper's Menu moves the focus to the first focusable element inside it once it opens (so that
- * Tab walks its items), which would take the keyboard away from an editable anchor after the first key; here that
- * same move puts the focus in the search, the phone's keyboard opens with it, Enter picks the first match, Tab walks
- * the matches and Escape closes the menu (Paper), handing the focus back to the field. Matching ignores accents and
- * case (`matchesSearch`); the search starts empty each time the menu opens.
+ * `filterable` (opt-in; daxir-qa #362, owner 2026-12-14) is for a long list (a catalogue's makes), where typing
+ * narrows the options. The text is typed in a field at the head of the menu, not in the anchor as in MD3's editable
+ * exposed dropdown — a deviation the owner kept (2026-12-14): on the web Paper's Menu moves the focus to the first
+ * focusable element inside it once it opens (so that Tab walks its items), which would take the keyboard away from
+ * an editable anchor after the first key; here that same move puts the focus in the search, the phone's keyboard
+ * opens with it, Tab walks the matches and Escape closes the menu (Paper), handing the focus back to the field.
+ * Matching ignores accents and case (`matchesSearch`); the search starts empty each time the menu opens.
  *
  * @param {{label: string, value?: string, displayValue?: string, options: Array<{value: string, label: string}>,
  *     onSelect: (option: {value: string, label: string}) => void, disabled?: boolean, readOnly?: boolean,
@@ -105,11 +105,13 @@ const FormSelectField = ({
                             editable={false}
                             label={label}
                             value={shown}
-                            // Paper draws the icon as an IconButton: without its own onPress it is a focusable
-                            // button that does nothing, and on the web it takes the click (daxir-qa #368).
+                            // Paper draws the icon as an IconButton, and on the web a click on it stopped there and
+                            // opened nothing (daxir-qa #368): it opens what the field opens. The row is the one
+                            // button keyboards and assistive technology reach (WAI-ARIA 1.2: a button's children are
+                            // presentational), so the icon is no tab stop and is hidden from them.
                             right={
                                 disabled ? undefined : (
-                                    <TextInput.Icon icon="menu-down" onPress={open} accessibilityLabel={label} />
+                                    <TextInput.Icon icon="menu-down" onPress={open} focusable={false} aria-hidden />
                                 )
                             }
                         />
@@ -118,15 +120,15 @@ const FormSelectField = ({
             }
         >
             {filterable ? (
+                // Inset as the menu's items are (12dp at the sides) and set off from them by the menu's own 8dp
+                // vertical padding (m3.material.io/components/menus/specs).
                 <View style={{ paddingHorizontal: theme.spacing.x3, paddingBottom: theme.spacing.x2 }}>
                     <TextInput
                         mode="outlined"
-                        dense
                         label={localized('search')}
                         accessibilityLabel={`${localized('search')}: ${label}`}
                         value={query}
                         onChangeText={setQuery}
-                        onSubmitEditing={() => (listed.length ? choose(listed[0]) : undefined)}
                         left={<TextInput.Icon icon="magnify" />}
                         autoFocus
                         autoCorrect={false}

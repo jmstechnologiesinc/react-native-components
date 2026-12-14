@@ -63,10 +63,11 @@ describe('FormSelectField', () => {
         expect(onSelect).toHaveBeenCalledWith(COLORS[1]);
     });
 
-    it('opens its menu from the dropdown icon too, which names the field (daxir-qa #368)', () => {
+    it('opens its menu from the dropdown icon too, which is no second control inside the field (daxir-qa #368)', () => {
         const tree = select();
         const [icon] = dropdownIcons(tree);
-        expect(icon.props.accessibilityLabel).toBe('Color');
+        expect(icon.props).toMatchObject({ focusable: false, 'aria-hidden': true });
+        expect(buttons(tree)[0].props.accessibilityLabel).toBe('Color');
         expect(tree.root.findByType(Menu).props.visible).toBe(false);
 
         act(() => icon.props.onPress());
@@ -126,12 +127,14 @@ describe('FormSelectField', () => {
             expect(listedOf(tree)).toEqual(['Citroën']);
         });
 
-        it('picks the first match with Enter, and starts the search empty when opened again', () => {
+        // Audit 2026-12-14: no source names «Enter picks the first match», so a match is picked as any option is.
+        it('picks a match as any option is picked, never on Enter, and starts the search empty when opened again', () => {
             const onSelect = jest.fn();
             const tree = makeField({ onSelect });
             openMenu(tree);
             act(() => search(tree).props.onChangeText('t'));
-            act(() => search(tree).props.onSubmitEditing());
+            expect(search(tree).props.onSubmitEditing).toBeUndefined();
+            act(() => tree.root.findAllByType(Menu.Item)[0].props.onPress());
             expect(onSelect).toHaveBeenCalledWith(MAKES[0]);
             expect(tree.root.findByType(Menu).props.visible).toBe(false);
 
@@ -139,7 +142,7 @@ describe('FormSelectField', () => {
             expect(search(tree).props.value).toBe('');
         });
 
-        it('says so when nothing matches, and Enter then picks nothing', () => {
+        it('says so when nothing matches', () => {
             const onSelect = jest.fn();
             const tree = makeField({ onSelect });
             openMenu(tree);
@@ -148,7 +151,6 @@ describe('FormSelectField', () => {
             expect(tree.root.findAllByType(Menu.Item).map((item) => item.props.title)).toEqual([
                 'Nothing matches the search.',
             ]);
-            act(() => search(tree).props.onSubmitEditing());
             expect(onSelect).not.toHaveBeenCalled();
         });
 

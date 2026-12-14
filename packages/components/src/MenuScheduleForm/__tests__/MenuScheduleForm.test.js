@@ -105,8 +105,11 @@ describe('a time', () => {
         );
     // The package's TimePickerModal is a memo; the rendered node is its inner component.
     const picker = (root) => root.findAllByType(TimePickerModal.type)[0];
+    // The icon of the field the button `label` names (the icon itself is hidden from assistive technology).
     const clockIcon = (root, label) =>
-        root.findAllByType(TextInput.Icon).find((icon) => icon.props.accessibilityLabel === label);
+        root
+            .findAll((node) => node.props.accessibilityLabel === label && node.props.accessibilityRole === 'button')[0]
+            .findByType(TextInput.Icon);
 
     it.each([
         ['of 12 hours', false, ['9:00 AM', '5:30 PM']],
@@ -116,11 +119,13 @@ describe('a time', () => {
         expect(shownTimes(render(MONDAY))).toEqual(times);
     });
 
-    it("opens the picker from the field's clock icon too, which names the field (daxir-qa #368)", () => {
+    it("opens the picker from the field's clock icon too, which is no second control inside the field (daxir-qa #368)", () => {
         const root = render(MONDAY);
         expect(picker(root)).toBeUndefined();
+        const icon = clockIcon(root, 'End, 5:30 PM');
+        expect(icon.props).toMatchObject({ focusable: false, 'aria-hidden': true });
 
-        act(() => clockIcon(root, 'End, 5:30 PM').props.onPress());
+        act(() => icon.props.onPress());
 
         expect(picker(root).props).toMatchObject({
             visible: true,

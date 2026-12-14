@@ -81,15 +81,12 @@ const TimeField = ({ label, value, error, onChange }) => {
                         label={label}
                         value={time}
                         editable={false}
-                        // Paper draws the icon as an IconButton: without its own onPress it is a focusable button
-                        // that does nothing, and on the web it takes the click before the Pressable (daxir-qa #368).
-                        right={
-                            <TextInput.Icon
-                                icon="clock-outline"
-                                onPress={open}
-                                accessibilityLabel={accessibilityLabel}
-                            />
-                        }
+                        // Paper draws the icon as an IconButton, and on the web a click on it stopped there and
+                        // opened nothing (daxir-qa #368): it opens what the field opens. It is the field's own
+                        // button that keyboards and assistive technology reach, not a second control inside it
+                        // (WAI-ARIA 1.2: a button's children are presentational), so the icon is no tab stop and
+                        // is hidden from them.
+                        right={<TextInput.Icon icon="clock-outline" onPress={open} focusable={false} aria-hidden />}
                     />
                 </View>
             </Pressable>
