@@ -12,13 +12,22 @@ import { addFlatCatalog, catalogText, FALLBACK_LOCALE, SUPPORTED_LOCALES } from 
 // visit to a Spanish page never turns the rest of the site Spanish. `supportedLngs` keeps a path segment that is not
 // a language (`/rides/history`) from being taken for one. Not frozen: the detector writes its own defaults into the
 // options it is given.
+//
+// The remembered choice has a key of its own, not the detector's default `i18nextLng`: before 2026-11-21 the detector
+// cached every visit under that default, so a browser that once opened a Spanish page still carries `i18nextLng=es`,
+// and read as a choice it turned every page without a language in its address Spanish (daxir-qa #354). Only
+// chooseLanguage writes the versioned key, so only a person's own choice counts; the old key is no longer read.
+const CHOSEN_LANGUAGE_KEY = 'daxirChosenLng';
+
 const DETECTION = {
     order: ['path', 'localStorage', 'navigator'],
     lookupFromPathIndex: 1,
+    lookupLocalStorage: CHOSEN_LANGUAGE_KEY,
     caches: [],
 };
 
-// Where a person's own choice of language is kept: the detector's localStorage key, read second in DETECTION.order.
+// Where a person's own choice of language is kept: CHOSEN_LANGUAGE_KEY in localStorage, read after the address in
+// DETECTION.order.
 const CHOSEN_LANGUAGE_CACHES = Object.freeze(['localStorage']);
 
 // ADR-0017 §5.4 — the web twin, made a twin.

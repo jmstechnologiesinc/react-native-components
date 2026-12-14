@@ -19,9 +19,21 @@ import i18n from 'i18next';
 
 import { chooseLanguage, currentLocale } from '../Localization';
 
+// What i18next itself resolves a page to: the detector's candidates, in its order, matched to a supported language.
+const languageOf = (pathname) => {
+    window.location.pathname = pathname;
+    return i18n.services.languageUtils.getBestMatchFromCodes(i18n.services.languageDetector.detect());
+};
+
 describe('the language of a web page', () => {
+    afterEach(() => {
+        window.location.pathname = '/us/es/terms';
+        window.localStorage.removeItem('i18nextLng');
+    });
+
     it('is the one its address names, from the start, and the visit is not remembered', () => {
         expect(currentLocale()).toBe('es');
+        expect(window.localStorage.getItem('daxirChosenLng')).toBeNull();
         expect(window.localStorage.getItem('i18nextLng')).toBeNull();
     });
 
@@ -29,10 +41,24 @@ describe('the language of a web page', () => {
         expect(i18n.services.languageUtils.isSupportedCode('history')).toBe(false);
     });
 
-    it("remembers a person's own choice", async () => {
+    it('ignores the language an older version cached for every visit (daxir-qa #354)', () => {
+        window.localStorage.setItem('i18nextLng', 'es');
+
+        expect(languageOf('/orders')).toBe('en');
+    });
+
+    it("remembers a person's own choice, under its own key", async () => {
         await chooseLanguage('en');
 
         expect(currentLocale()).toBe('en');
-        expect(window.localStorage.getItem('i18nextLng')).toBe('en');
+        expect(window.localStorage.getItem('daxirChosenLng')).toBe('en');
+        expect(window.localStorage.getItem('i18nextLng')).toBeNull();
+    });
+
+    it('reads that choice on a page whose address names no language, after the address', async () => {
+        await chooseLanguage('es');
+
+        expect(languageOf('/orders')).toBe('es');
+        expect(languageOf('/us/en/terms')).toBe('en');
     });
 });
