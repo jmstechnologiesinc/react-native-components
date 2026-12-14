@@ -479,6 +479,40 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(reported).toEqual([['licensePlateRegion', 'DO']]);
     });
 
+    it('finds a plate region by part of its name as typed, accents and case ignored (daxir-qa #362)', () => {
+        const plateRegions = [
+            { value: 'US-MA', label: 'Massachusetts (US-MA)' },
+            { value: 'US-MI', label: 'Michigan (US-MI)' },
+            { value: 'MX-MEX', label: 'Estado de México (MX-MEX)' },
+        ];
+        const reported = [];
+        const tree = render(
+            <Form.VehicleInfo
+                {...CATALOG_VEHICLE}
+                catalog={{ ...CATALOG, plateRegions }}
+                inputActionHandler={(field, value) => reported.push([field, value])}
+            />
+        );
+        const search = () => tree.root.findAll((node) => node.props.testID === 'vehicle.licensePlateRegion.search')[0];
+        const listed = () =>
+            plateRegions
+                .map(({ value }) => value)
+                .filter(
+                    (value) =>
+                        tree.root.findAll((node) => node.props.testID === `vehicle.licensePlateRegion.${value}`)
+                            .length > 0
+                );
+        pressable(tree, 'vehicle.licensePlateRegion');
+
+        act(() => search().props.onChangeText('MASSACH'));
+        expect(listed()).toEqual(['US-MA']);
+
+        act(() => search().props.onChangeText('mexico'));
+        expect(listed()).toEqual(['MX-MEX']);
+        act(() => search().props.onSubmitEditing());
+        expect(reported).toEqual([['licensePlateRegion', 'MX-MEX']]);
+    });
+
     it('C-d: ticks the flags the host hands, reports the whole list, and puts their error under them', () => {
         const flags = [
             { value: 'salvage_title', label: 'Salvage title' },

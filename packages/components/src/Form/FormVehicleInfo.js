@@ -158,8 +158,13 @@ const FormVehicleInfo = ({
               selectField('color', color, catalog.colors, (option) => inputActionHandler('color', option.value)),
               textField('licensePlateNumber', 'licensePlateNumber', licensePlateNumber, CODE),
               catalog.plateRegions?.length
-                  ? selectField('licensePlateRegion', licensePlateRegion, catalog.plateRegions, (option) =>
-                        inputActionHandler('licensePlateRegion', option.value)
+                  ? selectField(
+                        'licensePlateRegion',
+                        licensePlateRegion,
+                        catalog.plateRegions,
+                        (option) => inputActionHandler('licensePlateRegion', option.value),
+                        // Some 57 regions issue plates: typing narrows them, as for makes (daxir-qa #362).
+                        { filterable: true }
                     )
                   : textField('licensePlateRegion', 'licensePlateRegion', licensePlateRegion, CODE),
               textField('vin', 'vinOptional', vin, CODE),
