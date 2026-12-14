@@ -251,18 +251,11 @@ describe('Form.BusinessInfo', () => {
     it('shows the legal name and tax address with the tax id, and reports each by its field', () => {
         const changes = [];
         const tree = render(
-            <Form.BusinessInfo
-                {...BUSINESS}
-                {...LEGAL}
-                inputActionHandler={(field, value) => changes.push([field, value])}
-            />
+            <Form.BusinessInfo {...BUSINESS} {...LEGAL} inputActionHandler={(field, value) => changes.push([field, value])} />
         );
         act(() => inputWithValue(tree, 'Casa Nostra LLC').props.onChangeText('Casa Nostra Inc'));
         act(() => inputWithValue(tree, '9 Elm St, Boston').props.onChangeText('10 Elm St'));
-        expect(changes).toEqual([
-            ['legalName', 'Casa Nostra Inc'],
-            ['taxAddress', '10 Elm St'],
-        ]);
+        expect(changes).toEqual([['legalName', 'Casa Nostra Inc'], ['taxAddress', '10 Elm St']]);
         expect(JSON.stringify(tree.toJSON())).toContain('(EIN)');
         const hidden = render(<Form.BusinessInfo {...BUSINESS} {...LEGAL} showTIN={false} />);
         expect(hidden.root.findAll((node) => node.props.value === 'Casa Nostra LLC')).toHaveLength(0);
