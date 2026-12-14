@@ -529,6 +529,44 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(reported).toEqual([['make', 'Trek ']]);
     });
 
+    it('locks make and model when the catalogue could not be read, with the host’s text under make (daxir-qa #361)', () => {
+        const unread = (props) =>
+            render(
+                <Form.VehicleInfo
+                    {...CATALOG_VEHICLE}
+                    makeId={undefined}
+                    modelId={undefined}
+                    make="Tes"
+                    model=""
+                    catalog={{ ...CATALOG, makes: [], models: [] }}
+                    catalogError="Couldn’t load the list of makes and models."
+                    inputActionHandler={() => {}}
+                    {...props}
+                />
+            );
+        const tree = unread();
+        // Not typed text, which is what «no slice» means, and not a select either.
+        const fields = ['make', 'model'].map(
+            (field) => tree.root.findAll((node) => node.props.testID === `vehicle.${field}.unread`)[0].props
+        );
+        expect(fields.map(({ disabled, onChangeText }) => [disabled, onChangeText])).toEqual([
+            [true, undefined],
+            [true, undefined],
+        ]);
+        expect(drawnInput(tree, 'Tes').textColor).toBe(colors.onSurfaceDisabled);
+        expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make')).toHaveLength(0);
+        // The text sits under make, once, as its field error.
+        expect(hostOf(tree, 'error.make').map(textOf)).toEqual(['"Couldn’t load the list of makes and models."']);
+        expect(hostOf(tree, 'error.model')).toHaveLength(0);
+        // No wait is drawn, even while the host retries.
+        const retrying = unread({ loading: true });
+        act(() => jest.advanceTimersByTime(1000));
+        expect(retrying.root.findAllByType(TextInput.Icon).map((icon) => icon.props.icon)).not.toContainEqual(
+            expect.any(Function)
+        );
+        expect(hostOf(retrying, 'error.make')).toHaveLength(1);
+    });
+
     it('shows a stored make the slice no longer lists by its name', () => {
         const tree = render(
             <Form.VehicleInfo
