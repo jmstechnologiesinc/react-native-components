@@ -319,6 +319,7 @@
     "locationPermissionRequired": "Location permission required",
     "barCodeNumberSearch": "Barcode number search",
     "search": "Search",
+    "selectFieldNoMatches": "Nothing matches the search.",
     "adjustLocation": "Change address",
     "barCodeItemFoundInInventory": "The scanned barcode is already in the inventory.",
     "invalidBarCodeNumber": "Enter a valid barcode number.",

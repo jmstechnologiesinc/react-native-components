@@ -227,6 +227,7 @@ export { default as MenuFilterChip } from './MenuFilterChip/MenuFilterChip';
 export { ChangedHelperText, FieldErrorText, FieldErrorList, FormFieldRefsContext } from './Form/FormField';
 export { useNow } from './useNow';
 export { valueText, EMPTY_VALUE } from './valueText';
+export { matchesSearch } from './matchesSearch';
 export {
     DATE_PATTERN,
     DATE_TIME_PATTERN,

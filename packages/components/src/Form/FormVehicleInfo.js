@@ -141,7 +141,8 @@ const FormVehicleInfo = ({
                       inputActionHandler(idField, option.value);
                       inputActionHandler(field, option.label);
                   },
-                  { displayValue: name }
+                  // A catalogue lists makes and models by the hundred: typing narrows them (daxir-qa #362).
+                  { displayValue: name, filterable: true }
               )
             : textField(field, field, name, WORDS);
     };

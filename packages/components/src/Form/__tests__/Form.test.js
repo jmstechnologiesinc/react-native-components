@@ -17,6 +17,7 @@ import { appTheme } from '../../Theme/appTheme';
 // reaches it too since 0.5.5, through the address suggestions' library.)
 import BusinessInfo from '../FormBusinessInfo';
 import PersonInfo from '../FormPersonInfo';
+import FormSelectField from '../FormSelectField';
 import VehicleInfo from '../FormVehicleInfo';
 import { drawnInput } from './__fixtures__/drawnInput';
 import { installSilentNetwork } from '../../../__tests__/__fixtures__/silentNetwork';
@@ -527,6 +528,19 @@ describe('Form.VehicleInfo with the catalogue', () => {
         act(() => inputWithValue(tree, 'Trek').props.onChangeText('Trek '));
         expect(inputWithValue(tree, 'FX 2').props.editable).not.toBe(false);
         expect(reported).toEqual([['make', 'Trek ']]);
+    });
+
+    it('lets make and model be searched as typed, the short lists not (daxir-qa #362)', () => {
+        const tree = render(<Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} inputActionHandler={() => {}} />);
+        const filterable = tree.root
+            .findAllByType(FormSelectField)
+            .map((node) => [node.props.testID, Boolean(node.props.filterable)]);
+        expect(filterable).toEqual([
+            ['vehicle.vehicleType', false],
+            ['vehicle.make', true],
+            ['vehicle.model', true],
+            ['vehicle.color', false],
+        ]);
     });
 
     it('locks make and model when the catalogue could not be read, with the host’s text under make (daxir-qa #361)', () => {

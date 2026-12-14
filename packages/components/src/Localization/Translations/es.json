@@ -319,6 +319,7 @@
     "locationPermissionRequired": "Permiso de ubicación requerido",
     "barCodeNumberSearch": "Buscar por código de barras",
     "search": "Buscar",
+    "selectFieldNoMatches": "Nada coincide con la búsqueda.",
     "adjustLocation": "Cambiar dirección",
     "barCodeItemFoundInInventory": "El código de barras escaneado ya se encuentra en el inventario.",
     "invalidBarCodeNumber": "Ingresa un número de código de barras válido.",

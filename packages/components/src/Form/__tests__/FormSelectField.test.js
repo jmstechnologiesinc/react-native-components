@@ -63,7 +63,7 @@ describe('FormSelectField', () => {
         expect(onSelect).toHaveBeenCalledWith(COLORS[1]);
     });
 
-    it("opens its menu from the dropdown icon too, which names the field (daxir-qa #368)", () => {
+    it('opens its menu from the dropdown icon too, which names the field (daxir-qa #368)', () => {
         const tree = select();
         const [icon] = dropdownIcons(tree);
         expect(icon.props.accessibilityLabel).toBe('Color');
@@ -92,6 +92,72 @@ describe('FormSelectField', () => {
         // The testID names the field the reader meets: the input itself.
         const input = tree.root.find((node) => node.type === 'TextInput' && node.props.value === 'Silver');
         expect(input.props.testID).toBe('color');
+    });
+
+    describe('with filterable (daxir-qa #362)', () => {
+        const MAKES = [
+            { value: 'vpic:448', label: 'Toyota' },
+            { value: 'vpic:441', label: 'Tesla' },
+            { value: 'dx:citroen', label: 'Citroën' },
+        ];
+        const listedOf = (tree) =>
+            tree.root
+                .findAllByType(Menu.Item)
+                .filter((item) => !item.props.disabled)
+                .map((item) => item.props.title);
+        const search = (tree) => tree.root.findAll((node) => node.props.testID === 'make.search')[0];
+        const openMenu = (tree) =>
+            act(() => tree.root.find((node) => node.props.testID === 'make' && node.props.onPress).props.onPress());
+        const makeField = (props) =>
+            render(
+                <FormSelectField label="Make" options={MAKES} onSelect={() => {}} testID="make" filterable {...props} />
+            );
+
+        it('narrows the options as the search is typed: «tes» finds Tesla, accents and case ignored', () => {
+            const tree = makeField();
+            openMenu(tree);
+            expect(listedOf(tree)).toEqual(['Toyota', 'Tesla', 'Citroën']);
+            expect(search(tree).props).toMatchObject({ autoFocus: true, accessibilityLabel: 'Search: Make' });
+
+            act(() => search(tree).props.onChangeText('tes'));
+            expect(listedOf(tree)).toEqual(['Tesla']);
+
+            act(() => search(tree).props.onChangeText('CITROEN'));
+            expect(listedOf(tree)).toEqual(['Citroën']);
+        });
+
+        it('picks the first match with Enter, and starts the search empty when opened again', () => {
+            const onSelect = jest.fn();
+            const tree = makeField({ onSelect });
+            openMenu(tree);
+            act(() => search(tree).props.onChangeText('t'));
+            act(() => search(tree).props.onSubmitEditing());
+            expect(onSelect).toHaveBeenCalledWith(MAKES[0]);
+            expect(tree.root.findByType(Menu).props.visible).toBe(false);
+
+            openMenu(tree);
+            expect(search(tree).props.value).toBe('');
+        });
+
+        it('says so when nothing matches, and Enter then picks nothing', () => {
+            const onSelect = jest.fn();
+            const tree = makeField({ onSelect });
+            openMenu(tree);
+            act(() => search(tree).props.onChangeText('zzz'));
+            expect(listedOf(tree)).toEqual([]);
+            expect(tree.root.findAllByType(Menu.Item).map((item) => item.props.title)).toEqual([
+                'Nothing matches the search.',
+            ]);
+            act(() => search(tree).props.onSubmitEditing());
+            expect(onSelect).not.toHaveBeenCalled();
+        });
+
+        it('is off by default: no search, every option', () => {
+            const tree = select();
+            act(() => tree.root.find((node) => node.props.testID === 'color' && node.props.onPress).props.onPress());
+            expect(tree.root.findAll((node) => node.props.testID === 'color.search')).toHaveLength(0);
+            expect(tree.root.findAllByType(Menu.Item)).toHaveLength(COLORS.length);
+        });
     });
 
     it('under readOnly shows a stored value the options no longer list by its name', () => {

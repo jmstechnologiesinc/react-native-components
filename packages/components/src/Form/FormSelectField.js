@@ -3,6 +3,9 @@ import { Pressable, View } from 'react-native';
 
 import { Menu, TextInput } from 'react-native-paper';
 
+import { localized } from '../Localization/Localization';
+import { matchesSearch } from '../matchesSearch';
+import { useAppTheme } from '../Theme/appTheme';
 import FormField from './FormField';
 
 /**
@@ -16,10 +19,19 @@ import FormField from './FormField';
  * `readOnly` shows the picked label as a read-only field (`FormField`'s `readOnly`): no menu to open, no dropdown
  * icon, not a button, in the enabled colours. `disabled` keeps the greyed field that opens nothing.
  *
+ * `filterable` (opt-in; daxir-qa #362, owner 2026-12-14) is for a long list (a catalogue's makes): MD3's editable
+ * exposed dropdown, where typing narrows the options. The text is typed in a field at the head of the menu, not in the
+ * anchor: on the web Paper's Menu moves the focus to the first focusable element inside it once it opens (so that
+ * Tab walks its items), which would take the keyboard away from an editable anchor after the first key; here that
+ * same move puts the focus in the search, the phone's keyboard opens with it, Enter picks the first match, Tab walks
+ * the matches and Escape closes the menu (Paper), handing the focus back to the field. Matching ignores accents and
+ * case (`matchesSearch`); the search starts empty each time the menu opens.
+ *
  * @param {{label: string, value?: string, displayValue?: string, options: Array<{value: string, label: string}>,
  *     onSelect: (option: {value: string, label: string}) => void, disabled?: boolean, readOnly?: boolean,
- *     highlighted?: boolean, field?: string, errors?: Array<{field: string, code: string, message?: string}>,
- *     testID?: string}} props option testIDs `<testID>.<value>`; under `readOnly` `testID` is the input's
+ *     highlighted?: boolean, filterable?: boolean, field?: string,
+ *     errors?: Array<{field: string, code: string, message?: string}>, testID?: string}} props option testIDs
+ *     `<testID>.<value>`, the search `<testID>.search`; under `readOnly` `testID` is the input's
  */
 const FormSelectField = ({
     label,
@@ -30,11 +42,14 @@ const FormSelectField = ({
     disabled = false,
     readOnly = false,
     highlighted = false,
+    filterable = false,
     field,
     errors,
     testID,
 }) => {
+    const theme = useAppTheme();
     const [isOpen, setIsOpen] = useState(false);
+    const [query, setQuery] = useState('');
     const selected = options.find((option) => option.value === value);
     const shown = selected?.label ?? displayValue ?? '';
 
@@ -54,18 +69,25 @@ const FormSelectField = ({
         );
     }
 
+    const open = () => {
+        setQuery('');
+        setIsOpen(true);
+    };
     const choose = (option) => {
         setIsOpen(false);
         onSelect(option);
     };
+    const listed = filterable ? options.filter((option) => matchesSearch(option.label, query)) : options;
 
     return (
         <Menu
             visible={isOpen && !disabled}
             onDismiss={() => setIsOpen(false)}
+            // A tap on a match while the phone's keyboard is up picks it, instead of only closing the keyboard.
+            keyboardShouldPersistTaps={filterable ? 'handled' : undefined}
             anchor={
                 <Pressable
-                    onPress={() => setIsOpen(true)}
+                    onPress={open}
                     disabled={disabled}
                     accessibilityRole="button"
                     accessibilityLabel={label}
@@ -87,11 +109,7 @@ const FormSelectField = ({
                             // button that does nothing, and on the web it takes the click (daxir-qa #368).
                             right={
                                 disabled ? undefined : (
-                                    <TextInput.Icon
-                                        icon="menu-down"
-                                        onPress={() => setIsOpen(true)}
-                                        accessibilityLabel={label}
-                                    />
+                                    <TextInput.Icon icon="menu-down" onPress={open} accessibilityLabel={label} />
                                 )
                             }
                         />
@@ -99,7 +117,24 @@ const FormSelectField = ({
                 </Pressable>
             }
         >
-            {options.map((option) => (
+            {filterable ? (
+                <View style={{ paddingHorizontal: theme.spacing.x3, paddingBottom: theme.spacing.x2 }}>
+                    <TextInput
+                        mode="outlined"
+                        dense
+                        label={localized('search')}
+                        accessibilityLabel={`${localized('search')}: ${label}`}
+                        value={query}
+                        onChangeText={setQuery}
+                        onSubmitEditing={() => (listed.length ? choose(listed[0]) : undefined)}
+                        left={<TextInput.Icon icon="magnify" />}
+                        autoFocus
+                        autoCorrect={false}
+                        testID={testID ? `${testID}.search` : undefined}
+                    />
+                </View>
+            ) : null}
+            {listed.map((option) => (
                 <Menu.Item
                     key={option.value}
                     title={option.label}
@@ -107,6 +142,7 @@ const FormSelectField = ({
                     testID={testID ? `${testID}.${option.value}` : undefined}
                 />
             ))}
+            {filterable && !listed.length ? <Menu.Item title={localized('selectFieldNoMatches')} disabled /> : null}
         </Menu>
     );
 };
