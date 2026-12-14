@@ -32,7 +32,15 @@ const OrderQuickOverView = ({
             subtitleNumberOfLines={0}
             right={
                 isRightChevronVisible
-                    ? () => <List.Icon style={{ marginRight: appTheme.spacing.x2 }} icon={MATERIAL_ICONS.chevron} />
+                    ? // A card's icon is primary in MD3 (Material Web v0.192 card icon colour; owner, 2026-12-14):
+                      // Card.Title hands its `right` no colour.
+                      () => (
+                          <List.Icon
+                              style={{ marginRight: appTheme.spacing.x2 }}
+                              icon={MATERIAL_ICONS.chevron}
+                              color={appTheme.colors.primary}
+                          />
+                      )
                     : null
             }
         />

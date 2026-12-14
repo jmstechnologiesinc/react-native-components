@@ -2,8 +2,9 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
-import { Avatar, Button, Card, Text } from 'react-native-paper';
+import { Button, Card, Text } from 'react-native-paper';
 
+import { cardIcon } from '../Landing/listLeading';
 import { useAppTheme } from '../Theme/appTheme';
 import { useInstantWait } from '../useInstantWait';
 import DocumentCovers from './DocumentCovers';
@@ -62,7 +63,7 @@ const DocumentRequirementCard = ({
                 subtitle={subtitle || undefined}
                 titleNumberOfLines={2}
                 subtitleNumberOfLines={2}
-                left={(props) => <Avatar.Icon {...props} icon={MATERIAL_ICONS.document} />}
+                left={cardIcon(MATERIAL_ICONS.document)}
             />
             {hasCovers || note || explanation ? (
                 <Card.Content>

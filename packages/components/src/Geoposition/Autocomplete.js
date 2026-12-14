@@ -35,7 +35,6 @@ const Autocomplete = ({
     currentLocation,
     recentLocations,
     recentLocationVariant,
-    currentLocationIconColor,
     currentLocationVariant,
     isCurrentLocationVisible,
     isRecentLocationVisible,
@@ -165,7 +164,6 @@ const Autocomplete = ({
                         <LocationListItem
                             title={currentLocation?.formattedAddress}
                             description={currentLocation.vicinity}
-                            iconColor={currentLocationIconColor}
                             variant={currentLocationVariant}
                         />
                     </ListSection>

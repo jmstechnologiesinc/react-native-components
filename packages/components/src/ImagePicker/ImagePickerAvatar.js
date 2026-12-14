@@ -1,15 +1,15 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { Avatar as PaperAvatar, TouchableRipple, List } from 'react-native-paper';
+import { TouchableRipple, List } from 'react-native-paper';
 
 import ActionSheet from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ListItem from '../List/ListItem';
 import ListSection from '../List/ListSection';
+import ContainerAvatar from '../ContainerAvatar/ContainerAvatar';
 import PhotoAvatar from '../PhotoAvatar/PhotoAvatar';
 import ImagePickerAPI from './ImagePickerAPI';
 import { localized } from '../Localization/Localization';
-import { appTheme } from '../Theme/appTheme';
 import { IMAGE_SIZE } from '../utils';
 
 import ScreenWrapper from '../ScreenWrapper';
@@ -151,13 +151,18 @@ const Avatar = forwardRef(function Avatar(
     if (variant === 'avatar') {
         trigger = (
             <ScreenWrapper.Section style={{ flexDirection: 'row', justifyContent: 'center' }}>
-                <TouchableRipple rippleColor={appTheme.colors.background} onPress={isDisabled ? null : showActionSheet}>
-                    {photo && photoLqip ? (
-                        <PhotoAvatar uri={photo} lqipUri={photoLqip} size={size} />
-                    ) : photo ? (
-                        <PaperAvatar.Image source={{ uri: photo }} size={size} />
+                {/* Paper's own ripple; an image-only button names its action (Material Web icon-button.md). */}
+                <TouchableRipple
+                    onPress={isDisabled ? null : showActionSheet}
+                    disabled={isDisabled}
+                    accessibilityRole="button"
+                    accessibilityLabel={localized('global.changePhoto')}
+                >
+                    {/* A photo just picked has no LQIP yet: PhotoAvatar draws it without one. */}
+                    {photo ? (
+                        <PhotoAvatar uri={photo} lqipUri={photoLqip || undefined} size={size} />
                     ) : (
-                        <PaperAvatar.Icon icon={icon} size={size} />
+                        <ContainerAvatar icon={icon} size={size} />
                     )}
                 </TouchableRipple>
             </ScreenWrapper.Section>

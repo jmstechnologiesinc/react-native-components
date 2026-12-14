@@ -2,6 +2,7 @@ import React from 'react';
 
 import { ActivityIndicator, List } from 'react-native-paper';
 import ListItem from '../List/ListItem';
+import { iconSlot } from '../ListRow/listSlots';
 import { useInstantWait } from '../useInstantWait';
 import { interpunct } from '@jmstechnologiesinc/commons';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
@@ -33,13 +34,14 @@ export const interpunctLocationListItemDescription = ({ floorNumber, buildingNam
  * An address row. `isLoading` is the row's action on its way: its wait is drawn in the pressed row's leading slot,
  * named `loadingLabel`, not over the screen (m3.material.io, Loading indicator › Placement; Progress indicators ›
  * Accessibility; owner, 2026-12-06), as the partner hub's pending row (Paper's small ActivityIndicator in a List.Item's
- * left slot). `disabled` keeps the row from being pressed again while a row's action is on its way.
+ * left slot). `disabled` keeps the row from being pressed again while a row's action is on its way. Its leading icon
+ * takes the colour Paper's List.Item hands it, MD3's list leading icon (`list-item-leading-icon-color`,
+ * on-surface-variant; owner, 2026-12-14): a row has no colour of its own to give it.
  */
 export const LocationListItem = ({
     title,
     description,
     variant,
-    iconColor,
     titleNumberOfLines = 0,
     descriptionNumberOfLines = 1,
     isLoading = false,
@@ -54,7 +56,7 @@ export const LocationListItem = ({
     if (isPastInstant) {
         left = (props) => <ActivityIndicator style={props.style} accessibilityLabel={loadingLabel} />;
     } else if (variant) {
-        left = (props) => <List.Icon {...props} icon={LOCATION_LIST_ITEM_MAPPING[variant]} color={iconColor} />;
+        left = iconSlot(LOCATION_LIST_ITEM_MAPPING[variant]);
     }
 
     return (

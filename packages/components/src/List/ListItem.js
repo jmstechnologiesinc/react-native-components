@@ -1,7 +1,8 @@
 import React from 'react';
 
 import { List, Text } from 'react-native-paper';
-import { appTheme } from '../Theme/appTheme';
+import { appTheme, useAppTheme } from '../Theme/appTheme';
+import { disabledItemTheme } from './disabledItem';
 import * as JMSList from './List';
 import ListPhoto from './ListPhoto';
 import { useListInsets, withLeadingInset } from './listInsets';
@@ -32,9 +33,11 @@ const ListItem = ({
     titleStyle,
     descriptionStyle,
     metaTitleStyle,
+    disabled,
     ...rests
 }) => {
     const insets = useListInsets();
+    const { colors } = useAppTheme();
     const renderTitle = titleVariant
         ? ({ selectable, titleEllipsizeMode, color }) => (
               <Text
@@ -121,6 +124,8 @@ const ListItem = ({
             titleStyle={titleStyle}
             // Paper's, for a description of one string; lines of it take it above.
             descriptionStyle={descriptionStyle}
+            disabled={disabled}
+            theme={disabledItemTheme(disabled, colors)}
             {...rests}
         />
     );

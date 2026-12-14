@@ -33,7 +33,6 @@ const RecentLocations = ({
                     title={location?.formattedAddress}
                     description={location.vicinity}
                     variant={variant}
-                    iconColor={null}
                     isLoading={pendingLocationId !== null && location?.id === pendingLocationId}
                     loadingLabel={pendingLabel}
                     disabled={pendingLocationId !== null}

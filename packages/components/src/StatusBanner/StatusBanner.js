@@ -26,8 +26,9 @@ const BannerAction = ({ loading, disabled, children, ...rest }) => {
  * (`tones.js`: success, warning, danger, neutral, info; the host theme's `success`/`warning` roles when it declares
  * them), the message in body medium after the tone's icon, the actions as text buttons at the end. Paper's own parts
  * at their own spaces: `Card.Content` alone is 16dp on every side (so the message has as much room under it as above
- * it), `Card.Actions` keeps 8dp around its buttons. The message, icon and actions are drawn in the tone's
- * `onContainer` colour, and the icon defaults to the tone's (`TONE_ICONS`), so the meaning never rests on colour
+ * it), `Card.Actions` keeps 8dp around its buttons. The message and icon are drawn in the tone's `onContainer` colour;
+ * the actions are MD3's text buttons as they are, in `primary` on every tone (Material Web v0.192 text button
+ * `label-text-color`; owner, 2026-12-14), and the icon defaults to the tone's (`TONE_ICONS`), so the meaning never rests on colour
  * alone. It is announced as an alert (polite live region); `visible={false}` draws nothing.
  *
  * `tone={null}` is the UNTONED banner: MD3's filled card as is (`surfaceContainerHighest`, text in `onSurface`,
@@ -55,14 +56,16 @@ const StatusBanner = ({ message, tone = STATUS_TONES.info, icon, actions = [], v
     const colors = toneColors(theme, untoned ? STATUS_TONES.neutral : tone);
     const container = colors.container;
     const onContainer = untoned ? theme.colors.onSurface : colors.onContainer;
-    const actionColor = untoned ? theme.colors.primary : colors.onContainer;
+    // Untoned, the banner is a plain card, whose icon MD3 draws in primary (Material Web v0.192 card icon colour;
+    // owner, 2026-12-14); a tone's icon is its container's «on» colour.
+    const iconColor = untoned ? theme.colors.primary : colors.onContainer;
     const iconSource = icon === undefined && !untoned ? TONE_ICONS[tone] ?? TONE_ICONS[STATUS_TONES.neutral] : icon;
 
     // Only the parts it has: Paper's Card counts every child, an empty one too, and spaces Card.Content by its place
     // among them (alone: 16 above and below; first of two: 16 above only).
     const parts = [
         <Card.Content key="message" style={[styles.message, { gap: theme.spacing.x4 }]}>
-            {iconSource ? <Icon source={iconSource} size={theme.spacing.x6} color={onContainer} /> : null}
+            {iconSource ? <Icon source={iconSource} size={theme.spacing.x6} color={iconColor} /> : null}
             <Text variant="bodyMedium" style={[styles.text, { color: onContainer }]}>
                 {message}
             </Text>
@@ -72,7 +75,7 @@ const StatusBanner = ({ message, tone = STATUS_TONES.info, icon, actions = [], v
         parts.push(
             <Card.Actions key="actions">
                 {actions.map(({ label, ...action }) => (
-                    <BannerAction key={label} mode="text" textColor={actionColor} {...action}>
+                    <BannerAction key={label} mode="text" {...action}>
                         {label}
                     </BannerAction>
                 ))}

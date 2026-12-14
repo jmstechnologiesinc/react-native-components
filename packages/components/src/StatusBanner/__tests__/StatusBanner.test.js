@@ -113,8 +113,24 @@ describe('StatusBanner', () => {
         );
         expect(backgroundOf(untoned)).toBe(appTheme.colors.surfaceContainerHighest);
         expect(iconOf(untoned)).toBe('alert-outline');
+        // A card's icon is primary (Material Web v0.192 card icon colour; owner, 2026-12-14); its text onSurface.
+        expect(untoned.root.findAllByType(Icon)[0].props.color).toBe(appTheme.colors.primary);
         expect(textOf(untoned)).toContain(appTheme.colors.onSurface);
-        expect(untoned.root.findByType(Button).props.textColor).toBe(appTheme.colors.primary);
+        expect(untoned.root.findByType(Button).props.textColor).toBeUndefined();
         expect(iconOf(render(<StatusBanner tone={null} message="No icon" />))).toBeUndefined();
+    });
+
+    it('draws every tone’s actions as MD3’s text button as is, in primary (owner, 2026-12-14)', () => {
+        const toned = render(
+            <StatusBanner
+                tone={STATUS_TONES.danger}
+                message="Catalog failed"
+                actions={[{ label: 'Retry', onPress: jest.fn() }]}
+            />
+        );
+        const action = toned.root.findByType(Button);
+        expect(action.props.mode).toBe('text');
+        // No colour of its own: Paper's text button label is the theme's primary.
+        expect(action.props.textColor).toBeUndefined();
     });
 });

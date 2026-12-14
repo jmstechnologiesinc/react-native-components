@@ -1,12 +1,12 @@
 import React from 'react';
 
 import * as JMSList from '../List/List';
+import ContainerAvatar from '../ContainerAvatar/ContainerAvatar';
 import PhotoAvatar from '../PhotoAvatar/PhotoAvatar';
 import { IMAGE_SIZE, imageKitLogo, imageKitLogoLqip, imageKitStoreAvatar, imageKitStoreAvatarLqip } from '../utils';
 
 import { interpunct, findAccountingItem, ACCOUNTING_ITEMS } from '@jmstechnologiesinc/commons';
 import { formatOrderID } from '@jmstechnologiesinc/order';
-import { Avatar } from 'react-native-paper';
 
 import { statusLabel } from './viewModel';
 
@@ -45,7 +45,7 @@ export const orderLeadingOf = ({ logo, photo, icon = 'car-clock', size = IMAGE_S
     const lqipUri = logo ? imageKitLogoLqip(logo, size) : imageKitStoreAvatarLqip(photo, size);
     return avatarUri
         ? (props) => <PhotoAvatar uri={avatarUri} lqipUri={lqipUri} size={size} style={props.style} />
-        : (props) => <Avatar.Icon icon={icon} size={size} style={props.style} />;
+        : (props) => <ContainerAvatar icon={icon} size={size} style={props.style} />;
 };
 
 const OrderHistoryOrderItem = ({

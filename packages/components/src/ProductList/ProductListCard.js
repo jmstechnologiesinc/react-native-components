@@ -84,7 +84,6 @@ const ProductListCard = ({
                     {favorite ? (
                         <IconButton
                             icon={favorite.selected ? 'heart' : 'heart-outline'}
-                            iconColor={colors.outline}
                             selected={favorite.selected}
                             onPress={favorite.onPress}
                             accessibilityLabel={localized('global.favorite')}

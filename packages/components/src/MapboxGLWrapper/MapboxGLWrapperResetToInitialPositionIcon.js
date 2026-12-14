@@ -3,6 +3,8 @@ import { View } from 'react-native';
 
 import { IconButton } from 'react-native-paper';
 
+import { localized } from '../Localization/Localization';
+
 const MapboxGLWrapperResetToInitialPositionIcon = ({ altitude, onPress }) => {
     return (
         <View
@@ -12,7 +14,13 @@ const MapboxGLWrapperResetToInitialPositionIcon = ({ altitude, onPress }) => {
                 right: 0,
             }}
         >
-            <IconButton icon="crosshairs-gps" mode="contained" onPress={onPress} />
+            {/* An icon-only button names its action (Material Web icon-button.md, aria-label). */}
+            <IconButton
+                icon="crosshairs-gps"
+                mode="contained"
+                onPress={onPress}
+                accessibilityLabel={localized('global.recenterMap')}
+            />
         </View>
     );
 };

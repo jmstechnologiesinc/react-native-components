@@ -292,7 +292,11 @@
         "profilePhoto": "Foto de perfil",
         "noProfilePhoto": "Sin foto de perfil",
         "removeOne": "Quitar uno",
-        "addOne": "Agregar uno"
+        "addOne": "Agregar uno",
+        "showSecret": "Mostrar %{label}",
+        "hideSecret": "Ocultar %{label}",
+        "changePhoto": "Cambiar foto",
+        "recenterMap": "Centrar el mapa"
     },
     "noLocation": "Sin ubicación",
     "taxCode": "Código fiscal",
