@@ -1,5 +1,5 @@
-// A menu's weekly hours editor (owner 2026-12-10): 24 hours by a switch, MD3's time input in the reader's own clock, and
-// a warning for hours that overlap, which does not block the save.
+// A menu's weekly hours editor (owner 2026-12-10): 24 hours by a switch, MD3's time picker (react-native-paper-dates,
+// owner 2026-12-14) in the reader's own clock, and a warning for hours that overlap, which does not block the save.
 let mockUses24HourClock = false;
 jest.mock('react-native-localize', () => ({
     findBestLanguageTag: () => ({ languageTag: 'en', isRTL: false }),
@@ -9,7 +9,8 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Button, HelperText, Provider, Switch, TextInput, TouchableRipple } from 'react-native-paper';
+import { HelperText, IconButton, Provider, Switch, TextInput } from 'react-native-paper';
+import { TimePickerModal } from 'react-native-paper-dates';
 
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
@@ -102,21 +103,10 @@ describe('a time', () => {
         act(() =>
             root.findAll((node) => node.props.accessibilityLabel === label && node.props.onPress)[0].props.onPress()
         );
-    const type = (root, part, text) =>
-        act(() =>
-            root
-                .findAllByType(TextInput)
-                .find((node) => node.props.testID === `time-input-${part}`)
-                .props.onChangeText(text)
-        );
-    const choose = (root, period) =>
-        act(() =>
-            root
-                .findAllByType(TouchableRipple)
-                .filter((node) => node.props.accessibilityRole === 'radio')
-                [period === 'AM' ? 0 : 1].props.onPress()
-        );
-    const button = (root, label) => root.findAllByType(Button).find((node) => node.props.children === label);
+    // The package's TimePickerModal is a memo; the rendered node is its inner component.
+    const picker = (root) => root.findAllByType(TimePickerModal.type)[0];
+    const clockIcon = (root, label) =>
+        root.findAllByType(TextInput.Icon).find((icon) => icon.props.accessibilityLabel === label);
 
     it.each([
         ['of 12 hours', false, ['9:00 AM', '5:30 PM']],
@@ -126,46 +116,73 @@ describe('a time', () => {
         expect(shownTimes(render(MONDAY))).toEqual(times);
     });
 
-    it('is written in the dialog, and kept once accepted', () => {
+    it("opens the picker from the field's clock icon too, which names the field (daxir-qa #368)", () => {
+        const root = render(MONDAY);
+        expect(picker(root)).toBeUndefined();
+
+        act(() => clockIcon(root, 'End, 5:30 PM').props.onPress());
+
+        expect(picker(root).props).toMatchObject({
+            visible: true,
+            label: 'End',
+            hours: 17,
+            minutes: 30,
+            use24HourClock: false,
+            locale: 'en',
+            cancelLabel: 'Cancel',
+            confirmLabel: 'OK',
+        });
+    });
+
+    it('shows the dial first, with the keyboard input a toggle away', () => {
         const root = render(MONDAY);
         open(root, 'End, 5:30 PM');
-        type(root, 'hour', '10');
-        type(root, 'minute', '05');
+        // The package's TimePicker draws the dial or the typed fields by its `inputType`.
+        const mode = () => root.findAll((node) => typeof node.props.inputType === 'string')[0].props.inputType;
+        const toggle = () =>
+            root.findAllByType(IconButton).find((node) => node.props.accessibilityLabel === 'toggle keyboard');
+
+        expect(mode()).toBe('picker');
+        act(() => toggle().props.onPress());
+        expect(mode()).toBe('keyboard');
+        act(() => toggle().props.onPress());
+        expect(mode()).toBe('picker');
+    });
+
+    it('is kept once the picker confirms it, as the server writes times', () => {
+        const root = render(MONDAY);
+        open(root, 'End, 5:30 PM');
         expect(schedule).toEqual(MONDAY);
 
-        act(() => button(root, 'OK').props.onPress());
+        act(() => picker(root).props.onConfirm({ hours: 22, minutes: 5 }));
 
         expect(schedule.monday).toEqual([{ startTime: '09:00', endTime: '22:05' }]);
         expect(shownTimes(root)).toEqual(['9:00 AM', '10:05 PM']);
-        expect(button(root, 'OK')).toBeUndefined();
+        expect(picker(root)).toBeUndefined();
     });
 
-    it('changes between morning and afternoon', () => {
-        const root = render(MONDAY);
-        open(root, 'Start, 9:00 AM');
-        choose(root, 'PM');
-        act(() => button(root, 'OK').props.onPress());
-        expect(schedule.monday[0].startTime).toBe('21:00');
-    });
-
-    it('is not accepted while it is no time, and cancelling keeps the one it had', () => {
+    it('cancelling keeps the one it had', () => {
         const root = render(MONDAY);
         open(root, 'End, 5:30 PM');
-        type(root, 'hour', '13');
-        expect(button(root, 'OK').props.disabled).toBe(true);
-
-        act(() => button(root, 'Cancel').props.onPress());
+        act(() => picker(root).props.onDismiss());
         expect(schedule).toEqual(MONDAY);
+        expect(picker(root)).toBeUndefined();
     });
 
-    it('has no morning or afternoon to choose on a clock of 24 hours', () => {
+    it("is picked on a clock of 24 hours where the reader's is, and midnight as an end is the day's", () => {
         mockUses24HourClock = true;
         const root = render(MONDAY);
         open(root, 'End, 17:30');
-        expect(root.findAll((node) => node.props.accessibilityRole === 'radio')).toEqual([]);
-        type(root, 'hour', '23');
-        act(() => button(root, 'OK').props.onPress());
-        expect(schedule.monday[0].endTime).toBe('23:30');
+        expect(picker(root).props.use24HourClock).toBe(true);
+
+        act(() => picker(root).props.onConfirm({ hours: 0, minutes: 0 }));
+        expect(schedule.monday[0].endTime).toBe('24:00');
+    });
+
+    it('starts from the current time when the stored one is no time', () => {
+        const root = render({ monday: [{ startTime: '09:00', endTime: '' }] });
+        act(() => root.findAllByType(TextInput.Icon)[1].props.onPress());
+        expect(picker(root).props.hours).toBeUndefined();
     });
 });
 

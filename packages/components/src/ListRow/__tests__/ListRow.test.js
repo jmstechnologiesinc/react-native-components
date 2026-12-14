@@ -95,6 +95,13 @@ describe('ListRow', () => {
         }
     });
 
+    it("hands a trailing function the colour List.Item gives its slots (MD3's list trailing icon)", () => {
+        const trailing = jest.fn(() => <Text>open</Text>);
+        const tree = render(<ListRow title="Norm" trailing={trailing} />);
+        expect(textOf(tree)).toContain('open');
+        expect(trailing).toHaveBeenCalledWith(expect.objectContaining({ color: appTheme.colors.onSurfaceVariant }));
+    });
+
     it('lines up with a card (inset false) and takes the rounded destination shape', () => {
         const flush = StyleSheet.flatten(itemOf(render(<ListRow title="A" inset={false} />)).props.style);
         expect(flush.paddingHorizontal).toBe(0);
@@ -105,9 +112,11 @@ describe('ListRow', () => {
 });
 
 describe('list slots', () => {
-    it('caches one icon slot per icon and colour', () => {
+    it('caches one icon slot per icon, drawn in the colour List.Item hands it', () => {
         expect(iconSlot('folder')).toBe(iconSlot('folder'));
-        expect(iconSlot('folder', 'red')).not.toBe(iconSlot('folder'));
+        expect(iconSlot('folder')).not.toBe(iconSlot('file'));
+        const icon = iconSlot('folder')({ color: appTheme.colors.onSurfaceVariant });
+        expect(icon.props.color).toBe(appTheme.colors.onSurfaceVariant);
     });
 
     it('serves a node as given', () => {

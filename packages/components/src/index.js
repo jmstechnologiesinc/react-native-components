@@ -48,6 +48,7 @@ export { default as ButtonWrapper } from './ButtonWrapper/ButtonWrapper';
 // C-35 — the display-only gallery (resolved URIs, no picker).
 export { default as PhotoGalleryDisplay } from './ImagePicker/PhotoGalleryDisplay';
 export { default as PhotoAvatar } from './PhotoAvatar/PhotoAvatar';
+export { default as ContainerAvatar } from './ContainerAvatar/ContainerAvatar';
 export { default as ListPhoto } from './List/ListPhoto';
 export {
     makeLinkingCall,
@@ -227,6 +228,7 @@ export { default as MenuFilterChip } from './MenuFilterChip/MenuFilterChip';
 export { ChangedHelperText, FieldErrorText, FieldErrorList, FormFieldRefsContext } from './Form/FormField';
 export { useNow } from './useNow';
 export { valueText, EMPTY_VALUE } from './valueText';
+export { matchesSearch } from './matchesSearch';
 export {
     DATE_PATTERN,
     DATE_TIME_PATTERN,

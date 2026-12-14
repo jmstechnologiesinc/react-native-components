@@ -1,6 +1,6 @@
 {
     "name": "@jmstechnologiesinc/react-native-components",
-    "version": "0.17.0",
+    "version": "0.18.2",
     "description": "Biblioteca de componentes de interfaz compartida por las aplicaciones de Daxir.",
     "author": "yerloveraaa <yerloveraaa@gmail.com>",
     "homepage": "https://github.com/jmstechnologiesinc/react-native-components#readme",
@@ -26,7 +26,7 @@
         "url": "https://github.com/jmstechnologiesinc/react-native-components/issues"
     },
     "devDependencies": {
-        "@jmstechnologiesinc/partner": "0.3.3",
+        "@jmstechnologiesinc/partner": "0.3.4",
         "prettier": "2.8.8",
         "rimraf": "^3.0.2"
     },
@@ -35,10 +35,10 @@
         "@imagekit/react": "5.0.3",
         "@jmstechnologiesinc/bottom-sheet": "^5.2.16",
         "@jmstechnologiesinc/cart": "^0.1.3",
-        "@jmstechnologiesinc/commons": "^0.1.9",
+        "@jmstechnologiesinc/commons": "^0.1.10",
         "@jmstechnologiesinc/order": "^0.6.0",
         "@jmstechnologiesinc/order-narration": "^0.0.12",
-        "@jmstechnologiesinc/partner": "0.3.3",
+        "@jmstechnologiesinc/partner": "0.3.4",
         "@jmstechnologiesinc/react-native-google-places-autocomplete": "^3.0.0",
         "@jmstechnologiesinc/react-native-image-blur-loading": "^1.2.5",
         "@jmstechnologiesinc/react-native-phone-input": "^2.0.0",
@@ -70,6 +70,7 @@
         "react-native-image-picker": "^8.2.1",
         "react-native-localize": "^3.7.0",
         "react-native-paper": "5.15.5",
+        "react-native-paper-dates": "^0.24.2",
         "react-native-permissions": "^5.5.3",
         "react-native-reanimated": "4.4.1",
         "react-native-safe-area-context": "^5.8.0",

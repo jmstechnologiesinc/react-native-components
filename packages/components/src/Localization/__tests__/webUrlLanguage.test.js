@@ -1,5 +1,6 @@
-// The web twin's language, from its address: a page that names its language (`/us/es/terms`) is shown in it before
-// the first render, the visit is not remembered, and only a person's own choice (chooseLanguage) is.
+// The web twin's language, from its address: a page that names its language (`/us/es/terms`, or `?lang=es` as an
+// e-mail's action link does) is shown in it before the first render, the visit is not remembered, and only a person's
+// own choice (chooseLanguage) is.
 //
 // As web.test.js does, the twin is required by its own path on the native resolution; the detector reads
 // `window.location` and `window.localStorage` at init, which the react-native test environment does not define. The
@@ -19,9 +20,23 @@ import i18n from 'i18next';
 
 import { chooseLanguage, currentLocale } from '../Localization';
 
+// What i18next itself resolves a page to: the detector's candidates, in its order, matched to a supported language.
+const languageOf = (pathname, search = '') => {
+    window.location.pathname = pathname;
+    window.location.search = search;
+    return i18n.services.languageUtils.getBestMatchFromCodes(i18n.services.languageDetector.detect());
+};
+
 describe('the language of a web page', () => {
+    afterEach(() => {
+        window.location.pathname = '/us/es/terms';
+        window.location.search = '';
+        window.localStorage.removeItem('i18nextLng');
+    });
+
     it('is the one its address names, from the start, and the visit is not remembered', () => {
         expect(currentLocale()).toBe('es');
+        expect(window.localStorage.getItem('daxirChosenLng')).toBeNull();
         expect(window.localStorage.getItem('i18nextLng')).toBeNull();
     });
 
@@ -29,10 +44,35 @@ describe('the language of a web page', () => {
         expect(i18n.services.languageUtils.isSupportedCode('history')).toBe(false);
     });
 
-    it("remembers a person's own choice", async () => {
+    it('ignores the language an older version cached for every visit (daxir-qa #354)', () => {
+        window.localStorage.setItem('i18nextLng', 'es');
+
+        expect(languageOf('/orders')).toBe('en');
+    });
+
+    it("remembers a person's own choice, under its own key", async () => {
         await chooseLanguage('en');
 
         expect(currentLocale()).toBe('en');
-        expect(window.localStorage.getItem('i18nextLng')).toBe('en');
+        expect(window.localStorage.getItem('daxirChosenLng')).toBe('en');
+        expect(window.localStorage.getItem('i18nextLng')).toBeNull();
+    });
+
+    it('reads that choice on a page whose address names no language, after the address', async () => {
+        await chooseLanguage('es');
+
+        expect(languageOf('/orders')).toBe('es');
+        expect(languageOf('/us/en/terms')).toBe('en');
+    });
+
+    it("follows the language an e-mail's link names in its query, before a remembered choice (daxir-qa #130)", async () => {
+        await chooseLanguage('en');
+
+        expect(languageOf('/auth/action', '?mode=resetPassword&oobCode=abc&lang=es')).toBe('es');
+        expect(window.localStorage.getItem('daxirChosenLng')).toBe('en');
+    });
+
+    it('lets the path win over the query', () => {
+        expect(languageOf('/us/en/terms', '?lang=es')).toBe('en');
     });
 });

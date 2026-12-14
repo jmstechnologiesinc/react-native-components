@@ -9,6 +9,17 @@ import { useAppTheme } from '../Theme/appTheme';
 import { iconSlot, nodeSlot } from './listSlots';
 import { selectedRowProps } from './selectedRow';
 
+// Paper's `right` for the row's trailing element, centred on the row: a function gets the props Paper hands the slot.
+const trailingSlotOf = (trailing) => {
+    if (!trailing) {
+        return undefined;
+    }
+    if (typeof trailing === 'function') {
+        return (props) => <View style={styles.trailing}>{trailing(props)}</View>;
+    }
+    return nodeSlot(<View style={styles.trailing}>{trailing}</View>);
+};
+
 /**
  * One row of a list: always a Paper `List.Item`, inside a `listitem` (use it inside a `View role="list"`
  * with an accessible name).
@@ -19,11 +30,14 @@ import { selectedRowProps } from './selectedRow';
  *   selection are rounded only beside the window's margin (listInsets.js).
  * - `details` render under the description, inside the row (chips, say); `children` under the row,
  *   inside the same list item.
+ * - `icon` and a `trailing` given as a function take the colour Paper's List.Item hands its slots (MD3's list icons,
+ *   on-surface-variant; owner, 2026-12-14): `trailing={(props) => <List.Icon {...props} icon="…" />}`, as Paper's own
+ *   `right`. A `trailing` node (a word, a chip, a button) keeps its own colours.
  * - `inset` (default true) adds the pane's horizontal padding; false aligns the row with a card's content.
  *   `rounded` draws the MD3 list-destination shape (inset by 12dp, fully rounded).
  *
- * @param {{title: string, description?: string, details?: React.ReactNode, icon?: string, iconColor?: string,
- *     trailing?: React.ReactNode, onPress?: () => void, selected?: boolean, accessibilityLabel?: string,
+ * @param {{title: string, description?: string, details?: React.ReactNode, icon?: string,
+ *     trailing?: React.ReactNode | ((props: {color: string, style?: object}) => React.ReactNode), onPress?: () => void, selected?: boolean, accessibilityLabel?: string,
  *     inset?: boolean, rounded?: boolean, titleNumberOfLines?: number, descriptionNumberOfLines?: number,
  *     testID?: string, children?: React.ReactNode}} props
  */
@@ -32,7 +46,6 @@ const ListRow = ({
     description,
     details,
     icon,
-    iconColor,
     trailing,
     onPress,
     selected = false,
@@ -86,8 +99,8 @@ const ListRow = ({
                     // The destination shape keeps its corner in every state.
                     rounded && { marginHorizontal: spacing.x3, borderRadius: roundness * 4 },
                 ]}
-                left={icon ? withLeadingInset(iconSlot(icon, iconColor), insets.leading) : undefined}
-                right={trailing ? nodeSlot(<View style={styles.trailing}>{trailing}</View>) : undefined}
+                left={icon ? withLeadingInset(iconSlot(icon), insets.leading) : undefined}
+                right={trailingSlotOf(trailing)}
             />
             {children}
         </View>

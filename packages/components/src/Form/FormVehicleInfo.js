@@ -44,6 +44,12 @@ const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLa
  * drawn in the field itself, Paper's small indicator in the input's trailing slot, past MD3's instant wait
  * (`useInstantWait`; m3.material.io, Loading indicator › Usage) and named for assistive technology (Progress
  * indicators › Accessibility); the other fields stay as they are.
+ *
+ * `catalogError` (with `catalog`; a text, or null) says the catalogue slice could not be read, and is what the host
+ * says about it. Make and model stay locked — not typed text, which is what «no slice» means, and a name typed then
+ * would never match one (daxir-qa #361, #285) — with no wait drawn, since nothing is being waited for from them, and
+ * the text under make, as its field error (`FieldErrorText`). It wins over `loading`: a retry the host runs after the
+ * failure keeps the failure said.
  */
 const FormVehicleInfo = ({
     title,
@@ -65,6 +71,7 @@ const FormVehicleInfo = ({
     vin,
     flags,
     loading = false,
+    catalogError = null,
 }) => {
     // `readOnly` (the console) shows the values without letting them change; it is
     // not `isDisabled` (the app), which greys the fields out.
@@ -106,8 +113,24 @@ const FormVehicleInfo = ({
             right: isCatalogPastInstant ? <TextInput.Icon icon={CatalogWait} /> : undefined,
             testID: `vehicle.${field}.loading`,
         });
+    // A make or a model whose slice could not be read: locked, the host's text under make.
+    const unreadField = (field, name) => (
+        <FormField
+            mode="outlined"
+            {...marked(field)}
+            errors={
+                field === 'make' ? [...(errors ?? []), { field, code: 'catalogUnread', message: catalogError }] : errors
+            }
+            disabled
+            label={localized(field)}
+            value={name}
+            {...WORDS}
+            testID={`vehicle.${field}.unread`}
+        />
+    );
     // A make or a model: picked from the slice when it lists any, typed otherwise.
     const namedField = (field, idField, id, name, options) => {
+        if (catalogError) return unreadField(field, name);
         if (loading) return waitingField(field, name);
         return options?.length
             ? selectField(
@@ -118,7 +141,8 @@ const FormVehicleInfo = ({
                       inputActionHandler(idField, option.value);
                       inputActionHandler(field, option.label);
                   },
-                  { displayValue: name }
+                  // A catalogue lists makes and models by the hundred: typing narrows them (daxir-qa #362).
+                  { displayValue: name, filterable: true }
               )
             : textField(field, field, name, WORDS);
     };
@@ -134,8 +158,13 @@ const FormVehicleInfo = ({
               selectField('color', color, catalog.colors, (option) => inputActionHandler('color', option.value)),
               textField('licensePlateNumber', 'licensePlateNumber', licensePlateNumber, CODE),
               catalog.plateRegions?.length
-                  ? selectField('licensePlateRegion', licensePlateRegion, catalog.plateRegions, (option) =>
-                        inputActionHandler('licensePlateRegion', option.value)
+                  ? selectField(
+                        'licensePlateRegion',
+                        licensePlateRegion,
+                        catalog.plateRegions,
+                        (option) => inputActionHandler('licensePlateRegion', option.value),
+                        // Some 57 regions issue plates: typing narrows them, as for makes (daxir-qa #362).
+                        { filterable: true }
                     )
                   : textField('licensePlateRegion', 'licensePlateRegion', licensePlateRegion, CODE),
               textField('vin', 'vinOptional', vin, CODE),

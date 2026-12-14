@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 import { IconButton, Switch } from 'react-native-paper';
 import DraggableFlatList, { ScaleDecorator, NestableScrollContainer } from 'react-native-draggable-flatlist';
-import { appTheme, useAppTheme } from '../Theme/appTheme';
+import { appTheme } from '../Theme/appTheme';
 import { localized } from '../Localization/Localization';
 import { IMAGE_SIZE, imageKitListImage, imageKitListImagelqip } from '../utils';
 import { Item as JMSItem } from '../List/List';
@@ -37,7 +37,6 @@ const photoKey = (item) => (typeof item === 'string' ? item : item?.fileName ?? 
  *     kind?: 'product'|'store'|'vehicle'}} props
  */
 const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' }) => {
-    const { colors } = useAppTheme();
     const [selectedIndex, setSelectedIndex] = useState(0);
     const selectedPhoto = photos?.[selectedIndex] ?? photos?.[0];
     const selectedOptions = kind === 'product' && selectedPhoto ? withPhotoOptions(selectedPhoto) : null;
@@ -72,7 +71,6 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
                         icon={MATERIAL_ICONS.remove}
                         mode="contained"
                         disabled={isDisabled}
-                        iconColor={colors.error}
                         onPress={() => onRemove(index)}
                         style={styles.iconPosition}
                         accessibilityLabel={localized('global.removePhotoOf', position)}

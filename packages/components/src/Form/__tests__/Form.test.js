@@ -17,6 +17,7 @@ import { appTheme } from '../../Theme/appTheme';
 // reaches it too since 0.5.5, through the address suggestions' library.)
 import BusinessInfo from '../FormBusinessInfo';
 import PersonInfo from '../FormPersonInfo';
+import FormSelectField from '../FormSelectField';
 import VehicleInfo from '../FormVehicleInfo';
 import { drawnInput } from './__fixtures__/drawnInput';
 import { installSilentNetwork } from '../../../__tests__/__fixtures__/silentNetwork';
@@ -478,6 +479,40 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(reported).toEqual([['licensePlateRegion', 'DO']]);
     });
 
+    it('finds a plate region by part of its name as typed, accents and case ignored (daxir-qa #362)', () => {
+        const plateRegions = [
+            { value: 'US-MA', label: 'Massachusetts (US-MA)' },
+            { value: 'US-MI', label: 'Michigan (US-MI)' },
+            { value: 'MX-MEX', label: 'Estado de México (MX-MEX)' },
+        ];
+        const reported = [];
+        const tree = render(
+            <Form.VehicleInfo
+                {...CATALOG_VEHICLE}
+                catalog={{ ...CATALOG, plateRegions }}
+                inputActionHandler={(field, value) => reported.push([field, value])}
+            />
+        );
+        const search = () => tree.root.findAll((node) => node.props.testID === 'vehicle.licensePlateRegion.search')[0];
+        const listed = () =>
+            plateRegions
+                .map(({ value }) => value)
+                .filter(
+                    (value) =>
+                        tree.root.findAll((node) => node.props.testID === `vehicle.licensePlateRegion.${value}`)
+                            .length > 0
+                );
+        pressable(tree, 'vehicle.licensePlateRegion');
+
+        act(() => search().props.onChangeText('MASSACH'));
+        expect(listed()).toEqual(['US-MA']);
+
+        act(() => search().props.onChangeText('mexico'));
+        expect(listed()).toEqual(['MX-MEX']);
+        act(() => search().props.onSubmitEditing());
+        expect(reported).toEqual([['licensePlateRegion', 'MX-MEX']]);
+    });
+
     it('C-d: ticks the flags the host hands, reports the whole list, and puts their error under them', () => {
         const flags = [
             { value: 'salvage_title', label: 'Salvage title' },
@@ -527,6 +562,57 @@ describe('Form.VehicleInfo with the catalogue', () => {
         act(() => inputWithValue(tree, 'Trek').props.onChangeText('Trek '));
         expect(inputWithValue(tree, 'FX 2').props.editable).not.toBe(false);
         expect(reported).toEqual([['make', 'Trek ']]);
+    });
+
+    it('lets make and model be searched as typed, the short lists not (daxir-qa #362)', () => {
+        const tree = render(<Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} inputActionHandler={() => {}} />);
+        const filterable = tree.root
+            .findAllByType(FormSelectField)
+            .map((node) => [node.props.testID, Boolean(node.props.filterable)]);
+        expect(filterable).toEqual([
+            ['vehicle.vehicleType', false],
+            ['vehicle.make', true],
+            ['vehicle.model', true],
+            ['vehicle.color', false],
+        ]);
+    });
+
+    it('locks make and model when the catalogue could not be read, with the host’s text under make (daxir-qa #361)', () => {
+        const unread = (props) =>
+            render(
+                <Form.VehicleInfo
+                    {...CATALOG_VEHICLE}
+                    makeId={undefined}
+                    modelId={undefined}
+                    make="Tes"
+                    model=""
+                    catalog={{ ...CATALOG, makes: [], models: [] }}
+                    catalogError="Couldn’t load the list of makes and models."
+                    inputActionHandler={() => {}}
+                    {...props}
+                />
+            );
+        const tree = unread();
+        // Not typed text, which is what «no slice» means, and not a select either.
+        const fields = ['make', 'model'].map(
+            (field) => tree.root.findAll((node) => node.props.testID === `vehicle.${field}.unread`)[0].props
+        );
+        expect(fields.map(({ disabled, onChangeText }) => [disabled, onChangeText])).toEqual([
+            [true, undefined],
+            [true, undefined],
+        ]);
+        expect(drawnInput(tree, 'Tes').textColor).toBe(colors.onSurfaceDisabled);
+        expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make')).toHaveLength(0);
+        // The text sits under make, once, as its field error.
+        expect(hostOf(tree, 'error.make').map(textOf)).toEqual(['"Couldn’t load the list of makes and models."']);
+        expect(hostOf(tree, 'error.model')).toHaveLength(0);
+        // No wait is drawn, even while the host retries.
+        const retrying = unread({ loading: true });
+        act(() => jest.advanceTimersByTime(1000));
+        expect(retrying.root.findAllByType(TextInput.Icon).map((icon) => icon.props.icon)).not.toContainEqual(
+            expect.any(Function)
+        );
+        expect(hostOf(retrying, 'error.make')).toHaveLength(1);
     });
 
     it('shows a stored make the slice no longer lists by its name', () => {

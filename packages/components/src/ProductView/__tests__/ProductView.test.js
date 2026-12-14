@@ -96,4 +96,33 @@ describe('ProductView', () => {
         expect(banners).toHaveLength(1);
         expect(banners[0].props.message).toBe('Not available. Opens at 5:00 PM\nNo pickup Try again later.');
     });
+
+    // daxir-qa #359: the server words how many are left where the store shows its stock; the view only says it.
+    it('says how many are left when the server tells it, as the banner’s last line, and nothing otherwise', () => {
+        const alone = render(<ProductView title="Ajiaco" stockText="Only 3 left" />);
+        expect(alone.root.findAllByType(StatusBanner).map((banner) => banner.props.message)).toEqual(['Only 3 left']);
+
+        const withReason = render(
+            <ProductView title="Ajiaco" fulfillmentMethodErrorMessage="No pickup" stockText="Only 3 left" />
+        );
+        expect(withReason.root.findByType(StatusBanner).props.message).toBe('No pickup Try again later.\nOnly 3 left');
+
+        const untold = render(<ProductView title="Ajiaco" stockText={null} />);
+        expect(untold.root.findAllByType(StatusBanner)).toHaveLength(0);
+    });
+
+    // daxir-qa #363: what the person can do about the refusal («Change address») is the banner's action, and only
+    // with a refusal.
+    it('draws the refusal’s actions in its banner, and none without a refusal', () => {
+        const changeAddress = [{ label: 'Change address', onPress: jest.fn() }];
+        const refused = render(
+            <ProductView title="Ajiaco" refusal="Does not deliver to your address" refusalActions={changeAddress} />
+        );
+        expect(refused.root.findByType(StatusBanner).props.actions).toBe(changeAddress);
+
+        const notRefused = render(
+            <ProductView title="Ajiaco" stockText="Only 3 left" refusalActions={changeAddress} />
+        );
+        expect(notRefused.root.findByType(StatusBanner).props.actions).toBeUndefined();
+    });
 });

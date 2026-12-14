@@ -5,6 +5,7 @@ import { useSafeAreaFrame } from 'react-native-safe-area-context';
 import { middleSnapPointOf } from '../GorhomBottomSheetWrapper/AnimatedBottomSheet';
 import { IconButton } from 'react-native-paper';
 import { appTheme } from '../Theme/appTheme';
+import { localized } from '../Localization/Localization';
 
 const SPACE = appTheme.spacing.x2;
 
@@ -37,7 +38,13 @@ const AnimatedCrosshairsGpsIcon = ({ animatedIndex, animatedPosition, onPress })
 
     return (
         <Animated.View onLayout={handleOnLayout} style={containerStyle}>
-            <IconButton icon="crosshairs-gps" mode="contained" onPress={onPress} />
+            {/* An icon-only button names its action (Material Web icon-button.md, aria-label). */}
+            <IconButton
+                icon="crosshairs-gps"
+                mode="contained"
+                onPress={onPress}
+                accessibilityLabel={localized('global.recenterMap')}
+            />
         </Animated.View>
     );
 };

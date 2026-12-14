@@ -38,8 +38,10 @@ module.exports = {
   // `react-native-url-polyfill` (the URL that @imagekit/javascript needs on native, utils.js) ships ESM too.
   // React Native Paper is resolved through its `react-native` entry (TypeScript sources and PNG assets), so it is
   // transformed too, as its testing guide prescribes.
+  // `react-native-paper-dates` (the menu hours' time picker) is resolved the same way, and its own `color` 5 with
+  // `color-string`, `color-convert` and `color-name` ship ESM only.
   transformIgnorePatterns: [
-    'node_modules/(?!(?:.pnpm/)?((jest-)?react-native|react-native-paper|@react-native(-community|-documents)?|@jmstechnologiesinc|@material/material-color-utilities|react-native-config|react-native-actions-sheet|react-native-gesture-handler|react-native-image-picker|react-native-draggable-flatlist|react-native-reanimated|react-native-worklets|@react-navigation|dinero\\.js|@dinero\\.js|@rnmapbox|react-native-vector-icons|react-native-permissions|react-native-geolocation-service|react-native-applifecycle|react-native-url-polyfill)/)',
+    'node_modules/(?!(?:.pnpm/)?((jest-)?react-native|react-native-paper|react-native-paper-dates|color|color-string|color-convert|color-name|@react-native(-community|-documents)?|@jmstechnologiesinc|@material/material-color-utilities|react-native-config|react-native-actions-sheet|react-native-gesture-handler|react-native-image-picker|react-native-draggable-flatlist|react-native-reanimated|react-native-worklets|@react-navigation|dinero\\.js|@dinero\\.js|@rnmapbox|react-native-vector-icons|react-native-permissions|react-native-geolocation-service|react-native-applifecycle|react-native-url-polyfill)/)',
   ],
 
   // Several modules in the library import the library BY ITS PUBLISHED NAME

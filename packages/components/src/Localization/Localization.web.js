@@ -12,13 +12,27 @@ import { addFlatCatalog, catalogText, FALLBACK_LOCALE, SUPPORTED_LOCALES } from 
 // visit to a Spanish page never turns the rest of the site Spanish. `supportedLngs` keeps a path segment that is not
 // a language (`/rides/history`) from being taken for one. Not frozen: the detector writes its own defaults into the
 // options it is given.
+//
+// The remembered choice has a key of its own, not the detector's default `i18nextLng`: before 2026-11-21 the detector
+// cached every visit under that default, so a browser that once opened a Spanish page still carries `i18nextLng=es`,
+// and read as a choice it turned every page without a language in its address Spanish (daxir-qa #354). Only
+// chooseLanguage writes the versioned key, so only a person's own choice counts; the old key is no longer read.
+//
+// An address may also name its language in its query: Firebase's custom e-mail action handler receives the user's
+// language as `lang` (`/auth/action?mode=…&oobCode=…&lang=es`), so the page an e-mail opens speaks the e-mail's
+// language (daxir-qa #130). It comes after the path, which still wins, and like the path it is never remembered.
+const CHOSEN_LANGUAGE_KEY = 'daxirChosenLng';
+
 const DETECTION = {
-    order: ['path', 'localStorage', 'navigator'],
+    order: ['path', 'querystring', 'localStorage', 'navigator'],
     lookupFromPathIndex: 1,
+    lookupQuerystring: 'lang',
+    lookupLocalStorage: CHOSEN_LANGUAGE_KEY,
     caches: [],
 };
 
-// Where a person's own choice of language is kept: the detector's localStorage key, read second in DETECTION.order.
+// Where a person's own choice of language is kept: CHOSEN_LANGUAGE_KEY in localStorage, read after the address in
+// DETECTION.order.
 const CHOSEN_LANGUAGE_CACHES = Object.freeze(['localStorage']);
 
 // ADR-0017 §5.4 — the web twin, made a twin.

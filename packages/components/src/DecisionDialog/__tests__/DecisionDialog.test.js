@@ -142,12 +142,11 @@ describe('DecisionDialog', () => {
         expect(StyleSheet.flatten(outline.props.style).backgroundColor).toBe(appTheme.colors.elevation.level3);
     });
 
-    it('paints a danger confirmation with the theme error colour, and only a danger one', () => {
+    it('draws a danger confirmation as any other, never in the error colour (MD3 has no destructive role)', () => {
         const danger = render(<DecisionDialog {...base} confirmTone="danger" />);
-        expect(JSON.stringify(danger.toJSON())).toContain(appTheme.colors.error);
-
         const primary = render(<DecisionDialog {...base} />);
-        expect(JSON.stringify(primary.toJSON())).not.toContain(appTheme.colors.error);
+        expect(JSON.stringify(danger.toJSON())).not.toContain(appTheme.colors.error);
+        expect(JSON.stringify(danger.toJSON())).toBe(JSON.stringify(primary.toJSON()));
     });
 
     it('confirms and dismisses', () => {
