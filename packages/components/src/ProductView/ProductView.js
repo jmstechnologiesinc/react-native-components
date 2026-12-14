@@ -25,6 +25,10 @@ import { useSideInset } from '../Layout/LayoutContext';
  * `refusal` is why the server will not sell it now («Available from 6:00 PM»), worded by the server; it heads the
  * product's one banner (messaging program C4: one banner per pane, the most important first).
  *
+ * `stockText` is how many are left («Only 3 left»), worded by the server from the store's count (`availability.
+ * stockText`) where the store shows its stock (daxir-qa #359): the reason the quantity stops where it does. It is the
+ * banner's last line, and is not a reason to try again later; without it nothing is said.
+ *
  * `onClose` closes the preview (shown only when the host passes it: a preview beside the list, whose app bar is not
  * there to go back with). A product without photos draws no gallery; its close stands alone at the trailing end.
  *
@@ -39,6 +43,7 @@ const ProductView = ({
     isOutofStock,
     fulfillmentMethodErrorMessage,
     refusal,
+    stockText,
     onClose,
     onLayoutTitleOffsetY,
 }) => {
@@ -94,14 +99,15 @@ const ProductView = ({
                 {/* The product's one standing message, the app's one banner piece (StatusBanner, MD3's card) in the
                     content's margins, as the screen's menu-closed message (messaging program C4, fault 7). */}
                 {/* One banner for the pane (C4): why the server will not sell it now first (`refusal`, as it words
-                    it), then what else keeps it from the cart. */}
-                {refusal || message.length > 0 ? (
+                    it), then what else keeps it from the cart, then how many are left. */}
+                {refusal || message.length > 0 || stockText ? (
                     <StatusBanner
                         tone={null}
                         icon={TONE_ICONS[STATUS_TONES.neutral]}
                         message={[
                             refusal,
                             message.length > 0 ? `${message.join(', ')} ${localized('global.tryAgainLater')}` : null,
+                            stockText,
                         ]
                             .filter(Boolean)
                             .join('\n')}
