@@ -110,4 +110,19 @@ describe('ProductView', () => {
         const untold = render(<ProductView title="Ajiaco" stockText={null} />);
         expect(untold.root.findAllByType(StatusBanner)).toHaveLength(0);
     });
+
+    // daxir-qa #363: what the person can do about the refusal («Change address») is the banner's action, and only
+    // with a refusal.
+    it('draws the refusal’s actions in its banner, and none without a refusal', () => {
+        const changeAddress = [{ label: 'Change address', onPress: jest.fn() }];
+        const refused = render(
+            <ProductView title="Ajiaco" refusal="Does not deliver to your address" refusalActions={changeAddress} />
+        );
+        expect(refused.root.findByType(StatusBanner).props.actions).toBe(changeAddress);
+
+        const notRefused = render(
+            <ProductView title="Ajiaco" stockText="Only 3 left" refusalActions={changeAddress} />
+        );
+        expect(notRefused.root.findByType(StatusBanner).props.actions).toBeUndefined();
+    });
 });

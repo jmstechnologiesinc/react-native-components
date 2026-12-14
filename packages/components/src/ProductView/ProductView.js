@@ -23,7 +23,9 @@ import { useSideInset } from '../Layout/LayoutContext';
  * in `bodyLarge`, all `onSurface`. Between the parts, 16 (Figma's 18 is off MD3's 4 dp grid).
  *
  * `refusal` is why the server will not sell it now («Available from 6:00 PM»), worded by the server; it heads the
- * product's one banner (messaging program C4: one banner per pane, the most important first).
+ * product's one banner (messaging program C4: one banner per pane, the most important first). `refusalActions` are
+ * what the person can do about it («Change address» when the store does not deliver there; daxir-qa #363), as
+ * StatusBanner's `actions`, drawn only with a refusal.
  *
  * `stockText` is how many are left («Only 3 left»), worded by the server from the store's count (`availability.
  * stockText`) where the store shows its stock (daxir-qa #359): the reason the quantity stops where it does. It is the
@@ -43,6 +45,7 @@ const ProductView = ({
     isOutofStock,
     fulfillmentMethodErrorMessage,
     refusal,
+    refusalActions,
     stockText,
     onClose,
     onLayoutTitleOffsetY,
@@ -111,6 +114,7 @@ const ProductView = ({
                         ]
                             .filter(Boolean)
                             .join('\n')}
+                        actions={refusal && refusalActions ? refusalActions : undefined}
                         testID="product-view-unavailable"
                     />
                 ) : null}
