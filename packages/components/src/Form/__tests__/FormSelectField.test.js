@@ -63,6 +63,17 @@ describe('FormSelectField', () => {
         expect(onSelect).toHaveBeenCalledWith(COLORS[1]);
     });
 
+    it("opens its menu from the dropdown icon too, which names the field (daxir-qa #368)", () => {
+        const tree = select();
+        const [icon] = dropdownIcons(tree);
+        expect(icon.props.accessibilityLabel).toBe('Color');
+        expect(tree.root.findByType(Menu).props.visible).toBe(false);
+
+        act(() => icon.props.onPress());
+
+        expect(tree.root.findByType(Menu).props.visible).toBe(true);
+    });
+
     it('stays a disabled button with no dropdown when disabled, as before', () => {
         const tree = select({ disabled: true });
         expect(dropdownIcons(tree)).toHaveLength(0);

@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 
 import { Pressable, View } from 'react-native';
 
-import { TextInput, IconButton, Button, Portal, HelperText, Switch } from 'react-native-paper';
+import { TextInput, IconButton, Button, HelperText, Switch } from 'react-native-paper';
+import { en, es, registerTranslation, TimePickerModal } from 'react-native-paper-dates';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
 import ListItem from '../List/ListItem';
 import ListSubheader from '../List/ListSubheader';
-import { localized } from '../Localization/Localization';
+import { currentLocale, localized } from '../Localization/Localization';
 import { appTheme } from '../Theme/appTheme';
 
-import TimeInputDialog from './TimeInputDialog';
 import uses24HourClock from './uses24HourClock';
 import {
     ALL_DAY_WEEK,
@@ -21,10 +21,23 @@ import {
     RANGE_PROBLEM,
     rangeProblem,
     rangesOf,
+    timeOf,
     withRangeAdded,
     withRangeRemoved,
     withRangeUpdated,
 } from './utils';
+
+// The time picker is react-native-paper-dates' TimePickerModal, the one Paper's documentation recommends (Paper has
+// none): MD3's dial with its keyboard input a toggle away (m3.material.io › Time pickers). It reads its few words from
+// translations registered by language; the words a reader meets in it — hour, minute — are this catalogue's, so the
+// text audit keeps one source for them.
+const withCatalogClockWords = (translations) => () => ({
+    ...translations,
+    hour: localized('timeHour'),
+    minute: localized('timeMinute'),
+});
+registerTranslation('en', withCatalogClockWords(en));
+registerTranslation('es', withCatalogClockWords(es));
 
 // Why the server would refuse a range, as its hours say it.
 const RANGE_PROBLEM_TEXT = {
@@ -39,20 +52,27 @@ const formattedTime = (value, is24Hour) => {
     return period ? `${time} ${localized(`timePeriod.${period}`)}` : time;
 };
 
+// The picker starts from the time the field holds, in its own 24-hour parts; a time that is none (an invalid stored
+// one) leaves it on the picker's own default, the current time.
+const pickerTimeOf = (value) => {
+    const { hour, minute } = clockOf(value, true);
+    const hours = Number(hour);
+    const minutes = Number(minute);
+
+    return Number.isFinite(hours) && Number.isFinite(minutes) ? { hours, minutes } : {};
+};
+
 const TimeField = ({ label, value, error, onChange }) => {
     const [isOpen, setIsOpen] = useState(false);
     const is24Hour = uses24HourClock();
     const time = formattedTime(value, is24Hour);
+    const accessibilityLabel = `${label}, ${time}`;
+    const open = () => setIsOpen(true);
 
     return (
         <View style={{ flex: 1 }}>
-            {/* The TextInput is not editable, it only shows the value: the touch is taken by the
-                Pressable, which is the only thing that opens the dialog. */}
-            <Pressable
-                onPress={() => setIsOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel={`${label}, ${time}`}
-            >
+            {/* The TextInput is not editable, it only shows the value: the touch is taken by the Pressable. */}
+            <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
                 <View pointerEvents="none">
                     <TextInput
                         mode="outlined"
@@ -61,24 +81,35 @@ const TimeField = ({ label, value, error, onChange }) => {
                         label={label}
                         value={time}
                         editable={false}
-                        right={<TextInput.Icon icon="clock-outline" />}
+                        // Paper draws the icon as an IconButton: without its own onPress it is a focusable button
+                        // that does nothing, and on the web it takes the click before the Pressable (daxir-qa #368).
+                        right={
+                            <TextInput.Icon
+                                icon="clock-outline"
+                                onPress={open}
+                                accessibilityLabel={accessibilityLabel}
+                            />
+                        }
                     />
                 </View>
             </Pressable>
 
+            {/* Mounted while it is open, so it starts each time from the time it is given. */}
             {isOpen ? (
-                <Portal>
-                    <TimeInputDialog
-                        title={label}
-                        value={value}
-                        is24Hour={is24Hour}
-                        onDismiss={() => setIsOpen(false)}
-                        onConfirm={(next) => {
-                            onChange(next);
-                            setIsOpen(false);
-                        }}
-                    />
-                </Portal>
+                <TimePickerModal
+                    visible
+                    label={label}
+                    {...pickerTimeOf(value)}
+                    use24HourClock={is24Hour}
+                    locale={currentLocale()}
+                    cancelLabel={localized('cancel')}
+                    confirmLabel={localized('ok')}
+                    onDismiss={() => setIsOpen(false)}
+                    onConfirm={({ hours, minutes }) => {
+                        onChange(timeOf({ hour: String(hours), minute: String(minutes) }, true));
+                        setIsOpen(false);
+                    }}
+                />
             ) : null}
         </View>
     );

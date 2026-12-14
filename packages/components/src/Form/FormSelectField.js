@@ -83,7 +83,17 @@ const FormSelectField = ({
                             editable={false}
                             label={label}
                             value={shown}
-                            right={disabled ? undefined : <TextInput.Icon icon="menu-down" />}
+                            // Paper draws the icon as an IconButton: without its own onPress it is a focusable
+                            // button that does nothing, and on the web it takes the click (daxir-qa #368).
+                            right={
+                                disabled ? undefined : (
+                                    <TextInput.Icon
+                                        icon="menu-down"
+                                        onPress={() => setIsOpen(true)}
+                                        accessibilityLabel={label}
+                                    />
+                                )
+                            }
                         />
                     </View>
                 </Pressable>
