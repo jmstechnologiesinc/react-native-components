@@ -80,7 +80,12 @@ describe('Form.DriverInfo', () => {
 
     it('keeps the date field’s entry aids while editable', () => {
         const date = dateField(render(<DriverInfo {...DRIVER} />));
-        expect([date.placeholder, date.keyboardType, date.maxLength]).toEqual(['MM/DD/YY', 'numeric', 10]);
+        expect([date.placeholder, date.keyboardType, date.maxLength]).toEqual(['MM/DD/YYYY', 'numeric', 10]);
+    });
+
+    it('names the four-digit format the server takes in the label, which stays while typing (daxir-qa #366)', () => {
+        expect(dateField(render(<DriverInfo {...DRIVER} />)).label).toBe('Date of birth (MM/DD/YYYY)');
+        expect(dateField(render(<DriverInfo {...DRIVER} readOnly />)).label).toBe('Date of birth (MM/DD/YYYY)');
     });
 
     it('marks the highlighted fields and shows the server errors under theirs', () => {

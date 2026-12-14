@@ -68,8 +68,10 @@ const FormDriverInfo = ({
                     errors={errors}
                     highlighted={isHighlighted(highlightFields, 'dateofBirth')}
                     mode="outlined"
-                    label={localized('dateBirth')}
-                    {...(readOnly ? null : { placeholder: 'MM/DD/YY' })}
+                    // The format is in the label, as «Your details» has it: a placeholder disappears once typing
+                    // starts (MD3, WCAG 3.3.2), and the server takes a four-digit year only (daxir-qa #366).
+                    label={localized('driverDateOfBirth')}
+                    {...(readOnly ? null : { placeholder: localized('driverDateFormat') })}
                     value={readOnly && initialDateOfBirth !== undefined ? initialDateOfBirth : dateOfBirth}
                     {...(readOnly ? null : { keyboardType: 'numeric', maxLength: 10 })}
                     onChangeText={(text) =>
