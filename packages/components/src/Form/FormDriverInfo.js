@@ -5,7 +5,7 @@ import { TextInput } from 'react-native-paper';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { handleDateOfBirhtChange } from './utils';
-import SecretInputText from './SecretInputText';
+import SecretInputText, { maskedAutoComplete } from './SecretInputText';
 import FormField, { isHighlighted } from './FormField';
 
 // C-25 — `readOnly`, `highlightFields` and `errors` as on the other forms,
@@ -52,9 +52,9 @@ const FormDriverInfo = ({
                     highlighted={isHighlighted(highlightFields, 'licenseNumer')}
                     mode="outlined"
                     label={localized('driverLicenseNumber')}
-                    // Masked but not a credential: without the hint a browser takes it for a password and fills a
-                    // saved one in, under a label that never floats (Paper never sees an autofilled value).
-                    autoComplete="off"
+                    // Masked but not a credential: a browser would fill a saved password in, under a label that never
+                    // floats (Paper never sees an autofilled value).
+                    autoComplete={maskedAutoComplete()}
                     value={licenseNumer}
                     onChangeText={(text) => inputActionHandler('licenseNumer', text)}
                     {...(secureLicenseNumber ? null : { secureTextEntry: false })}
@@ -89,7 +89,7 @@ const FormDriverInfo = ({
                         highlighted={isHighlighted(highlightFields, 'ssn')}
                         mode="outlined"
                         label={localized('socialSecurityNumber')}
-                        autoComplete="off"
+                        autoComplete={maskedAutoComplete()}
                         value={ssn}
                         onChangeText={(text) => inputActionHandler('ssn', text)}
                         {...locked}

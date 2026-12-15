@@ -2,6 +2,14 @@ import React, { useState } from 'react';
 import { TextInput } from 'react-native-paper';
 
 import { localized } from '../Localization/Localization';
+import { isWeb } from '../accessibility';
+
+/**
+ * The `autoComplete` of a masked field that is no credential (a tax id, a licence). A browser ignores `off` on a masked
+ * field and fills a saved password in, and its e-mail in the field above; it fills nothing under `new-password`. A
+ * phone respects `off`, and under `new-password` would offer to create a password.
+ */
+export const maskedAutoComplete = () => (isWeb() ? 'new-password' : 'off');
 
 // The «show» toggle is an entry aid for whoever types the secret: a disabled
 // input never offered it, and `readOnly` (optional; the partner console, through

@@ -3,6 +3,7 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
+import { Platform } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Banner, Provider, TextInput } from 'react-native-paper';
@@ -132,6 +133,15 @@ describe('Form.DriverInfo', () => {
         const tree = render(<DriverInfo {...DRIVER} />);
         expect(inputWithValue(tree, 'D1234567').props.autoComplete).toBe('off');
         expect(inputWithValue(tree, '123456789').props.autoComplete).toBe('off');
+    });
+
+    // A browser ignores `off` on a masked field and fills a saved password in.
+    it('keeps a browser from filling a saved password in the masked licence and SSN', () => {
+        const os = jest.replaceProperty(Platform, 'OS', 'web');
+        const tree = render(<DriverInfo {...DRIVER} />);
+        expect(inputWithValue(tree, 'D1234567').props.autoComplete).toBe('new-password');
+        expect(inputWithValue(tree, '123456789').props.autoComplete).toBe('new-password');
+        os.restore();
     });
 
     it('keeps the licence secure and the SSN field by default', () => {
