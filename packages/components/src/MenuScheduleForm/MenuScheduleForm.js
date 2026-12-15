@@ -30,7 +30,10 @@ import {
 // The time picker is react-native-paper-dates' TimePickerModal, the one Paper's documentation recommends (Paper has
 // none): MD3's dial with its keyboard input a toggle away (m3.material.io › Time pickers). It reads its few words from
 // translations registered by language; the words a reader meets in it — hour, minute — are this catalogue's, so the
-// text audit keeps one source for them.
+// text audit keeps one source for them. A recorded deviation (owner, 2026-12-14): its 12-hour switch reads «AM/PM»
+// and its dial/keyboard toggle is announced «toggle keyboard» in every language, both fixed in the package (0.24.2,
+// AmPmSwitcher.tsx and TimePickerModal.tsx), which is not patched here: untranslatable until the package reads them
+// from its translations.
 const withCatalogClockWords = (translations) => () => ({
     ...translations,
     hour: localized('timeHour'),
@@ -81,15 +84,12 @@ const TimeField = ({ label, value, error, onChange }) => {
                         label={label}
                         value={time}
                         editable={false}
-                        // Paper draws the icon as an IconButton: without its own onPress it is a focusable button
-                        // that does nothing, and on the web it takes the click before the Pressable (daxir-qa #368).
-                        right={
-                            <TextInput.Icon
-                                icon="clock-outline"
-                                onPress={open}
-                                accessibilityLabel={accessibilityLabel}
-                            />
-                        }
+                        // Paper draws the icon as an IconButton, and on the web a click on it stopped there and
+                        // opened nothing (daxir-qa #368): it opens what the field opens. It is the field's own
+                        // button that keyboards and assistive technology reach, not a second control inside it
+                        // (WAI-ARIA 1.2: a button's children are presentational), so the icon is no tab stop and
+                        // is hidden from them.
+                        right={<TextInput.Icon icon="clock-outline" onPress={open} focusable={false} aria-hidden />}
                     />
                 </View>
             </Pressable>

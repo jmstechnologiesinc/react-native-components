@@ -36,7 +36,7 @@ describe('the language of a web page', () => {
 
     it('is the one its address names, from the start, and the visit is not remembered', () => {
         expect(currentLocale()).toBe('es');
-        expect(window.localStorage.getItem('daxirChosenLng')).toBeNull();
+        expect(window.localStorage.getItem('daxirChosenLng.v1')).toBeNull();
         expect(window.localStorage.getItem('i18nextLng')).toBeNull();
     });
 
@@ -54,8 +54,15 @@ describe('the language of a web page', () => {
         await chooseLanguage('en');
 
         expect(currentLocale()).toBe('en');
-        expect(window.localStorage.getItem('daxirChosenLng')).toBe('en');
+        expect(window.localStorage.getItem('daxirChosenLng.v1')).toBe('en');
         expect(window.localStorage.getItem('i18nextLng')).toBeNull();
+    });
+
+    it('ignores a choice kept under the unversioned key the 0.18 releases wrote', () => {
+        window.localStorage.setItem('daxirChosenLng', 'es');
+
+        expect(languageOf('/orders')).toBe('en');
+        window.localStorage.removeItem('daxirChosenLng');
     });
 
     it('reads that choice on a page whose address names no language, after the address', async () => {
@@ -69,7 +76,7 @@ describe('the language of a web page', () => {
         await chooseLanguage('en');
 
         expect(languageOf('/auth/action', '?mode=resetPassword&oobCode=abc&lang=es')).toBe('es');
-        expect(window.localStorage.getItem('daxirChosenLng')).toBe('en');
+        expect(window.localStorage.getItem('daxirChosenLng.v1')).toBe('en');
     });
 
     it('lets the path win over the query', () => {
