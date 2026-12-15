@@ -422,6 +422,16 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(values).toEqual(['Car', '2021', 'Toyota', 'Camry', 'Silver', 'SMPL001', 'US-MA', '0SAMPLE0VIN000001']);
     });
 
+    it('says the VIN is optional until the host says this vehicle type needs it', () => {
+        const labelled = (catalog, label) =>
+            render(
+                <Form.VehicleInfo {...CATALOG_VEHICLE} catalog={catalog} inputActionHandler={() => {}} />
+            ).root.findAll((node) => node.props.label === localized(label)).length > 0;
+        expect(labelled(CATALOG, 'vinOptional')).toBe(true);
+        expect(labelled({ ...CATALOG, vinRequired: true }, 'vin')).toBe(true);
+        expect(labelled({ ...CATALOG, vinRequired: true }, 'vinOptional')).toBe(false);
+    });
+
     it('#91: with catalog.typeOnly the form is the vehicle type alone', () => {
         const reported = [];
         const tree = render(

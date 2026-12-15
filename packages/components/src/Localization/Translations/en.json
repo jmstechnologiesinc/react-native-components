@@ -474,6 +474,7 @@
     "licensePlateNumber": "License plate number",
     "vehicleType": "Vehicle type",
     "licensePlateRegion": "Plate state or country (e.g. US-MA or DO)",
+    "vin": "VIN",
     "vinOptional": "VIN (optional)",
     "vehicleFlags": "What applies to this vehicle",
     "year": "Year",

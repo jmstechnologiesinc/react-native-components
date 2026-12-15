@@ -24,13 +24,16 @@ const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLa
  * typed text (pinned by `legacyRendering.test.js`).
  *
  * With `catalog` (C-22, additive) it is the market schema (canon §7.11), in the order of canon §9.15: type → year →
- * make → model, then color, plate, plate region and the optional VIN. The host hands the options: the vehicle types
+ * make → model, then color, plate, plate region and the VIN. The host hands the options: the vehicle types
  * and colors labelled from the partner package, the makes and models of the catalogue slice of the vehicle's type
  * and year. A type or year the catalogue has no slice for leaves make and model as typed text, as the server accepts
  * them then (it records the catalogue match, §9.8.6). A pick reports its value under the market name (`vehicleType`,
  * `color`, `licensePlateRegion`); a make or a model reports its id and its name (`makeId` + `make`, `modelId` +
  * `model`), because the server keeps both. The plate region is picked from `catalog.plateRegions` (the regions that
  * issue plates, contract request #62) when the host hands them, typed as an ISO code otherwise.
+ *
+ * With `catalog.vinRequired` the VIN is labelled like every field the save needs; without it, as optional. The server
+ * says it per vehicle type, from the rules of the driver's jurisdiction (partner life cycle 31).
  *
  * With `catalog.flags` (C-d, contract request #77) the owner ticks what applies to the vehicle — a salvage or rebuilt
  * title, a rental, commercial branding — from the options the host labels from the partner package's VEHICLE_FLAG;
@@ -192,7 +195,7 @@ const FormVehicleInfo = ({
                         { filterable: true }
                     )
                   : textField('licensePlateRegion', 'licensePlateRegion', licensePlateRegion, CODE),
-              textField('vin', 'vinOptional', vin, CODE),
+              textField('vin', catalog.vinRequired ? 'vin' : 'vinOptional', vin, CODE),
               ...(catalog.flags?.length
                   ? [
                         <>
