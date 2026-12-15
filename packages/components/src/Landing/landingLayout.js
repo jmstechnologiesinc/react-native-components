@@ -28,7 +28,7 @@ const HERO_PHOTO_ASPECT_RATIOS = Object.freeze([1, 4 / 3, 3 / 2, MEDIA_ASPECT_RA
 /**
  * The hero photograph's frame in a pane `width` dp wide: the tallest of Material's that shows whole in `height` dp (a
  * window too short for any keeps the media frame). One of them, never the pane's own shape: ImageKit then cuts the
- * photograph to the frame exactly, around its people's faces, so the frame itself cuts nothing.
+ * photograph to the frame exactly, around its centre, so the frame itself cuts nothing.
  *
  * @param {number} width
  * @param {number} height

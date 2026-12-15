@@ -69,11 +69,12 @@ const FORMAT = Platform.select({ ios: 'jpg', android: 'webp', default: undefined
 
 // How a photo fills its shape (imagekit.io/docs/image-resize-and-crop). `contain` keeps the whole photo, padded white
 // (owner decision O1; the background ImageKit's e-commerce guide shows for products); `cover` cuts it around its
-// subject; `face` around a face.
+// subject; `face` around a face; `center` around its centre, ImageKit's default, which names no focus.
 const FIT = Object.freeze({
     contain: Object.freeze({ cropMode: 'pad_resize', background: 'FFFFFF' }),
     cover: Object.freeze({ focus: 'auto' }),
     face: Object.freeze({ focus: 'face' }),
+    center: Object.freeze({}),
 });
 
 // «eCommerce, which depend on image quality to drive conversions, can choose a quality level between 85 and 95»
@@ -383,15 +384,16 @@ function imageKitCardLqip(photo, width, aspectRatio = 16 / 9) {
 }
 
 /**
- * A landing page's photo as each platform loads it (imageKitSource), cut to its frame around its people's faces
- * (owner, 2026-12-11: cut around their centre, the square heroes lost the heads), around its centre without any.
+ * A landing page's photo as each platform loads it (imageKitSource), cut to its frame around its centre
+ * (owner, 2026-12-15: the landings' photos are composed for it; cut around the faces, the scenes lost what their people
+ * hold). ImageKit's docs give the face focus to profile pictures (imagekit.io/docs/image-resize-and-crop).
  *
  * @param {{path: string}} photo
  * @param {number} width the frame's width, in dp
  * @param {number} aspectRatio the frame's shape
  */
 function imageKitLandingSource(photo, width, aspectRatio) {
-    return imageKitSource(photo, { aspectRatio, fit: FIT.face, quality: DEFAULT_QUALITY }, width);
+    return imageKitSource(photo, { aspectRatio, fit: FIT.center, quality: DEFAULT_QUALITY }, width);
 }
 
 export {
