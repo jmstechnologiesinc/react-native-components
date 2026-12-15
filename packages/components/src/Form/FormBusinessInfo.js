@@ -11,7 +11,7 @@ import OptionPickerActionSheet from '../OptionPicker/OptionPickerActionSheet';
 import { appTheme } from '../Theme/appTheme';
 
 import SecretInputText from './SecretInputText';
-import FormField, { ChangedHelperText, FieldErrorText, isHighlighted } from './FormField';
+import FormField, { ChangedHelperText, FieldErrorText, isHighlighted, useFormFieldRef } from './FormField';
 
 export const INDUSTRY_LIST = [
     {
@@ -109,6 +109,8 @@ const FormBusinessInfo = ({
     // `readOnly` (the console) shows the values without letting them change; it is
     // not `isDisabled` (the app), which greys the fields out.
     const disabled = Boolean(isDisabled);
+    // The address search is no FormField: it registers here, or a refused address would not get the focus.
+    const locationRef = useFormFieldRef('location');
 
     return (
         <>
@@ -163,6 +165,7 @@ const FormBusinessInfo = ({
                             suggestions have no read-only state, so the console (readOnly) and a locked store
                             (isDisabled) keep the field. */}
                         <AutoCompleteInput
+                            ref={locationRef}
                             title="storeAddress"
                             icon="magnify"
                             value={location ?? ''}
@@ -259,6 +262,8 @@ const FormBusinessInfo = ({
                                 label={localized('legalBusinessName')}
                                 value={legalName}
                                 autoCapitalize="words"
+                                // The company's name, not the person's: the browser offers none of its saved ones.
+                                autoComplete="off"
                                 onChangeText={(text) => inputActionHandler('legalName', text)}
                             />
                             <HelperText>{localized('helpTextLegalBusinessName')}</HelperText>
