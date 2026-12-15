@@ -116,12 +116,13 @@ describe('ImageKit profiles', () => {
         );
     });
 
-    // Owner, 2026-12-11: a landing's photo keeps its people's faces. It is cut to one of the library's shapes, never to
-    // a frame's own size, which made another photo of every pixel of a resized window.
-    it('cuts a landing photo around the faces, to one of the library’s shapes', () => {
+    // Owner, 2026-12-15: a landing's photo is composed to be cut around its centre, ImageKit's default, so its URL names
+    // no focus. It is cut to one of the library's shapes, never to a frame's own size, which made another photo of every
+    // pixel of a resized window (owner, 2026-12-11).
+    it('cuts a landing photo around its centre, to one of the library’s shapes', () => {
         const photo = { path: 'landing/hero-driver.png' };
-        expect(query(imageKitLandingSource(photo, 100, 16 / 9).uri)).toBe('ar-16-9,fo-face,q-80,f-jpg:w-256,c-at_max');
-        expect(query(imageKitLandingSource(photo, 100, 1).uri)).toBe('ar-1-1,fo-face,q-80,f-jpg:w-256,c-at_max');
+        expect(query(imageKitLandingSource(photo, 100, 16 / 9).uri)).toBe('ar-16-9,q-80,f-jpg:w-256,c-at_max');
+        expect(query(imageKitLandingSource(photo, 100, 1).uri)).toBe('ar-1-1,q-80,f-jpg:w-256,c-at_max');
         expect(() => imageKitLandingSource(photo, 100, { width: 570.9, height: 1318 })).toThrow();
     });
 
