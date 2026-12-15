@@ -16,6 +16,7 @@ import { appTheme } from '../../Theme/appTheme';
 // phone-input library imports this package's whole barrel back. (BusinessInfo
 // reaches it too since 0.5.5, through the address suggestions' library.)
 import BusinessInfo from '../FormBusinessInfo';
+import { FormFieldRefsContext } from '../FormField';
 import PersonInfo from '../FormPersonInfo';
 import FormSelectField from '../FormSelectField';
 import VehicleInfo from '../FormVehicleInfo';
@@ -261,6 +262,13 @@ describe('Form.BusinessInfo', () => {
         expect(hidden.root.findAll((node) => node.props.value === 'Casa Nostra LLC')).toHaveLength(0);
     });
 
+    // Paper's TextInput takes React Native's `autoComplete`; without it the web leaves it on.
+    it('turns the autocomplete off on the legal name and the tax id', () => {
+        const tree = render(<Form.BusinessInfo {...BUSINESS} showTIN legalName="Tacos LLC" />);
+        expect(inputWithValue(tree, 'Tacos LLC').props.autoComplete).toBe('off');
+        expect(inputWithValue(tree, BUSINESS.tin).props.autoComplete).toBe('off');
+    });
+
     it('names the tax id on file (masked) instead of showing it', () => {
         const tree = render(<Form.BusinessInfo {...BUSINESS} tin="" tinOnFile="•••••6789" />);
         expect(JSON.stringify(tree.toJSON())).toContain('•••••6789');
@@ -346,6 +354,19 @@ describe('server errors on the forms', () => {
         const lines = hostOf(tree, 'error.location');
         expect(lines).toHaveLength(1);
         expect(textOf(lines[0])).toContain('Address not found');
+    });
+
+    // The host takes the focus to the first refused field by what registers here (FormFieldRefsContext); the address
+    // search is not a FormField, so a refused address used to leave the focus where it was.
+    it('registers the store address search with the host, in its place among the fields', () => {
+        const fieldRefs = {};
+        render(
+            <FormFieldRefsContext.Provider value={fieldRefs}>
+                <Form.BusinessInfo {...BUSINESS} />
+            </FormFieldRefsContext.Provider>
+        );
+        expect(Object.keys(fieldRefs).slice(0, 4)).toEqual(['title', 'description', 'location', 'line2']);
+        expect(typeof fieldRefs.location.focus).toBe('function');
     });
 
     it('ignores errors of fields the form does not render', () => {

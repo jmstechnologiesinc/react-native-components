@@ -15,6 +15,24 @@ import { useAppTheme } from '../Theme/appTheme';
  *  program C5, 2026-12-11). The host provides one object per form; every `FormField` under it registers itself. */
 export const FormFieldRefsContext = createContext(null);
 
+/** The ref that registers an input under its field while it is mounted, so the host can take the focus to it
+ *  (FormFieldRefsContext); a ref the host gave the field still gets the input too. `FormField` uses it, and so does a
+ *  form for an input that is not one (the store's address search). */
+export const useFormFieldRef = (field, hostRef) => {
+    const fieldRefs = useContext(FormFieldRefsContext);
+    return useCallback(
+        (node) => {
+            if (fieldRefs && field) {
+                if (node) fieldRefs[field] = node;
+                else delete fieldRefs[field];
+            }
+            if (typeof hostRef === 'function') hostRef(node);
+            else if (hostRef) hostRef.current = node;
+        },
+        [fieldRefs, field, hostRef]
+    );
+};
+
 export const isHighlighted = (highlightFields, field) =>
     Array.isArray(highlightFields) && highlightFields.includes(field);
 
@@ -118,20 +136,7 @@ const FormField = ({
     ...props
 }) => {
     const theme = useAppTheme();
-    const fieldRefs = useContext(FormFieldRefsContext);
-    // The input registers under its field while mounted, so the host can take the focus to it (FormFieldRefsContext);
-    // a ref the host gave the field still gets the input too.
-    const inputRef = useCallback(
-        (node) => {
-            if (fieldRefs && field) {
-                if (node) fieldRefs[field] = node;
-                else delete fieldRefs[field];
-            }
-            if (typeof hostRef === 'function') hostRef(node);
-            else if (hostRef) hostRef.current = node;
-        },
-        [fieldRefs, field, hostRef]
-    );
+    const inputRef = useFormFieldRef(field, hostRef);
     const hasServerError = errorsOf(errors, field).length > 0;
     const inError = Boolean(error) || hasServerError;
     const showsErrorIcon = inError && Input === TextInput && !props.right;
