@@ -9,6 +9,7 @@ import AutoCompleteInput from '../AutoCompleteInput';
 import { localized } from '../Localization/Localization';
 import OptionPickerActionSheet from '../OptionPicker/OptionPickerActionSheet';
 import { appTheme } from '../Theme/appTheme';
+import { isWeb } from '../accessibility';
 
 import SecretInputText from './SecretInputText';
 import FormField, { ChangedHelperText, FieldErrorText, isHighlighted, useFormFieldRef } from './FormField';
@@ -282,8 +283,10 @@ const FormBusinessInfo = ({
                                         ? `${localized('taxIdentificationNumber')} (${taxIdTypeLabel})`
                                         : localized('taxIdentificationNumber')
                                 }
-                                // Masked but not a credential: no saved password is filled in under its label.
-                                autoComplete="off"
+                                // Masked but not a credential. A browser ignores `off` on a masked field and fills a saved
+                                // password in, and its e-mail in the field above; it fills nothing under `new-password`.
+                                // A phone respects `off`, and under `new-password` would offer to create a password.
+                                autoComplete={isWeb() ? 'new-password' : 'off'}
                                 value={tin}
                                 onChangeText={(text) => inputActionHandler('tin', text)}
                             />

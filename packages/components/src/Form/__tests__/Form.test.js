@@ -2,6 +2,7 @@
 // console reuses, and the header-height crash that kept `BusinessInfo` out of
 // any screen without a navigator.
 import React from 'react';
+import { Platform } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Chip, Provider, TextInput } from 'react-native-paper';
@@ -267,6 +268,14 @@ describe('Form.BusinessInfo', () => {
         const tree = render(<Form.BusinessInfo {...BUSINESS} showTIN legalName="Tacos LLC" />);
         expect(inputWithValue(tree, 'Tacos LLC').props.autoComplete).toBe('off');
         expect(inputWithValue(tree, BUSINESS.tin).props.autoComplete).toBe('off');
+    });
+
+    // A browser ignores `off` on a masked field and fills a saved password in.
+    it('keeps a browser from filling a saved password in the masked tax id', () => {
+        const os = jest.replaceProperty(Platform, 'OS', 'web');
+        const tree = render(<Form.BusinessInfo {...BUSINESS} showTIN />);
+        expect(inputWithValue(tree, BUSINESS.tin).props.autoComplete).toBe('new-password');
+        os.restore();
     });
 
     it('names the tax id on file (masked) instead of showing it', () => {
