@@ -131,6 +131,14 @@ describe('VerificationCodeDialog', () => {
         expect(barOf(tree)).toBeUndefined();
     });
 
+    it('hides the field, keeping its room, only once the indicator is drawn in its place', () => {
+        const { tree } = render({ status: VERIFICATION_CODE_STATUS.checking });
+        const hiding = () => nodeOf(tree, 'verification-code-field').parent.parent.props.style.opacity;
+        expect(hiding()).toBe(1);
+        past(INSTANT_WAIT_MS);
+        expect(hiding()).toBe(0);
+    });
+
     it('draws no indicator, and so keeps no room for one, while it waits for nothing', () => {
         const { tree } = render();
         expect(barOf(tree)).toBeUndefined();

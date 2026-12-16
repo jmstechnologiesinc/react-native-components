@@ -1,9 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import DecisionDialog from '../DecisionDialog/DecisionDialog';
+import LinearProgress from '../LinearProgress/LinearProgress';
 import { localized } from '../Localization/Localization';
+import { useInstantWait } from '../useInstantWait';
 import FormField from './FormField';
+
+const styles = StyleSheet.create({
+    // Over the field's place, the bar in the middle of it.
+    wait: {
+        ...StyleSheet.absoluteFillObject,
+        justifyContent: 'center',
+    },
+});
 
 export const PHONE_NUMBER_VERIFICATION_CODE_LENGTH = 6;
 export function isValidPhoneNumberVerificationCode(code) {
@@ -49,25 +59,52 @@ const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID })
         }
     };
 
+    const checking = status === VERIFICATION_CODE_STATUS.checking;
+    // The field gives way when the bar is drawn, not before: under MD3's instant wait there is no indicator, and a
+    // hidden field with nothing in its place would be a blank flash. Both timers start on the same render.
+    const waiting = useInstantWait(checking);
+
     return (
         <View>
-            <FormField
-                mode="outlined"
-                value={code}
-                onChangeText={change}
-                field="code"
-                errors={error ? [{ field: 'code', message: error }] : []}
-                disabled={!isIdle}
-                keyboardType="numeric"
-                inputMode="numeric"
-                maxLength={codeLength}
-                textContentType="oneTimeCode"
-                autoComplete="one-time-code"
-                accessibilityLabel={codeLabel ?? localized('enterTheVerificationCode')}
-                testID={testID ? `${testID}-field` : undefined}
-            />
-            {/* The error is the form's own error line under its field (FormField › FieldErrorText): it takes room
-                only while there is one, so the field sits 24 dp above the actions as MD3 draws the body. */}
+            {/* While the code is checked the field gives way to the wait: it is hidden, not removed, so the dialog keeps
+                its height and the typed digits stay. The error is the form's own error line under the field
+                (FormField › FieldErrorText): it takes room only while there is one. */}
+            <View
+                style={{ opacity: waiting ? 0 : 1 }}
+                pointerEvents={waiting ? 'none' : 'auto'}
+                aria-hidden={waiting}
+                accessibilityElementsHidden={waiting}
+                importantForAccessibility={waiting ? 'no-hide-descendants' : 'auto'}
+            >
+                <FormField
+                    mode="outlined"
+                    value={code}
+                    onChangeText={change}
+                    field="code"
+                    errors={error ? [{ field: 'code', message: error }] : []}
+                    disabled={!isIdle}
+                    keyboardType="numeric"
+                    inputMode="numeric"
+                    maxLength={codeLength}
+                    textContentType="oneTimeCode"
+                    autoComplete="one-time-code"
+                    accessibilityLabel={codeLabel ?? localized('enterTheVerificationCode')}
+                    testID={testID ? `${testID}-field` : undefined}
+                />
+            </View>
+            {/* The wait (m3.material.io, Progress indicators › Placement: «in the middle of a container»): a linear
+                indicator centred where the field is, drawn past MD3's instant wait (LinearProgress); until then the
+                field stays in view. */}
+            {checking ? (
+                <View style={styles.wait} pointerEvents="none">
+                    <LinearProgress
+                        indeterminate
+                        visible
+                        accessibilityLabel={localized('verifyingCode')}
+                        testID={testID ? `${testID}-progress` : undefined}
+                    />
+                </View>
+            ) : null}
         </View>
     );
 };
@@ -82,7 +119,7 @@ const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID })
  * nothing: the confirmation is the sixth digit. This is the dialog's one deviation from «the confirming action
  * last».
  *
- * While the code is checked everything is locked and a linear indicator waits under the field; while a new code is
+ * While the code is checked everything is locked and a linear indicator waits in the middle, where the field gives way; while a new code is
  * sent the wait is in the resend button, the control that started it. The dialog keeps its last state while it
  * animates out, so it never shows an idle face on its way off the screen.
  *
@@ -132,7 +169,6 @@ const VerificationCodeDialog = ({
             confirmDisabled={shown.resendDisabled}
             busy={shown.status !== VERIFICATION_CODE_STATUS.idle}
             waitInConfirm={shown.status === VERIFICATION_CODE_STATUS.resending}
-            waitOnEdge={shown.status === VERIFICATION_CODE_STATUS.checking ? localized('verifyingCode') : undefined}
             dismissable={dismissable}
             onConfirm={() => onResend()}
             onDismiss={onDismiss}
