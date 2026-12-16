@@ -1,10 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { Button, Dialog, Portal, ProgressBar, Text } from 'react-native-paper';
 
+import { MAX_DIALOG_WIDTH } from '../DecisionDialog/DecisionDialog';
 import { localized } from '../Localization/Localization';
+import { useAppTheme } from '../Theme/appTheme';
 import { useInstantWait } from '../useInstantWait';
 import FormField from './FormField';
+
+const styles = StyleSheet.create({
+    wideDialog: {
+        alignSelf: 'center',
+        width: MAX_DIALOG_WIDTH,
+    },
+    // The text button sits at the start edge; in a column it would stretch across the dialog.
+    resend: {
+        alignSelf: 'flex-start',
+    },
+});
 
 export const PHONE_NUMBER_VERIFICATION_CODE_LENGTH = 6;
 export function isValidPhoneNumberVerificationCode(code) {
@@ -134,14 +148,28 @@ const VerificationCodeDialog = ({
     const isIdle = shown.status === VERIFICATION_CODE_STATUS.idle;
     const isPastInstant = useInstantWait(shown.status === VERIFICATION_CODE_STATUS.resending);
 
+    // The dialog keeps the width it had in the app's basic dialog: at most MAX_DIALOG_WIDTH, centred, on a wide window.
+    const theme = useAppTheme();
+    const { width: windowWidth } = useWindowDimensions();
+    const isWide = windowWidth > MAX_DIALOG_WIDTH + 2 * theme.spacing.x12;
+
     return (
         <Portal>
-            <Dialog visible={visible} dismissable={isIdle && dismissable} onDismiss={onDismiss} testID={testID}>
+            <Dialog
+                visible={visible}
+                dismissable={isIdle && dismissable}
+                onDismiss={onDismiss}
+                style={isWide ? styles.wideDialog : undefined}
+                testID={testID}
+            >
                 <Dialog.Title testID={`${testID}-title`}>
                     {title ?? localized('verificationCodeModalTitle')}
                 </Dialog.Title>
+                {/* One Dialog.Content per piece: Paper's own space between pieces is the 24 dp each one ends with. */}
                 <Dialog.Content>
                     <Text variant="bodyMedium">{description ?? localized('enterTheVerificationCode')}</Text>
+                </Dialog.Content>
+                <Dialog.Content>
                     <CodeField
                         status={shown.status}
                         error={shown.error}
@@ -150,11 +178,14 @@ const VerificationCodeDialog = ({
                         onComplete={onComplete}
                         testID={testID}
                     />
+                </Dialog.Content>
+                <Dialog.Content>
                     <Button
                         mode="text"
                         loading={isPastInstant}
                         disabled={shown.resendDisabled || !isIdle}
                         onPress={() => onResend()}
+                        style={styles.resend}
                         testID={`${testID}-resend`}
                     >
                         {shown.resendLabel ?? localized('resendCodeAction')}

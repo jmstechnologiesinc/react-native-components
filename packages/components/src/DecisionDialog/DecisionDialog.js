@@ -18,7 +18,7 @@ export const CONFIRM_TONES = Object.freeze({ primary: 'primary', danger: 'danger
 // MD3 caps a basic dialog at 560dp. Only a window wide enough to leave room
 // around it gets the cap: on a phone the dialog keeps Paper's own margins, so
 // the mobile layout is unchanged.
-const MAX_DIALOG_WIDTH = 560;
+export const MAX_DIALOG_WIDTH = 560;
 
 const isBlank = (value) => !value || !String(value).trim();
 
