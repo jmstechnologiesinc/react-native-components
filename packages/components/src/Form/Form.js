@@ -6,7 +6,8 @@ export { default as VehicleInfo } from './FormVehicleInfo';
 export { default as PhoneNumber } from './FormPhoneNumber';
 export { default as EmailOrPhoneSwitcher, LOGIN_OPTIONS } from './FormEmailOrPhoneSwitcher';
 export {
-    default as VerificationCode,
+    default as VerificationCodeDialog,
     PHONE_NUMBER_VERIFICATION_CODE_LENGTH,
+    VERIFICATION_CODE_STATUS,
     isValidPhoneNumberVerificationCode,
-} from './FormVerificationCode';
+} from './VerificationCodeDialog';

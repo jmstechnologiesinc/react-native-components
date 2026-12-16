@@ -717,6 +717,8 @@
     "confirmCode": "Confirm code",
     "pleaseValidPhoneNumber": "Enter a valid phone number",
     "resendCode": "Didn't get it? Resend code",
+    "resendCodeAction": "Resend code",
+    "verifyingCode": "Verifying code",
     "verifyYourEmailAddress": "To complete your registration on Daxir, verify your email address.",
     "confirmationEmailAddress": "We have sent a confirmation email to your email address. Please check your inbox and follow the instructions to complete the verification process",
     "failedSendVerificationEmail": "We couldn't send the verification email. Try again.",
