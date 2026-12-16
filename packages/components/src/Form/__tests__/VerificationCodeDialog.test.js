@@ -92,15 +92,17 @@ describe('VerificationCodeDialog', () => {
         type(tree, '123456');
         update({ status: VERIFICATION_CODE_STATUS.checking });
         update({ status: VERIFICATION_CODE_STATUS.idle, error: 'wrong' });
-        type(tree, '12345');
+        expect(nodeOf(tree, 'verification-code-field').props.value).toBe('');
         type(tree, '123456');
         expect(onComplete).toHaveBeenCalledTimes(2);
     });
 
-    it('says why the code was refused, under the field', () => {
-        const { tree } = render({ error: 'That code is not right' });
-        expect(nodeOf(tree, 'verification-code-error').props.visible).toBe(true);
-        expect(nodeOf(tree, 'verification-code-field').props.error).toBe(true);
+    it("says why the code was refused with the form's own error line, which exists only while there is one", () => {
+        const { tree, update } = render();
+        expect(nodeOf(tree, 'error.code')).toBeUndefined();
+        update({ error: 'That code is not right' });
+        expect(nodeOf(tree, 'error.code').props.children).toBe('That code is not right');
+        expect(nodeOf(tree, 'verification-code-field', 'error').props.error).toBe(true);
     });
 
     describe('while the code is checked', () => {
@@ -113,7 +115,7 @@ describe('VerificationCodeDialog', () => {
             expect(nodeOf(tree, 'verification-code-confirm').props.disabled).toBe(true);
         });
 
-        it('waits in a linear indicator, drawn only past the instant wait, not in the resend button', () => {
+        it('waits in a linear indicator on the dialog edge, drawn only past the instant wait, not in the resend button', () => {
             const { tree } = render(checking);
             expect(barOf(tree).props.visible).toBe(false);
             past(INSTANT_WAIT_MS);
@@ -126,7 +128,12 @@ describe('VerificationCodeDialog', () => {
         const { tree } = render({ status: VERIFICATION_CODE_STATUS.resending });
         past(INSTANT_WAIT_MS);
         expect(nodeOf(tree, 'verification-code-confirm').props.loading).toBe(true);
-        expect(barOf(tree).props.visible).toBe(false);
+        expect(barOf(tree)).toBeUndefined();
+    });
+
+    it('draws no indicator, and so keeps no room for one, while it waits for nothing', () => {
+        const { tree } = render();
+        expect(barOf(tree)).toBeUndefined();
     });
 
     it('holds the resend back when its host says so, and says what it waits for in its label', () => {
