@@ -1,11 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { Button } from 'react-native-paper';
 
 import DecisionDialog from '../DecisionDialog/DecisionDialog';
 import LinearProgress from '../LinearProgress/LinearProgress';
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
 import FormField from './FormField';
+
+const styles = StyleSheet.create({
+    // A text button under the field, at its start edge, not stretched across the dialog.
+    resend: {
+        alignSelf: 'flex-start',
+    },
+});
 
 export const PHONE_NUMBER_VERIFICATION_CODE_LENGTH = 6;
 export function isValidPhoneNumberVerificationCode(code) {
@@ -94,17 +103,39 @@ const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID })
 };
 
 /**
+ * «Resend code»: a text button under the field (Firebase's phone sign-in UI offers it there). It is no action of the
+ * dialog: the dialog's one action is Cancel, and the confirmation is the sixth digit. While a new code is sent the
+ * wait is in this button, the control that started it (m3.material.io, Loading indicator › Placement), drawn past
+ * MD3's instant wait; while the code is checked it is locked.
+ */
+const ResendAction = ({ status, label, disabled, onPress, testID }) => {
+    const resending = status === VERIFICATION_CODE_STATUS.resending;
+    const isPastInstant = useInstantWait(resending);
+    return (
+        <Button
+            mode="text"
+            loading={isPastInstant}
+            disabled={disabled || status !== VERIFICATION_CODE_STATUS.idle}
+            onPress={() => onPress()}
+            style={styles.resend}
+            testID={testID ? `${testID}-resend` : undefined}
+        >
+            {label ?? localized('resendCodeAction')}
+        </Button>
+    );
+};
+
+/**
  * The dialog that asks for the one-time code a phone was sent, the app's one for every flow (sign-in, sign-up, a
  * changed number, the step-up, the console's). It decides nothing (K-32): the host sends the code, checks it and says
  * what the dialog waits for (`status`) and what went wrong (`error`); the dialog tells it what the user did.
  *
- * It is MD3's basic dialog (`DecisionDialog`): Cancel, then the one other action. That action is «Resend code»
- * (Firebase's phone sign-in UI offers the same two), which stands in the confirming slot although it confirms
- * nothing: the confirmation is the sixth digit. This is the dialog's one deviation from «the confirming action
- * last».
+ * It is MD3's basic dialog (`DecisionDialog`) with one action, Cancel: the confirmation is the sixth digit, so the
+ * dialog has no confirming action (a deviation from «two actions: one confirming, one dismissing», chosen by the
+ * owner 2026-12-16). «Resend code» is a text button in its body (`ResendAction`).
  *
- * While the code is checked everything is locked and a linear indicator waits in the middle, where the field gives way; while a new code is
- * sent the wait is in the resend button, the control that started it. The dialog keeps its last state while it
+ * While the code is checked everything is locked and a linear indicator waits where the field was; while a new code
+ * is sent the wait is in the resend button, the control that started it. The dialog keeps its last state while it
  * animates out, so it never shows an idle face on its way off the screen.
  *
  * @param {object} props
@@ -149,12 +180,9 @@ const VerificationCodeDialog = ({
             visible={visible}
             title={title ?? localized('verificationCodeModalTitle')}
             description={description ?? localized('enterTheVerificationCode')}
-            confirmLabel={shown.resendLabel ?? localized('resendCodeAction')}
-            confirmDisabled={shown.resendDisabled}
+            dismissLabel={localized('global.cancel')}
             busy={shown.status !== VERIFICATION_CODE_STATUS.idle}
-            waitInConfirm={shown.status === VERIFICATION_CODE_STATUS.resending}
             dismissable={dismissable}
-            onConfirm={() => onResend()}
             onDismiss={onDismiss}
             testID={testID}
         >
@@ -164,6 +192,13 @@ const VerificationCodeDialog = ({
                 codeLength={codeLength}
                 codeLabel={codeLabel}
                 onComplete={onComplete}
+                testID={testID}
+            />
+            <ResendAction
+                status={shown.status}
+                label={shown.resendLabel}
+                disabled={shown.resendDisabled}
+                onPress={onResend}
                 testID={testID}
             />
         </DecisionDialog>

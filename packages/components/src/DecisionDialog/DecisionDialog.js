@@ -39,10 +39,8 @@ const isUnset = (value) => value === undefined || value === null || value === ''
  * in `note.error`.
  *
  * `busy` locks the dialog while the command is in flight: it cannot be
- * dismissed, and confirm shows its progress. When the wait is drawn elsewhere (a progress bar in the body, for a
- * wait the confirm button did not start), `waitInConfirm={false}` keeps the lock without the button's progress
- * (m3.material.io, Loading indicator › Placement: the wait is in the control that started it). `confirmDisabled`
- * is the host's own reason to leave confirm unavailable.
+ * dismissed, and confirm shows its progress. `confirmDisabled` is the host's own reason to leave confirm
+ * unavailable.
  *
  * On the web it is a real modal dialog (WAI-ARIA): `role="dialog"`,
  * `aria-modal` and `aria-labelledby` its title; focus moves into it when it
@@ -81,7 +79,6 @@ const DecisionDialog = ({
     dismissLabel,
     dismissable = true,
     busy = false,
-    waitInConfirm = true,
     confirmDisabled = false,
     onConfirm,
     onDismiss,
@@ -238,7 +235,7 @@ const DecisionDialog = ({
             </Button>
             {isAcknowledgement ? null : (
                 <Button
-                    loading={waitInConfirm && isPastInstant}
+                    loading={isPastInstant}
                     disabled={busy || confirmDisabled || missingChoice || missingNote}
                     onPress={() => onConfirm?.(currentOption)}
                     testID={testID ? `${testID}-confirm` : undefined}

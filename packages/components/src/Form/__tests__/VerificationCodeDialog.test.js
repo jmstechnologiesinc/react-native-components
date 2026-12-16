@@ -61,10 +61,11 @@ const type = (tree, text) =>
 const past = (ms) => act(() => jest.advanceTimersByTime(ms));
 
 describe('VerificationCodeDialog', () => {
-    it('is the basic dialog with Cancel and Resend as its two actions', () => {
+    it('is the basic dialog with Cancel as its one action, and Resend a button in its body', () => {
         const { tree } = render();
         expect(nodeOf(tree, 'verification-code-cancel')).toBeDefined();
-        expect(nodeOf(tree, 'verification-code-confirm')).toBeDefined();
+        expect(nodeOf(tree, 'verification-code-confirm')).toBeUndefined();
+        expect(nodeOf(tree, 'verification-code-resend')).toBeDefined();
         expect(nodeOf(tree, 'verification-code-title')).toBeDefined();
     });
 
@@ -112,22 +113,22 @@ describe('VerificationCodeDialog', () => {
             const { tree } = render(checking);
             expect(nodeOf(tree, 'verification-code-field').props.disabled).toBe(true);
             expect(nodeOf(tree, 'verification-code-cancel').props.disabled).toBe(true);
-            expect(nodeOf(tree, 'verification-code-confirm').props.disabled).toBe(true);
+            expect(nodeOf(tree, 'verification-code-resend').props.disabled).toBe(true);
         });
 
-        it('waits in a linear indicator on the dialog edge, drawn only past the instant wait, not in the resend button', () => {
+        it('waits in a linear indicator where the field was, drawn only past the instant wait, not in the resend button', () => {
             const { tree } = render(checking);
             expect(barOf(tree).props.visible).toBe(false);
             past(INSTANT_WAIT_MS);
             expect(barOf(tree).props.visible).toBe(true);
-            expect(nodeOf(tree, 'verification-code-confirm').props.loading).toBeFalsy();
+            expect(nodeOf(tree, 'verification-code-resend').props.loading).toBeFalsy();
         });
     });
 
     it('waits for a resent code in the resend button, the control that started it', () => {
         const { tree } = render({ status: VERIFICATION_CODE_STATUS.resending });
         past(INSTANT_WAIT_MS);
-        expect(nodeOf(tree, 'verification-code-confirm').props.loading).toBe(true);
+        expect(nodeOf(tree, 'verification-code-resend').props.loading).toBe(true);
         expect(barOf(tree)).toBeUndefined();
     });
 
@@ -150,8 +151,8 @@ describe('VerificationCodeDialog', () => {
 
     it('holds the resend back when its host says so, and says what it waits for in its label', () => {
         const { tree } = render({ resendDisabled: true, resendLabel: 'Resend in 30 s' });
-        expect(nodeOf(tree, 'verification-code-confirm').props.disabled).toBe(true);
-        expect(nodeOf(tree, 'verification-code-confirm').props.children).toBe('Resend in 30 s');
+        expect(nodeOf(tree, 'verification-code-resend').props.disabled).toBe(true);
+        expect(nodeOf(tree, 'verification-code-resend').props.children).toBe('Resend in 30 s');
     });
 
     it('keeps the face it had while it animates out', () => {
@@ -174,7 +175,7 @@ describe('VerificationCodeDialog', () => {
         const onResend = jest.fn();
         const onDismiss = jest.fn();
         const { tree } = render({ onResend, onDismiss });
-        act(() => nodeOf(tree, 'verification-code-confirm', 'onPress').props.onPress());
+        act(() => nodeOf(tree, 'verification-code-resend', 'onPress').props.onPress());
         act(() => nodeOf(tree, 'verification-code-cancel', 'onPress').props.onPress());
         expect(onResend).toHaveBeenCalledTimes(1);
         expect(onDismiss).toHaveBeenCalledTimes(1);
