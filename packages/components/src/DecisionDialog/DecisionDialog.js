@@ -281,12 +281,7 @@ const DecisionDialog = ({
                     )}
                     {/* After the content: Paper's Dialog styles its children by position (icon, title, first). */}
                     {waitOnEdge ? (
-                        <View
-                            style={[
-                                styles.waitEdge,
-                                { borderTopLeftRadius: dialogRadius, borderTopRightRadius: dialogRadius },
-                            ]}
-                        >
+                        <View style={[styles.waitEdge, { left: dialogRadius, right: dialogRadius }]}>
                             <LinearProgress
                                 indeterminate
                                 visible={busy}
@@ -311,16 +306,15 @@ const styles = StyleSheet.create({
     titleInFrame: {
         marginTop: 0,
     },
-    // The web frame sits between Paper's Dialog and its sections: it must
-    // shrink like them so a long dialog still scrolls in its ScrollArea.
-    // Over the dialog's top edge, clipped to its rounded corners so the bar never leaves the container.
+    // On the dialog's top edge, from where the rounded corners end (the host sets `left` and `right` to the corner
+    // radius): the bar stays straight, never cut by the curve. MD3 lets the indicator's end padding change
+    // (Progress indicators › Responsive layout).
     waitEdge: {
         position: 'absolute',
         top: 0,
-        left: 0,
-        right: 0,
-        overflow: 'hidden',
     },
+    // The web frame sits between Paper's Dialog and its sections: it must
+    // shrink like them so a long dialog still scrolls in its ScrollArea.
     webFrame: {
         flexShrink: 1,
         minHeight: 0,
