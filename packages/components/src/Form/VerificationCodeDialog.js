@@ -1,19 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import DecisionDialog from '../DecisionDialog/DecisionDialog';
 import LinearProgress from '../LinearProgress/LinearProgress';
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
 import FormField from './FormField';
-
-const styles = StyleSheet.create({
-    // Over the field's place, the bar in the middle of it.
-    wait: {
-        ...StyleSheet.absoluteFillObject,
-        justifyContent: 'center',
-    },
-});
 
 export const PHONE_NUMBER_VERIFICATION_CODE_LENGTH = 6;
 export function isValidPhoneNumberVerificationCode(code) {
@@ -61,21 +53,15 @@ const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID })
 
     const checking = status === VERIFICATION_CODE_STATUS.checking;
     // The field gives way when the bar is drawn, not before: under MD3's instant wait there is no indicator, and a
-    // hidden field with nothing in its place would be a blank flash. Both timers start on the same render.
+    // field gone with nothing in its place would be a blank flash. Both timers start on the same render.
     const waiting = useInstantWait(checking);
 
     return (
         <View>
-            {/* While the code is checked the field gives way to the wait: it is hidden, not removed, so the dialog keeps
-                its height and the typed digits stay. The error is the form's own error line under the field
-                (FormField › FieldErrorText): it takes room only while there is one. */}
-            <View
-                style={{ opacity: waiting ? 0 : 1 }}
-                pointerEvents={waiting ? 'none' : 'auto'}
-                aria-hidden={waiting}
-                accessibilityElementsHidden={waiting}
-                importantForAccessibility={waiting ? 'no-hide-descendants' : 'auto'}
-            >
+            {/* While the code is checked the field gives way to the wait. The typed digits stay in `code`, this
+                component's state. The error is the form's own error line under the field (FormField ›
+                FieldErrorText): it takes room only while there is one. */}
+            {waiting ? null : (
                 <FormField
                     mode="outlined"
                     value={code}
@@ -91,19 +77,17 @@ const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID })
                     accessibilityLabel={codeLabel ?? localized('enterTheVerificationCode')}
                     testID={testID ? `${testID}-field` : undefined}
                 />
-            </View>
+            )}
             {/* The wait (m3.material.io, Progress indicators › Placement: «in the middle of a container»): a linear
-                indicator centred where the field is, drawn past MD3's instant wait (LinearProgress); until then the
-                field stays in view. */}
+                indicator where the field was. It and the field's removal wait the same instant wait (LinearProgress;
+                `waiting`), so the field is never gone before the bar is drawn. */}
             {checking ? (
-                <View style={styles.wait} pointerEvents="none">
-                    <LinearProgress
-                        indeterminate
-                        visible
-                        accessibilityLabel={localized('verifyingCode')}
-                        testID={testID ? `${testID}-progress` : undefined}
-                    />
-                </View>
+                <LinearProgress
+                    indeterminate
+                    visible
+                    accessibilityLabel={localized('verifyingCode')}
+                    testID={testID ? `${testID}-progress` : undefined}
+                />
             ) : null}
         </View>
     );
