@@ -1,12 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { HelperText } from 'react-native-paper';
-
 import DecisionDialog from '../DecisionDialog/DecisionDialog';
-import LinearProgress from '../LinearProgress/LinearProgress';
 import { localized } from '../Localization/Localization';
-import { useAppTheme } from '../Theme/appTheme';
 import FormField from './FormField';
 
 export const PHONE_NUMBER_VERIFICATION_CODE_LENGTH = 6;
@@ -30,7 +26,6 @@ export const VERIFICATION_CODE_STATUS = Object.freeze({
  * pasted code never goes out twice. A resent code empties the field: the old one no longer applies.
  */
 const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID }) => {
-    const theme = useAppTheme();
     const [code, setCode] = useState('');
     const sent = useRef(false);
     const isIdle = status === VERIFICATION_CODE_STATUS.idle;
@@ -39,9 +34,11 @@ const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID })
         if (isIdle) sent.current = false;
     }, [isIdle]);
 
+    // A new code, or the refusal of this one, empties the field: the digits no longer stand for anything, and the
+    // next six go out as a new attempt.
     useEffect(() => {
-        if (status === VERIFICATION_CODE_STATUS.resending) setCode('');
-    }, [status]);
+        if (status === VERIFICATION_CODE_STATUS.resending || error) setCode('');
+    }, [status, error]);
 
     const change = (text) => {
         const digits = text.replace(/\D/g, '').slice(0, codeLength);
@@ -58,7 +55,8 @@ const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID })
                 mode="outlined"
                 value={code}
                 onChangeText={change}
-                error={Boolean(error)}
+                field="code"
+                errors={error ? [{ field: 'code', message: error }] : []}
                 disabled={!isIdle}
                 keyboardType="numeric"
                 inputMode="numeric"
@@ -68,23 +66,8 @@ const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID })
                 accessibilityLabel={codeLabel ?? localized('enterTheVerificationCode')}
                 testID={testID ? `${testID}-field` : undefined}
             />
-            {/* The check's wait (m3.material.io, Progress indicators): a linear one under the field, in a box of its
-                own height so nothing moves when it shows; drawn past MD3's instant wait (LinearProgress). */}
-            <LinearProgress
-                indeterminate
-                visible={status === VERIFICATION_CODE_STATUS.checking}
-                accessibilityLabel={localized('verifyingCode')}
-                style={{ marginTop: theme.spacing.x2 }}
-                testID={testID ? `${testID}-progress` : undefined}
-            />
-            <HelperText
-                type="error"
-                visible={Boolean(error)}
-                padding="none"
-                testID={testID ? `${testID}-error` : undefined}
-            >
-                {error}
-            </HelperText>
+            {/* The error is the form's own error line under its field (FormField › FieldErrorText): it takes room
+                only while there is one, so the field sits 24 dp above the actions as MD3 draws the body. */}
         </View>
     );
 };
@@ -149,6 +132,7 @@ const VerificationCodeDialog = ({
             confirmDisabled={shown.resendDisabled}
             busy={shown.status !== VERIFICATION_CODE_STATUS.idle}
             waitInConfirm={shown.status === VERIFICATION_CODE_STATUS.resending}
+            waitOnEdge={shown.status === VERIFICATION_CODE_STATUS.checking ? localized('verifyingCode') : undefined}
             dismissable={dismissable}
             onConfirm={() => onResend()}
             onDismiss={onDismiss}

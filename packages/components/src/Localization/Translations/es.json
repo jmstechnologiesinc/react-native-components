@@ -716,7 +716,6 @@
     "enterTheVerificationCode": "Ingresa el código de 6 dígitos que enviamos a tu teléfono.",
     "confirmCode": "Confirmar código",
     "pleaseValidPhoneNumber": "Ingresa un número de teléfono válido",
-    "resendCode": "¿No lo recibiste? Reenviar código",
     "resendCodeAction": "Reenviar código",
     "verifyingCode": "Verificando el código",
     "verifyYourEmailAddress": "Para completar tu registro en Daxir, verifica tu correo.",

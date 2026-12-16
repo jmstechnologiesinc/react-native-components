@@ -6,6 +6,7 @@ import { Button, Dialog, HelperText, Portal, Text } from 'react-native-paper';
 import { isWeb } from '../accessibility';
 import FormField from '../Form/FormField';
 import { PaneSurfaceProvider } from '../Layout/Pane';
+import LinearProgress from '../LinearProgress/LinearProgress';
 import { localized } from '../Localization/Localization';
 import NestedOptionPicker from '../OptionPicker/NestedOptionPicker';
 import { useAppTheme } from '../Theme/appTheme';
@@ -41,7 +42,9 @@ const isUnset = (value) => value === undefined || value === null || value === ''
  * `busy` locks the dialog while the command is in flight: it cannot be
  * dismissed, and confirm shows its progress. When the wait is drawn elsewhere (a progress bar in the body, for a
  * wait the confirm button did not start), `waitInConfirm={false}` keeps the lock without the button's progress
- * (m3.material.io, Loading indicator › Placement: the wait is in the control that started it). `confirmDisabled`
+ * (m3.material.io, Loading indicator › Placement: the wait is in the control that started it). `waitOnEdge` (the
+ * indicator's accessible name, e.g. «Verifying code») draws the wait as a linear indicator along the dialog's top edge instead (Progress indicators › Placement: «along the
+ * edge of a container that's loading»), spanning its width, with no space of its own in the body. `confirmDisabled`
  * is the host's own reason to leave confirm unavailable.
  *
  * On the web it is a real modal dialog (WAI-ARIA): `role="dialog"`,
@@ -82,6 +85,7 @@ const DecisionDialog = ({
     dismissable = true,
     busy = false,
     waitInConfirm = true,
+    waitOnEdge,
     confirmDisabled = false,
     onConfirm,
     onDismiss,
@@ -138,6 +142,8 @@ const DecisionDialog = ({
     // «Instant (under 200ms) No indicator»); `busy` locks the dialog from its first frame.
     const isPastInstant = useInstantWait(busy);
     const dividers = useScrollDividers();
+    // Paper's dialog container radius (MD3 extra-large shape: 7 × the theme's roundness).
+    const dialogRadius = theme.roundness * 7;
 
     // MD3's headline is optional (Dialogs › Anatomy); without one the supporting text names the dialog.
     const descriptionId = `${titleId}-description`;
@@ -273,6 +279,22 @@ const DecisionDialog = ({
                     ) : (
                         content
                     )}
+                    {/* After the content: Paper's Dialog styles its children by position (icon, title, first). */}
+                    {waitOnEdge ? (
+                        <View
+                            style={[
+                                styles.waitEdge,
+                                { borderTopLeftRadius: dialogRadius, borderTopRightRadius: dialogRadius },
+                            ]}
+                        >
+                            <LinearProgress
+                                indeterminate
+                                visible={busy}
+                                accessibilityLabel={waitOnEdge}
+                                testID={testID ? `${testID}-progress` : undefined}
+                            />
+                        </View>
+                    ) : null}
                 </Dialog>
             </PaneSurfaceProvider>
         </Portal>
@@ -291,6 +313,14 @@ const styles = StyleSheet.create({
     },
     // The web frame sits between Paper's Dialog and its sections: it must
     // shrink like them so a long dialog still scrolls in its ScrollArea.
+    // Over the dialog's top edge, clipped to its rounded corners so the bar never leaves the container.
+    waitEdge: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        overflow: 'hidden',
+    },
     webFrame: {
         flexShrink: 1,
         minHeight: 0,
