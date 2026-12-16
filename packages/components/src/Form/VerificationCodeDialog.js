@@ -6,13 +6,17 @@ import { Button } from 'react-native-paper';
 import DecisionDialog from '../DecisionDialog/DecisionDialog';
 import LinearProgress from '../LinearProgress/LinearProgress';
 import { localized } from '../Localization/Localization';
+import { appTheme } from '../Theme/appTheme';
 import { useInstantWait } from '../useInstantWait';
 import FormField from './FormField';
 
 const styles = StyleSheet.create({
-    // A text button under the field, at its start edge, not stretched across the dialog.
+    // A text button under the field, at its start edge, not stretched across the dialog. 16 dp from the field (or
+    // from its error line): the 8 dp above and 8 dp below that ScreenWrapper.Section puts around each of two stacked
+    // sections, the rhythm the dialog's field and button had before (the 4 dp grid).
     resend: {
         alignSelf: 'flex-start',
+        marginTop: appTheme.spacing.x4,
     },
 });
 
