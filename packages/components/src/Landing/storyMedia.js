@@ -349,9 +349,6 @@ export const SignIn = () => {
                 onEmailPasswordLoginPress={noop}
                 onSignupPress={noop}
                 onForgotPasswordPress={noop}
-                onResendCodePress={noop}
-                onConfirmCodePress={noop}
-                onDismiss={noop}
                 onFailure={noop}
                 inputActionHandler={noop}
             />

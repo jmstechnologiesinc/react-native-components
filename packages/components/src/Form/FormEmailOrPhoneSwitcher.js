@@ -15,10 +15,6 @@ const EmailOrPhoneSwitcher = ({
     signUpTitle,
     email,
     password,
-    vereficationCodeError,
-    isVerificationCodeVisible,
-    isVereficationCodeLoading,
-    isResendingCode,
     isLoading,
     isSwitcherEnable = true,
     initialLoginOption = LOGIN_OPTIONS.PHONE,
@@ -29,9 +25,6 @@ const EmailOrPhoneSwitcher = ({
     onPhoneNumberLoginPress,
     onSignupPress,
     onForgotPasswordPress,
-    onDismiss,
-    onResendCodePress,
-    onConfirmCodePress,
     inputActionHandler,
     onFailure,
 }) => {
@@ -45,15 +38,8 @@ const EmailOrPhoneSwitcher = ({
         <>
             {selectedLogin === LOGIN_OPTIONS.PHONE ? (
                 <FormPhoneNumber
-                    isVerificationCodeVisible={isVerificationCodeVisible}
-                    isVereficationCodeLoading={isVereficationCodeLoading}
-                    isResendingCode={isResendingCode}
                     isLoading={isLoading}
-                    vereficationCodeError={vereficationCodeError}
                     onPhoneNumberLoginPress={onPhoneNumberLoginPress}
-                    onDismiss={onDismiss}
-                    onResendCodePress={onResendCodePress}
-                    onConfirmCodePress={onConfirmCodePress}
                     onFailure={onFailure}
                 />
             ) : (
