@@ -50,10 +50,8 @@ afterEach(() => {
 const nodeOf = (tree, testID, prop) =>
     tree.root.findAll((node) => node.props.testID === testID && (!prop || prop in node.props))[0];
 
-// Paper's ProgressBar: the innermost component carrying the indicator's testID and `visible` (LinearProgress hands both
-// down; its own `visible` is whether the wait is on, the bar's whether it is drawn).
-const barOf = (tree) =>
-    tree.root.findAll((node) => node.props.testID === 'verification-code-progress' && 'visible' in node.props).pop();
+// Paper's ProgressBar, which the dialog draws only past MD3's instant wait.
+const barOf = (tree) => nodeOf(tree, 'verification-code-progress');
 
 const type = (tree, text) =>
     act(() => nodeOf(tree, 'verification-code-field', 'onChangeText').props.onChangeText(text));
@@ -118,9 +116,9 @@ describe('VerificationCodeDialog', () => {
 
         it('waits in a linear indicator where the field was, drawn only past the instant wait, not in the resend button', () => {
             const { tree } = render(checking);
-            expect(barOf(tree).props.visible).toBe(false);
+            expect(barOf(tree)).toBeUndefined();
             past(INSTANT_WAIT_MS);
-            expect(barOf(tree).props.visible).toBe(true);
+            expect(barOf(tree)).toBeDefined();
             expect(nodeOf(tree, 'verification-code-resend').props.loading).toBeFalsy();
         });
     });
@@ -139,7 +137,7 @@ describe('VerificationCodeDialog', () => {
         expect(nodeOf(tree, 'verification-code-field')).toBeDefined();
         past(INSTANT_WAIT_MS);
         expect(nodeOf(tree, 'verification-code-field')).toBeUndefined();
-        expect(barOf(tree).props.visible).toBe(true);
+        expect(barOf(tree)).toBeDefined();
         update({ status: VERIFICATION_CODE_STATUS.idle });
         expect(nodeOf(tree, 'verification-code-field', 'value').props.value).toBe('12');
     });
