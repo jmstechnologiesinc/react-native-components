@@ -11,6 +11,7 @@ import NestedOptionPicker from '../OptionPicker/NestedOptionPicker';
 import { useAppTheme } from '../Theme/appTheme';
 import { useInstantWait } from '../useInstantWait';
 import { useModalFocus } from '../useModalFocus';
+import { useScrollDividers } from './useScrollDividers';
 
 export const CONFIRM_TONES = Object.freeze({ primary: 'primary', danger: 'danger' });
 
@@ -131,17 +132,21 @@ const DecisionDialog = ({
     // The confirm button's wait is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage:
     // «Instant (under 200ms) No indicator»); `busy` locks the dialog from its first frame.
     const isPastInstant = useInstantWait(busy);
+    const dividers = useScrollDividers();
 
     // MD3's headline is optional (Dialogs › Anatomy); without one the supporting text names the dialog.
     const descriptionId = `${titleId}-description`;
     // Above the rows, the description; below them, the rest. Both inside the dialog's 24 dp edge.
+    // Something stands below the description only when there are rows, a note, a summary or children; when nothing does,
+    // the space to the actions is the scroll area's own 24 dp (Paper), as MD3 draws it (supporting text to actions: 24).
+    const hasContentBelow = rows.length > 0 || Boolean(note) || Boolean(summary) || Boolean(children);
     const header = description ? (
         <Text
             nativeID={web ? descriptionId : undefined}
             variant="bodyMedium"
             style={{
                 color: theme.colors.onSurfaceVariant,
-                marginBottom: theme.spacing.x4,
+                marginBottom: hasContentBelow ? theme.spacing.x4 : 0,
                 marginHorizontal: theme.spacing.x6,
             }}
         >
@@ -187,7 +192,7 @@ const DecisionDialog = ({
             <Dialog.Title
                 key="title"
                 nativeID={web ? titleId : undefined}
-                style={icon ? styles.centredTitle : undefined}
+                style={icon ? styles.centredTitle : web ? styles.titleInFrame : undefined}
                 testID={testID ? `${testID}-title` : undefined}
             >
                 {title}
@@ -196,9 +201,16 @@ const DecisionDialog = ({
         // Paper's Dialog.ScrollArea, its scroller as Paper documents it, «`ScrollView`, `FlatList` etc. depending on
         // your requirement»: a host's list, as long as its data, a FlatList laid out as it scrolls; the dialog's own
         // options, a few fixed ones, with the rest in one ScrollView.
-        <Dialog.ScrollArea key="body" style={styles.scrollArea}>
+        <Dialog.ScrollArea
+            key="body"
+            style={[
+                styles.scrollArea,
+                { borderTopWidth: dividers.top ? 1 : 0, borderBottomWidth: dividers.bottom ? 1 : 0 },
+            ]}
+        >
             {list ? (
                 <FlatList
+                    {...dividers.scrollProps}
                     data={rows}
                     renderItem={renderRow}
                     keyExtractor={(row) => String(row.id)}
@@ -206,7 +218,7 @@ const DecisionDialog = ({
                     ListFooterComponent={footer}
                 />
             ) : (
-                <ScrollView>
+                <ScrollView {...dividers.scrollProps}>
                     {header}
                     {rows.map((row) => (
                         <React.Fragment key={String(row.id)}>{renderRow({ item: row })}</React.Fragment>
@@ -266,6 +278,11 @@ const styles = StyleSheet.create({
     // Under a hero icon the headline is centred (MD3 Dialogs › Anatomy; Paper's `Dialog.Icon` example).
     centredTitle: {
         textAlign: 'center',
+    },
+    // On the web the frame, not the title, is Paper's first child and gets its 24 dp top margin, so the title drops its
+    // own 16 dp as Paper drops it when the title is first (MD3: 24 dp above the headline).
+    titleInFrame: {
+        marginTop: 0,
     },
     // The web frame sits between Paper's Dialog and its sections: it must
     // shrink like them so a long dialog still scrolls in its ScrollArea.

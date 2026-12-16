@@ -43,7 +43,7 @@ const VerificationCodeBody = ({
     return (
         <>
             <Dialog.ScrollArea style={styles.container}>
-                <Dialog.Content>
+                <Dialog.Content style={styles.content}>
                     <ScreenWrapper.Section>
                         <Text>{localized('enterTheVerificationCode')}</Text>
                     </ScreenWrapper.Section>
@@ -132,6 +132,13 @@ const FormVerificationCode = ({
 const styles = StyleSheet.create({
     container: {
         paddingHorizontal: 0,
+        // Nothing in it scrolls, so no divider (MD3 draws them only when content scrolls; Paper always does).
+        borderTopWidth: 0,
+        borderBottomWidth: 0,
+    },
+    // The scroll area already leaves 24 dp before the actions; the content's own 24 dp would make it 48 (MD3: 24).
+    content: {
+        paddingBottom: 0,
     },
 });
 
