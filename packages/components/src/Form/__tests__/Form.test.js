@@ -253,11 +253,18 @@ describe('Form.BusinessInfo', () => {
     it('shows the legal name and tax address with the tax id, and reports each by its field', () => {
         const changes = [];
         const tree = render(
-            <Form.BusinessInfo {...BUSINESS} {...LEGAL} inputActionHandler={(field, value) => changes.push([field, value])} />
+            <Form.BusinessInfo
+                {...BUSINESS}
+                {...LEGAL}
+                inputActionHandler={(field, value) => changes.push([field, value])}
+            />
         );
         act(() => inputWithValue(tree, 'Casa Nostra LLC').props.onChangeText('Casa Nostra Inc'));
         act(() => inputWithValue(tree, '9 Elm St, Boston').props.onChangeText('10 Elm St'));
-        expect(changes).toEqual([['legalName', 'Casa Nostra Inc'], ['taxAddress', '10 Elm St']]);
+        expect(changes).toEqual([
+            ['legalName', 'Casa Nostra Inc'],
+            ['taxAddress', '10 Elm St'],
+        ]);
         expect(JSON.stringify(tree.toJSON())).toContain('(EIN)');
         const hidden = render(<Form.BusinessInfo {...BUSINESS} {...LEGAL} showTIN={false} />);
         expect(hidden.root.findAll((node) => node.props.value === 'Casa Nostra LLC')).toHaveLength(0);
@@ -476,7 +483,7 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(values).toEqual(['Motorcycle']);
         expect(tree.root.findAll((node) => node.props.testID === 'vehicle.flags')).toHaveLength(0);
         pressable(tree, 'vehicle.vehicleType');
-        act(() => tree.root.find((node) => node.props.testID === 'vehicle.vehicleType.car').props.onPress());
+        act(() => tree.root.find((node) => node.props.testID === 'vehicle.vehicleType.picker.car').props.onPress());
         expect(reported).toEqual([['vehicleType', 'car']]);
     });
 
@@ -492,7 +499,7 @@ describe('Form.VehicleInfo with the catalogue', () => {
         pressable(tree, 'vehicle.make');
         act(() => tree.root.find((node) => node.props.testID === 'vehicle.make.picker.vpic:474').props.onPress());
         pressable(tree, 'vehicle.color');
-        act(() => tree.root.find((node) => node.props.testID === 'vehicle.color.BLK').props.onPress());
+        act(() => tree.root.find((node) => node.props.testID === 'vehicle.color.picker.BLK').props.onPress());
         expect(reported).toEqual([
             ['makeId', 'vpic:474'],
             ['make', 'Honda'],
@@ -608,16 +615,13 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(reported).toEqual([['make', 'Trek ']]);
     });
 
-    it('opens make and model in the focused search and the short lists in a menu, by kind of field (daxir-qa #362)', () => {
+    it('opens every field that has a list of options in the same focused search, short or long (daxir-qa #362)', () => {
         const tree = render(<Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} inputActionHandler={() => {}} />);
-        const variants = tree.root
-            .findAllByType(FormSelectField)
-            .map((node) => [node.props.testID, node.props.variant ?? 'menu']);
-        expect(variants).toEqual([
-            ['vehicle.vehicleType', 'menu'],
-            ['vehicle.make', 'search'],
-            ['vehicle.model', 'search'],
-            ['vehicle.color', 'menu'],
+        expect(tree.root.findAllByType(FormSelectField).map((node) => node.props.testID)).toEqual([
+            'vehicle.vehicleType',
+            'vehicle.make',
+            'vehicle.model',
+            'vehicle.color',
         ]);
     });
 
