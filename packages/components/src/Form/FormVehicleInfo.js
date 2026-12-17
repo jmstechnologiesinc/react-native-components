@@ -34,6 +34,7 @@ const FlagsSection = ({ options, values, onChange, disabled }) => {
                     key={option.value}
                     title={option.label}
                     variant="checkbox"
+                    controlPosition="trailing"
                     isChecked={values.includes(option.value)}
                     isDisabled={disabled || Boolean(option.disabled)}
                     onPress={() => toggle(option.value)}
@@ -285,6 +286,7 @@ const FormVehicleInfo = ({
                         <>
                             <CheckboxListField
                                 label={localized('vehicleFlags')}
+                                controlPosition="trailing"
                                 options={catalog.flags}
                                 values={flags ?? []}
                                 onChange={(next) => inputActionHandler('flags', next)}
