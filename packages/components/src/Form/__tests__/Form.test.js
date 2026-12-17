@@ -253,18 +253,11 @@ describe('Form.BusinessInfo', () => {
     it('shows the legal name and tax address with the tax id, and reports each by its field', () => {
         const changes = [];
         const tree = render(
-            <Form.BusinessInfo
-                {...BUSINESS}
-                {...LEGAL}
-                inputActionHandler={(field, value) => changes.push([field, value])}
-            />
+            <Form.BusinessInfo {...BUSINESS} {...LEGAL} inputActionHandler={(field, value) => changes.push([field, value])} />
         );
         act(() => inputWithValue(tree, 'Casa Nostra LLC').props.onChangeText('Casa Nostra Inc'));
         act(() => inputWithValue(tree, '9 Elm St, Boston').props.onChangeText('10 Elm St'));
-        expect(changes).toEqual([
-            ['legalName', 'Casa Nostra Inc'],
-            ['taxAddress', '10 Elm St'],
-        ]);
+        expect(changes).toEqual([['legalName', 'Casa Nostra Inc'], ['taxAddress', '10 Elm St']]);
         expect(JSON.stringify(tree.toJSON())).toContain('(EIN)');
         const hidden = render(<Form.BusinessInfo {...BUSINESS} {...LEGAL} showTIN={false} />);
         expect(hidden.root.findAll((node) => node.props.value === 'Casa Nostra LLC')).toHaveLength(0);
@@ -445,27 +438,18 @@ describe('Form.VehicleInfo with the catalogue', () => {
         vin: '0SAMPLE0VIN000001',
     };
 
-    // A select is the vendor sign-up's picker set to one choice (OptionPickerActionSheet), wrapped in a view named
-    // by its testID: its Pick button opens the dialog, a row is chosen, Pick there confirms.
-    const pickerOf = (tree, testID) =>
-        tree.root.find((node) => typeof node.type === 'string' && node.props.testID === testID);
-    const chipsIn = (tree, testID) => pickerOf(tree, testID).findByType(ChipList).props.options;
-    const openPicker = (tree, testID) => act(() => pickerOf(tree, testID).findByType(ButtonWrapper).props.onPress());
-    const pickIn = (tree, testID, value) => {
-        openPicker(tree, testID);
+    // Opens a select: its row is a Pressable, whose own `onPress` is the handle the test renderer offers.
+    const pressable = (tree, testID) =>
         act(() =>
-            tree.root.find((node) => node.props.testID === `${testID}.${value}` && node.props.onPress).props.onPress()
+            tree.root
+                .find((node) => typeof node.type !== 'string' && node.props.testID === testID && node.props.onPress)
+                .props.onPress()
         );
-        act(() => pickerOf(tree, testID).findByType(DecisionDialog).props.onConfirm());
-    };
-    // The text inputs of the form: the selects are chips and a Pick button, not inputs.
-    const textValues = (tree) => tree.root.findAll((node) => node.type === 'TextInput').map((node) => node.props.value);
-    const SELECTS = ['vehicle.vehicleType', 'vehicle.make', 'vehicle.model', 'vehicle.color'];
 
     it('shows each value by its option label, in the order of canon §9.15', () => {
         const tree = render(<Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} inputActionHandler={() => {}} />);
-        expect(textValues(tree)).toEqual(['2021', 'SMPL001', 'US-MA', '0SAMPLE0VIN000001']);
-        expect(SELECTS.map((testID) => chipsIn(tree, testID))).toEqual([['Car'], ['Toyota'], ['Camry'], ['Silver']]);
+        const values = tree.root.findAll((node) => node.type === 'TextInput').map((node) => node.props.value);
+        expect(values).toEqual(['Car', '2021', 'Toyota', 'Camry', 'Silver', 'SMPL001', 'US-MA', '0SAMPLE0VIN000001']);
     });
 
     it('says the VIN is optional until the host says this vehicle type needs it', () => {
@@ -488,10 +472,11 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 inputActionHandler={(field, value) => reported.push([field, value])}
             />
         );
-        expect(textValues(tree)).toEqual([]);
-        expect(chipsIn(tree, 'vehicle.vehicleType')).toEqual(['Motorcycle']);
+        const values = tree.root.findAll((node) => node.type === 'TextInput').map((node) => node.props.value);
+        expect(values).toEqual(['Motorcycle']);
         expect(tree.root.findAll((node) => node.props.testID === 'vehicle.flags')).toHaveLength(0);
-        pickIn(tree, 'vehicle.vehicleType', 'car');
+        pressable(tree, 'vehicle.vehicleType');
+        act(() => tree.root.find((node) => node.props.testID === 'vehicle.vehicleType.car').props.onPress());
         expect(reported).toEqual([['vehicleType', 'car']]);
     });
 
@@ -504,8 +489,10 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 inputActionHandler={(field, value) => reported.push([field, value])}
             />
         );
-        pickIn(tree, 'vehicle.make', 'vpic:474');
-        pickIn(tree, 'vehicle.color', 'BLK');
+        pressable(tree, 'vehicle.make');
+        act(() => tree.root.find((node) => node.props.testID === 'vehicle.make.vpic:474').props.onPress());
+        pressable(tree, 'vehicle.color');
+        act(() => tree.root.find((node) => node.props.testID === 'vehicle.color.BLK').props.onPress());
         expect(reported).toEqual([
             ['makeId', 'vpic:474'],
             ['make', 'Honda'],
@@ -526,12 +513,13 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 inputActionHandler={(field, value) => reported.push([field, value])}
             />
         );
-        expect(chipsIn(tree, 'vehicle.licensePlateRegion')).toEqual(['Massachusetts (US-MA)']);
-        pickIn(tree, 'vehicle.licensePlateRegion', 'DO');
+        expect(inputWithValue(tree, 'Massachusetts (US-MA)')).toBeDefined();
+        pressable(tree, 'vehicle.licensePlateRegion');
+        act(() => tree.root.find((node) => node.props.testID === 'vehicle.licensePlateRegion.DO').props.onPress());
         expect(reported).toEqual([['licensePlateRegion', 'DO']]);
     });
 
-    it('lists every plate region as a row of the picker’s dialog and picks one by its code', () => {
+    it('finds a plate region by part of its name as typed, accents and case ignored (daxir-qa #362)', () => {
         const plateRegions = [
             { value: 'US-MA', label: 'Massachusetts (US-MA)' },
             { value: 'US-MI', label: 'Michigan (US-MI)' },
@@ -545,12 +533,24 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 inputActionHandler={(field, value) => reported.push([field, value])}
             />
         );
-        openPicker(tree, 'vehicle.licensePlateRegion');
-        const dialog = pickerOf(tree, 'vehicle.licensePlateRegion').findByType(DecisionDialog);
-        expect(dialog.props.list.data.map((option) => option.testID)).toEqual(
-            plateRegions.map(({ value }) => `vehicle.licensePlateRegion.${value}`)
-        );
-        pickIn(tree, 'vehicle.licensePlateRegion', 'MX-MEX');
+        const search = () => tree.root.findAll((node) => node.props.testID === 'vehicle.licensePlateRegion.search')[0];
+        const listed = () =>
+            plateRegions
+                .map(({ value }) => value)
+                .filter(
+                    (value) =>
+                        tree.root.findAll((node) => node.props.testID === `vehicle.licensePlateRegion.${value}`)
+                            .length > 0
+                );
+        pressable(tree, 'vehicle.licensePlateRegion');
+
+        act(() => search().props.onChangeText('MASSACH'));
+        expect(listed()).toEqual(['US-MA']);
+
+        act(() => search().props.onChangeText('mexico'));
+        expect(listed()).toEqual(['MX-MEX']);
+        // Picked as any option is (Enter picks nothing: audit 2026-12-14).
+        pressable(tree, 'vehicle.licensePlateRegion.MX-MEX');
         expect(reported).toEqual([['licensePlateRegion', 'MX-MEX']]);
     });
 
@@ -605,9 +605,17 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(reported).toEqual([['make', 'Trek ']]);
     });
 
-    it('picks every field that has a list of options with the vendor sign-up’s picker', () => {
+    it('lets make and model be searched as typed, the short lists not (daxir-qa #362)', () => {
         const tree = render(<Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} inputActionHandler={() => {}} />);
-        expect(tree.root.findAllByType(FormSelectField).map((node) => node.props.testID)).toEqual(SELECTS);
+        const filterable = tree.root
+            .findAllByType(FormSelectField)
+            .map((node) => [node.props.testID, Boolean(node.props.filterable)]);
+        expect(filterable).toEqual([
+            ['vehicle.vehicleType', false],
+            ['vehicle.make', true],
+            ['vehicle.model', true],
+            ['vehicle.color', false],
+        ]);
     });
 
     it('locks make and model when the catalogue could not be read, with the host’s text under make (daxir-qa #361)', () => {
@@ -698,11 +706,10 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 inputActionHandler={() => {}}
             />
         );
-        expect(chipsIn(tree, 'vehicle.make')).toEqual(['Retired Make']);
+        expect(inputWithValue(tree, 'Retired Make')).toBeDefined();
     });
 
     const CATALOG_VALUES = ['Car', '2021', 'Toyota', 'Camry', 'Silver', 'SMPL001', 'US-MA', '0SAMPLE0VIN000001'];
-    const TEXT_VALUES = ['2021', 'SMPL001', 'US-MA', '0SAMPLE0VIN000001'];
 
     it('shows every field read-only and offers no menu under readOnly', () => {
         const tree = render(
@@ -714,15 +721,13 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make.vpic:474')).toHaveLength(0);
     });
 
-    it('greys out every field and opens no dialog under isDisabled, as before', () => {
+    it('greys out every field and opens no menu under isDisabled, as before', () => {
         const tree = render(
             <Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} isDisabled inputActionHandler={() => {}} />
         );
-        expect(drawnAs(tree, TEXT_VALUES)).toEqual(disabledLines(TEXT_VALUES));
-        SELECTS.forEach((testID) => {
-            expect(pickerOf(tree, testID).findByType(ButtonWrapper).props.isDisabled).toBe(true);
-            expect(pickerOf(tree, testID).findByType(ChipList).props.isDisabled).toBe(true);
-        });
+        expect(drawnAs(tree, CATALOG_VALUES)).toEqual(disabledLines(CATALOG_VALUES));
+        pressable(tree, 'vehicle.make');
+        expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make.vpic:474')).toHaveLength(0);
     });
 
     it('under readOnly shows the flags as rows, the declared ones checked, and keeps the «changed» outlines', () => {
@@ -761,6 +766,7 @@ describe('Form.VehicleInfo with the catalogue', () => {
         );
         // The VIN's error replaces its «Changed» line (MD3: the error text replaces the supporting text).
         expect(changedCount(tree)).toBe(1);
+        expect(outlinedInPrimary(tree, 'Silver')).toBe(true);
         expect(hostOf(tree, 'error.vin')).toHaveLength(1);
         expect(inError(tree, '0SAMPLE0VIN000001')).toBe(true);
     });

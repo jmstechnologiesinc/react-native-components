@@ -169,7 +169,8 @@ const FormVehicleInfo = ({
                       inputActionHandler(idField, option.value);
                       inputActionHandler(field, option.label);
                   },
-                  { displayValue: name }
+                  // A catalogue lists makes and models by the hundred: typing narrows them (daxir-qa #362).
+                  { displayValue: name, filterable: true }
               )
             : textField(field, field, name, WORDS);
     };
@@ -185,8 +186,13 @@ const FormVehicleInfo = ({
               selectField('color', color, catalog.colors, (option) => inputActionHandler('color', option.value)),
               textField('licensePlateNumber', 'licensePlateNumber', licensePlateNumber, CODE),
               catalog.plateRegions?.length
-                  ? selectField('licensePlateRegion', licensePlateRegion, catalog.plateRegions, (option) =>
-                        inputActionHandler('licensePlateRegion', option.value)
+                  ? selectField(
+                        'licensePlateRegion',
+                        licensePlateRegion,
+                        catalog.plateRegions,
+                        (option) => inputActionHandler('licensePlateRegion', option.value),
+                        // Some 57 regions issue plates: typing narrows them, as for makes (daxir-qa #362).
+                        { filterable: true }
                     )
                   : textField('licensePlateRegion', 'licensePlateRegion', licensePlateRegion, CODE),
               textField('vin', catalog.vinRequired ? 'vin' : 'vinOptional', vin, CODE),
