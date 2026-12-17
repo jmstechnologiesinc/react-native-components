@@ -132,11 +132,12 @@ describe('FormSelectField', () => {
             openSearch(tree);
 
             expect(search(tree).props).toMatchObject({
-                mode: 'view',
+                mode: 'bar',
                 icon: 'arrow-left',
                 autoFocus: true,
                 accessibilityLabel: 'Search: Make',
-                iconAccessibilityLabel: 'Back',
+                searchAccessibilityLabel: 'Back',
+                clearAccessibilityLabel: 'Clear',
             });
             act(() => search(tree).props.onIconPress());
             expect(tree.root.findAllByType(Searchbar)).toHaveLength(0);

@@ -12,8 +12,10 @@ import { useAppTheme } from '../Theme/appTheme';
 
 /**
  * MD3's focused search, as a field's list of many options (a catalogue's makes and models, the plate regions): a
- * Paper `Searchbar` in `view` mode over the list of matches, m3.material.io Search › Guidelines › «Focused search
- * layouts»: full-screen on a compact window (its default there), docked on medium and wider — the list opens below
+ * Paper `Searchbar` in `bar` mode over the list of matches — the contained style, whose container keeps its rounded
+ * shape and its colour (surface container high) focused, with a 12 dp margin, on a surface that is not one (Search ›
+ * Anatomy › Search bar container), so the field reads as an input — m3.material.io Search › Guidelines › «Focused
+ * search layouts»: full-screen on a compact window (its default there), docked on medium and wider — the list opens below
  * the search bar, a scrim over the content behind it. The window class is the layout engine's (`useWindowSizeClass`);
  * the dismiss contract is the sheets' (`useSheetDismiss`: Esc and focus on the web, the back button on Android).
  *
@@ -48,8 +50,11 @@ const OpenSearch = ({ onDismiss, label, options, value, onSelect, anchor, testID
               maxHeight: dockedHeight,
           }
         : StyleSheet.absoluteFillObject;
+    // The focused search bar's margin (Search › Anatomy › Search bar container: 12 dp), the theme's x3.
+    const searchMargin = { margin: theme.spacing.x3 };
     const surface = {
-        backgroundColor: theme.colors.surfaceContainerHigh,
+        // Not a surface container: the search bar's own container (surface container high) must stand out from it.
+        backgroundColor: theme.colors.surface,
         // The corner Paper gives its own search bar (Searchbar.tsx: roundness × 7); full-screen has none.
         borderRadius: isDocked ? theme.roundness * 7 : 0,
     };
@@ -76,11 +81,12 @@ const OpenSearch = ({ onDismiss, label, options, value, onSelect, anchor, testID
                     style={[isDocked ? styles.docked : null, placement, surface]}
                 >
                     <Searchbar
-                        mode="view"
+                        mode="bar"
+                        style={searchMargin}
                         icon="arrow-left"
                         onIconPress={onDismiss}
-                        iconAccessibilityLabel={localized('global.back')}
-                        clearAccessibilityLabel={localized('global.close')}
+                        searchAccessibilityLabel={localized('global.back')}
+                        clearAccessibilityLabel={localized('clearField')}
                         placeholder={label}
                         accessibilityLabel={`${localized('search')}: ${label}`}
                         value={query}
