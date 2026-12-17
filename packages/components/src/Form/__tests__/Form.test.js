@@ -490,7 +490,7 @@ describe('Form.VehicleInfo with the catalogue', () => {
             />
         );
         pressable(tree, 'vehicle.make');
-        act(() => tree.root.find((node) => node.props.testID === 'vehicle.make.vpic:474').props.onPress());
+        act(() => tree.root.find((node) => node.props.testID === 'vehicle.make.picker.vpic:474').props.onPress());
         pressable(tree, 'vehicle.color');
         act(() => tree.root.find((node) => node.props.testID === 'vehicle.color.BLK').props.onPress());
         expect(reported).toEqual([
@@ -515,7 +515,9 @@ describe('Form.VehicleInfo with the catalogue', () => {
         );
         expect(inputWithValue(tree, 'Massachusetts (US-MA)')).toBeDefined();
         pressable(tree, 'vehicle.licensePlateRegion');
-        act(() => tree.root.find((node) => node.props.testID === 'vehicle.licensePlateRegion.DO').props.onPress());
+        act(() =>
+            tree.root.find((node) => node.props.testID === 'vehicle.licensePlateRegion.picker.DO').props.onPress()
+        );
         expect(reported).toEqual([['licensePlateRegion', 'DO']]);
     });
 
@@ -533,13 +535,14 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 inputActionHandler={(field, value) => reported.push([field, value])}
             />
         );
-        const search = () => tree.root.findAll((node) => node.props.testID === 'vehicle.licensePlateRegion.search')[0];
+        const search = () =>
+            tree.root.findAll((node) => node.props.testID === 'vehicle.licensePlateRegion.picker.search')[0];
         const listed = () =>
             plateRegions
                 .map(({ value }) => value)
                 .filter(
                     (value) =>
-                        tree.root.findAll((node) => node.props.testID === `vehicle.licensePlateRegion.${value}`)
+                        tree.root.findAll((node) => node.props.testID === `vehicle.licensePlateRegion.picker.${value}`)
                             .length > 0
                 );
         pressable(tree, 'vehicle.licensePlateRegion');
@@ -550,7 +553,7 @@ describe('Form.VehicleInfo with the catalogue', () => {
         act(() => search().props.onChangeText('mexico'));
         expect(listed()).toEqual(['MX-MEX']);
         // Picked as any option is (Enter picks nothing: audit 2026-12-14).
-        pressable(tree, 'vehicle.licensePlateRegion.MX-MEX');
+        pressable(tree, 'vehicle.licensePlateRegion.picker.MX-MEX');
         expect(reported).toEqual([['licensePlateRegion', 'MX-MEX']]);
     });
 
@@ -605,16 +608,16 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(reported).toEqual([['make', 'Trek ']]);
     });
 
-    it('lets make and model be searched as typed, the short lists not (daxir-qa #362)', () => {
+    it('opens make and model in the focused search and the short lists in a menu, by kind of field (daxir-qa #362)', () => {
         const tree = render(<Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} inputActionHandler={() => {}} />);
-        const filterable = tree.root
+        const variants = tree.root
             .findAllByType(FormSelectField)
-            .map((node) => [node.props.testID, Boolean(node.props.filterable)]);
-        expect(filterable).toEqual([
-            ['vehicle.vehicleType', false],
-            ['vehicle.make', true],
-            ['vehicle.model', true],
-            ['vehicle.color', false],
+            .map((node) => [node.props.testID, node.props.variant ?? 'menu']);
+        expect(variants).toEqual([
+            ['vehicle.vehicleType', 'menu'],
+            ['vehicle.make', 'search'],
+            ['vehicle.model', 'search'],
+            ['vehicle.color', 'menu'],
         ]);
     });
 
@@ -727,7 +730,7 @@ describe('Form.VehicleInfo with the catalogue', () => {
         );
         expect(drawnAs(tree, CATALOG_VALUES)).toEqual(disabledLines(CATALOG_VALUES));
         pressable(tree, 'vehicle.make');
-        expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make.vpic:474')).toHaveLength(0);
+        expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make.picker.vpic:474')).toHaveLength(0);
     });
 
     it('under readOnly shows the flags as rows, the declared ones checked, and keeps the «changed» outlines', () => {

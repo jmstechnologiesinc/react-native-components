@@ -5,7 +5,7 @@ jest.mock('react-native-localize', () => ({
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Menu, Provider, Searchbar, TextInput } from 'react-native-paper';
+import { List, Menu, Provider, Searchbar, TextInput } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
@@ -101,32 +101,52 @@ describe('FormSelectField', () => {
         expect(input.props.testID).toBe('color');
     });
 
-    describe('with filterable (daxir-qa #362)', () => {
+    describe('with variant="search" (daxir-qa #362)', () => {
         const MAKES = [
             { value: 'vpic:448', label: 'Toyota' },
             { value: 'vpic:441', label: 'Tesla' },
             { value: 'dx:citroen', label: 'Citroën' },
         ];
         const listedOf = (tree) =>
-            tree.root
-                .findAllByType(Menu.Item)
-                .filter((item) => !item.props.disabled)
-                .map((item) => item.props.title);
-        const search = (tree) => tree.root.findAll((node) => node.props.testID === 'make.search')[0];
-        const openMenu = (tree) =>
+            tree.root.findAllByType(List.Item).map((item) => item.props.title);
+        const search = (tree) => tree.root.findByType(Searchbar);
+        const openSearch = (tree) =>
             act(() => tree.root.find((node) => node.props.testID === 'make' && node.props.onPress).props.onPress());
         const makeField = (props) =>
             render(
-                <FormSelectField label="Make" options={MAKES} onSelect={() => {}} testID="make" filterable {...props} />
+                <FormSelectField
+                    label="Make"
+                    options={MAKES}
+                    onSelect={() => {}}
+                    testID="make"
+                    variant="search"
+                    {...props}
+                />
             );
+
+        it('opens MD3’s focused search instead of a menu, with the back arrow that closes it', () => {
+            const tree = makeField();
+            expect(tree.root.findAllByType(Menu)).toHaveLength(0);
+            expect(tree.root.findAllByType(Searchbar)).toHaveLength(0);
+
+            openSearch(tree);
+
+            expect(search(tree).props).toMatchObject({
+                mode: 'bar',
+                icon: 'arrow-left',
+                autoFocus: true,
+                accessibilityLabel: 'Search: Make',
+                searchAccessibilityLabel: 'Back',
+                clearAccessibilityLabel: 'Clear',
+            });
+            act(() => search(tree).props.onIconPress());
+            expect(tree.root.findAllByType(Searchbar)).toHaveLength(0);
+        });
 
         it('narrows the options as the search is typed: «tes» finds Tesla, accents and case ignored', () => {
             const tree = makeField();
-            openMenu(tree);
+            openSearch(tree);
             expect(listedOf(tree)).toEqual(['Toyota', 'Tesla', 'Citroën']);
-            // The search is Paper's own Searchbar, at the head of the menu.
-            expect(tree.root.findAllByType(Searchbar)).toHaveLength(1);
-            expect(search(tree).props).toMatchObject({ autoFocus: true, accessibilityLabel: 'Search: Make' });
 
             act(() => search(tree).props.onChangeText('tes'));
             expect(listedOf(tree)).toEqual(['Tesla']);
@@ -139,35 +159,48 @@ describe('FormSelectField', () => {
         it('picks a match as any option is picked, never on Enter, and starts the search empty when opened again', () => {
             const onSelect = jest.fn();
             const tree = makeField({ onSelect });
-            openMenu(tree);
+            openSearch(tree);
             act(() => search(tree).props.onChangeText('t'));
             expect(search(tree).props.onSubmitEditing).toBeUndefined();
-            act(() => tree.root.findAllByType(Menu.Item)[0].props.onPress());
+            act(() => tree.root.findAllByType(List.Item)[0].props.onPress());
             expect(onSelect).toHaveBeenCalledWith(MAKES[0]);
-            expect(tree.root.findByType(Menu).props.visible).toBe(false);
+            expect(tree.root.findAllByType(Searchbar)).toHaveLength(0);
 
-            openMenu(tree);
+            openSearch(tree);
             expect(search(tree).props.value).toBe('');
+        });
+
+        it('marks the picked option with a check and as selected', () => {
+            const tree = makeField({ value: 'vpic:441' });
+            openSearch(tree);
+            const [toyota, tesla] = tree.root.findAllByType(List.Item);
+            expect(toyota.props.accessibilityState).toEqual({ selected: false });
+            expect(tesla.props.accessibilityState).toEqual({ selected: true });
+            expect(toyota.props.right).toBeUndefined();
+            expect(tesla.props.right).toEqual(expect.any(Function));
         });
 
         it('says so when nothing matches', () => {
             const onSelect = jest.fn();
             const tree = makeField({ onSelect });
-            openMenu(tree);
+            openSearch(tree);
             act(() => search(tree).props.onChangeText('zzz'));
-            expect(listedOf(tree)).toEqual([]);
-            expect(tree.root.findAllByType(Menu.Item).map((item) => item.props.title)).toEqual([
-                'Nothing matches the search.',
-            ]);
+            expect(listedOf(tree)).toEqual(['Nothing matches the search.']);
             expect(onSelect).not.toHaveBeenCalled();
         });
 
-        it('is off by default: no search, every option', () => {
-            const tree = select();
-            act(() => tree.root.find((node) => node.props.testID === 'color' && node.props.onPress).props.onPress());
-            expect(tree.root.findAll((node) => node.props.testID === 'color.search')).toHaveLength(0);
-            expect(tree.root.findAllByType(Menu.Item)).toHaveLength(COLORS.length);
+        it('opens nothing when disabled', () => {
+            const tree = makeField({ disabled: true });
+            openSearch(tree);
+            expect(tree.root.findAllByType(Searchbar)).toHaveLength(0);
         });
+    });
+
+    it('is a menu by default: no search, every option', () => {
+        const tree = select();
+        act(() => tree.root.find((node) => node.props.testID === 'color' && node.props.onPress).props.onPress());
+        expect(tree.root.findAllByType(Searchbar)).toHaveLength(0);
+        expect(tree.root.findAllByType(Menu.Item)).toHaveLength(COLORS.length);
     });
 
     it('under readOnly shows a stored value the options no longer list by its name', () => {
