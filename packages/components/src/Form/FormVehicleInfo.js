@@ -169,8 +169,7 @@ const FormVehicleInfo = ({
                       inputActionHandler(idField, option.value);
                       inputActionHandler(field, option.label);
                   },
-                  // A catalogue lists makes and models by the hundred: MD3's focused search narrows them (daxir-qa #362).
-                  { displayValue: name, variant: 'search' }
+                  { displayValue: name }
               )
             : textField(field, field, name, WORDS);
     };
@@ -186,13 +185,8 @@ const FormVehicleInfo = ({
               selectField('color', color, catalog.colors, (option) => inputActionHandler('color', option.value)),
               textField('licensePlateNumber', 'licensePlateNumber', licensePlateNumber, CODE),
               catalog.plateRegions?.length
-                  ? selectField(
-                        'licensePlateRegion',
-                        licensePlateRegion,
-                        catalog.plateRegions,
-                        (option) => inputActionHandler('licensePlateRegion', option.value),
-                        // Some 57 regions issue plates: the search narrows them, as for makes (daxir-qa #362).
-                        { variant: 'search' }
+                  ? selectField('licensePlateRegion', licensePlateRegion, catalog.plateRegions, (option) =>
+                        inputActionHandler('licensePlateRegion', option.value)
                     )
                   : textField('licensePlateRegion', 'licensePlateRegion', licensePlateRegion, CODE),
               textField('vin', catalog.vinRequired ? 'vin' : 'vinOptional', vin, CODE),
