@@ -215,9 +215,9 @@ const FormVehicleInfo = ({
     // otherwise. An empty list is a year with nothing to pick yet: locked, naming the type when that is what is missing.
     const yearField = () => {
         if (!Array.isArray(catalog.years)) return textField('year', 'year', year, NUMERIC);
-        if (!vehicleType || catalog.years.length === 0) {
-            return awaitingField('year', year, vehicleType ? undefined : 'vehicleChooseTypeFirst');
-        }
+        if (!vehicleType) return awaitingField('year', year, 'vehicleChooseTypeFirst');
+        // The type's years are being read: the same wait as make and model, in the field's trailing slot.
+        if (catalog.years.length === 0) return loading ? waitingField('year', year) : awaitingField('year', year);
         // A stored year the catalogue no longer lists is still shown, as a stored make is.
         return selectField('year', year, catalog.years, (option) => inputActionHandler('year', option.value), {
             displayValue: year,
@@ -226,8 +226,9 @@ const FormVehicleInfo = ({
     // A make or a model: picked from the slice when it lists any, typed otherwise.
     const namedField = (field, idField, id, name, options, awaited) => {
         if (catalogError) return unreadField(field, name);
-        if (loading) return waitingField(field, name);
+        // Before the wait: a field whose parent is not picked has nothing being read for it.
         if (awaited) return awaitingField(field, name, awaited);
+        if (loading) return waitingField(field, name);
         return options?.length
             ? selectField(
                   field,

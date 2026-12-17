@@ -543,6 +543,32 @@ describe('Form.VehicleInfo with the catalogue', () => {
             expect(lockedOf(tree, 'model')).toHaveLength(0);
         });
 
+        it('draws the wait of the year’s list in the field itself, as make and model do, and only while it is read', () => {
+            const years = (props) =>
+                render(
+                    <Form.VehicleInfo
+                        {...noChoice}
+                        vehicleType="car"
+                        catalog={{ ...CATALOG, years: [] }}
+                        {...props}
+                        inputActionHandler={() => {}}
+                    />
+                );
+            const waits = (tree) =>
+                tree.root.findAllByType(TextInput.Icon).filter((icon) => typeof icon.props.icon === 'function');
+            const reading = years({ loading: true });
+            // Past MD3's instant wait, the indicator sits in the year's trailing slot; make has nothing being read for it.
+            expect(reading.root.findAll((node) => node.props.testID === 'vehicle.year.loading').length).toBeGreaterThan(0);
+            act(() => jest.advanceTimersByTime(1000));
+            expect(waits(reading)).toHaveLength(1);
+            expect(lockedOf(reading, 'make').length).toBeGreaterThan(0);
+            // Not reading: locked, no indicator.
+            const idle = years({});
+            act(() => jest.advanceTimersByTime(1000));
+            expect(waits(idle)).toHaveLength(0);
+            expect(lockedOf(idle, 'year').length).toBeGreaterThan(0);
+        });
+
         it('locks make until there is a year even when the year is typed, as a read-only view waits for nothing', () => {
             const typed = (props) =>
                 render(<Form.VehicleInfo {...noChoice} vehicleType="car" catalog={CATALOG} {...props} inputActionHandler={() => {}} />);
