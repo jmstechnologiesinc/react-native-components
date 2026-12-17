@@ -8,6 +8,8 @@ import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
 
 import CheckboxListField from '../CheckboxListField/CheckboxListField';
+import CheckRadio from '../List/CheckRadio';
+import ListSection from '../List/ListSection';
 import FormField, { FieldErrorText, isHighlighted } from './FormField';
 import FormSelectField from './FormSelectField';
 
@@ -15,6 +17,32 @@ import FormSelectField from './FormSelectField';
 const WORDS = Object.freeze({ autoCapitalize: 'words' });
 const CODE = Object.freeze({ autoCapitalize: 'characters', autoCorrect: false });
 const NUMERIC = Object.freeze({ keyboardType: 'numeric' });
+
+/**
+ * What applies to the vehicle (C-d): a list section from edge to edge, its title the subheader and each flag a
+ * checkbox row that takes its own insets — as the other screens' choices are drawn (a bank account's list, the
+ * fulfilment methods, the product's price rules: `List.Section` and `List.CheckRadio`). It keeps nothing: `values` are
+ * the ticked flags and `onChange` gets the next list, in the order ticked.
+ */
+const FlagsSection = ({ options, values, onChange, disabled }) => {
+    const toggle = (value) =>
+        onChange(values.includes(value) ? values.filter((candidate) => candidate !== value) : [...values, value]);
+    return (
+        <ListSection title={localized('vehicleFlags')} testID="vehicle.flags">
+            {options.map((option) => (
+                <CheckRadio
+                    key={option.value}
+                    title={option.label}
+                    variant="checkbox"
+                    isChecked={values.includes(option.value)}
+                    isDisabled={disabled || Boolean(option.disabled)}
+                    onPress={() => toggle(option.value)}
+                    testID={`vehicle.flags-${option.value}`}
+                />
+            ))}
+        </ListSection>
+    );
+};
 
 // The catalogue's wait, drawn as the trailing icon of a make or a model (Paper's icon source as a render function).
 const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLabel={localized('global.loading')} />;
@@ -186,15 +214,14 @@ const FormVehicleInfo = ({
               selectField('color', color, catalog.colors, (option) => inputActionHandler('color', option.value)),
               textField('licensePlateNumber', 'licensePlateNumber', licensePlateNumber, CODE),
               catalog.plateRegions?.length
-                  ? selectField(
-                        'licensePlateRegion',
-                        licensePlateRegion,
-                        catalog.plateRegions,
-                        (option) => inputActionHandler('licensePlateRegion', option.value)
+                  ? selectField('licensePlateRegion', licensePlateRegion, catalog.plateRegions, (option) =>
+                        inputActionHandler('licensePlateRegion', option.value)
                     )
                   : textField('licensePlateRegion', 'licensePlateRegion', licensePlateRegion, CODE),
               textField('vin', catalog.vinRequired ? 'vin' : 'vinOptional', vin, CODE),
-              ...(catalog.flags?.length
+              // Shown, not asked (the console): its rows as the other read-only choices draw them. Asked, the flags
+              // are a list section of their own, below the fields (`FlagsSection`).
+              ...(catalog.flags?.length && readOnly
                   ? [
                         <>
                             <CheckboxListField
@@ -220,17 +247,33 @@ const FormVehicleInfo = ({
           ];
     // A vehicle declared by its type alone (#91): the type, the market form's first field, and nothing else.
     const shown = catalog?.typeOnly ? fields.slice(0, 1) : fields;
+    const isFlagsSectionShown = Boolean(catalog?.flags?.length) && !readOnly && !catalog.typeOnly;
 
     return (
-        <ScreenWrapper.Container>
-            {shown.map((input, index) => (
-                // The fields never reorder while mounted: the position is a stable key.
-                // eslint-disable-next-line react/no-array-index-key
-                <ScreenWrapper.Section key={index} title={index === 0 ? title : undefined}>
-                    {input}
-                </ScreenWrapper.Section>
-            ))}
-        </ScreenWrapper.Container>
+        <>
+            <ScreenWrapper.Container>
+                {shown.map((input, index) => (
+                    // The fields never reorder while mounted: the position is a stable key.
+                    // eslint-disable-next-line react/no-array-index-key
+                    <ScreenWrapper.Section key={index} title={index === 0 ? title : undefined}>
+                        {input}
+                    </ScreenWrapper.Section>
+                ))}
+            </ScreenWrapper.Container>
+            {isFlagsSectionShown ? (
+                <>
+                    <FlagsSection
+                        options={catalog.flags}
+                        values={flags ?? []}
+                        onChange={(next) => inputActionHandler('flags', next)}
+                        disabled={disabled}
+                    />
+                    <ScreenWrapper.Container>
+                        <FieldErrorText field="flags" errors={errors} />
+                    </ScreenWrapper.Container>
+                </>
+            ) : null}
+        </>
     );
 };
 

@@ -10,6 +10,9 @@ import { Chip, Provider, TextInput } from 'react-native-paper';
 import AutoCompleteInput from '../../AutoCompleteInput';
 import ButtonWrapper from '../../ButtonWrapper/ButtonWrapper';
 import ChipList from '../../ChipList/ChipList';
+import CheckRadio from '../../List/CheckRadio';
+import ListSection from '../../List/ListSection';
+import ScreenWrapper from '../../ScreenWrapper';
 import { localized, setI18nConfig } from '../../Localization/Localization';
 import DecisionDialog from '../../DecisionDialog/DecisionDialog';
 import { appTheme } from '../../Theme/appTheme';
@@ -579,6 +582,14 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 inputActionHandler={(field, value) => reported.push([field, value])}
             />
         );
+        // A list section from edge to edge, as the other screens' choices: titled, one checkbox row per flag, and
+        // outside the form's padded container.
+        expect(tree.root.findByType(ListSection).props.title).toBe(localized('vehicleFlags'));
+        expect(tree.root.findAllByType(CheckRadio).map((row) => [row.props.variant, row.props.isChecked])).toEqual([
+            ['checkbox', false],
+            ['checkbox', true],
+        ]);
+        expect(tree.root.findAllByType(ScreenWrapper.Container)[0].findAllByType(ListSection)).toHaveLength(0);
         const tick = (value) =>
             act(() =>
                 tree.root
