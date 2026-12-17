@@ -327,7 +327,7 @@ describe('SiteFooter', () => {
 });
 
 describe('ClosingInvitation', () => {
-    it('is a wrapping row: the words grow from a fixed pane’s width, the action wraps under where they do not fit', () => {
+    it('is one centred column: the words, a paragraph wide at most, and the action under them', () => {
         setWindow(1440);
         const tree = render(
             <Body>
@@ -337,7 +337,7 @@ describe('ClosingInvitation', () => {
         const words = hostParent(
             tree.root.findAll((node) => isHost(node) && node.props.accessibilityRole === 'header')[0]
         );
-        expect(styleOf(hostParent(words))).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
-        expect(styleOf(words)).toMatchObject({ flexGrow: 1, flexBasis: 412 });
+        expect(styleOf(hostParent(words))).toMatchObject({ alignItems: 'center' });
+        expect(styleOf(words)).toMatchObject({ alignItems: 'center', maxWidth: 640 });
     });
 });

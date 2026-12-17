@@ -4,7 +4,6 @@ jest.mock('react-native-localize', () => ({
     findBestLanguageTag: jest.fn(() => ({ languageTag: 'en', isRTL: false })),
 }));
 jest.mock('@jmstechnologiesinc/react-native-phone-input', () => ({ PhoneInput: 'PhoneInput' }));
-jest.mock('../FormVerificationCode', () => 'FormVerificationCode');
 jest.mock('../CountryPicker', () => 'CountryPicker');
 // The section frame alone: the package's ScreenWrapper entry also loads the camera's native modules.
 jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 'ScreenWrapper.Section' } }));

@@ -10,7 +10,7 @@ import { useAppTheme } from '../Theme/appTheme';
  * A labelled multiple choice: one Paper `Checkbox.Item` per option (the Android checkbox leading its
  * label), in a `group` named `label`. It keeps nothing: `values` are the ticked options and `onChange`
  * gets the next list (in the order ticked). `disabled` greys the checkboxes out; `error` is shown under
- * them.
+ * them. `controlPosition` is Paper's `Checkbox.Item` `position`: `leading` (default) or `trailing`.
  *
  * `readOnly` shows the choice instead of asking it: every option as a `CheckedRow` in a `list` inside
  * the same `group` named `label`, the chosen ones with a check and announced «<label>, selected»,
@@ -31,6 +31,7 @@ const CheckboxListField = ({
     onChange,
     disabled = false,
     readOnly = false,
+    controlPosition = 'leading',
     error,
     testID = 'checkbox-list',
 }) => {
@@ -65,7 +66,7 @@ const CheckboxListField = ({
                     <Checkbox.Item
                         key={option.value}
                         mode="android"
-                        position="leading"
+                        position={controlPosition}
                         label={option.label}
                         status={selected.has(option.value) ? 'checked' : 'unchecked'}
                         disabled={disabled || Boolean(option.disabled)}

@@ -11,9 +11,8 @@ import { useLandingLayout } from './landingLayout';
  * A landing page's closing invitation: Paper's Surface (no elevation) on an MD3 surface container role (`tone`,
  * tones.js: the surface container by default; the high one for more emphasis), with MD3's large shape and 24 dp inside
  * (MD3's padding for a large container, as a dialog's), the words in the theme's `onSurface` (MD3's pair for any surface
- * container) and the one filled action. The words and the action share a wrapping row: the words grow from a fixed
- * pane's width (Layout's `fixedPane`), so the action stands beside them where both fit and wraps under them otherwise;
- * the room decides, never the window. The space around it is the page's (LandingPage).
+ * container) and the one filled action. The words and the action are centred in one column (owner, 2026-12-16), the
+ * words a paragraph wide at most (Layout's `textWidth`). The space around it is the page's (LandingPage).
  *
  * @param {{title: string, text: string, action: {label: string, onPress: () => void, testID?: string},
  *     tone?: string}} props
@@ -26,7 +25,7 @@ const ClosingInvitation = ({ title, text, action, tone = SURFACE_TONES.surfaceCo
         <Surface
             elevation={0}
             style={[
-                styles.row,
+                styles.column,
                 {
                     gap: spacing.x6,
                     padding: spacing.x6,
@@ -35,35 +34,31 @@ const ClosingInvitation = ({ title, text, action, tone = SURFACE_TONES.surfaceCo
                 },
             ]}
         >
-            <View style={[styles.words, { flexBasis: layout.fixedPane, gap: spacing.x4 }]}>
-                <Text variant="headlineLarge" accessibilityRole="header">
+            <View style={[styles.words, { maxWidth: layout.textWidth, gap: spacing.x4 }]}>
+                <Text variant="headlineLarge" accessibilityRole="header" style={styles.centredText}>
                     {title}
                 </Text>
-                <Text variant="bodyLarge">{text}</Text>
+                <Text variant="bodyLarge" style={styles.centredText}>
+                    {text}
+                </Text>
             </View>
-            <View style={styles.actions}>
-                <Button mode="contained" onPress={action.onPress} testID={action.testID}>
-                    {action.label}
-                </Button>
-            </View>
+            <Button mode="contained" onPress={action.onPress} testID={action.testID}>
+                {action.label}
+            </Button>
         </Surface>
     );
 };
 
 const styles = StyleSheet.create({
-    row: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
+    column: {
         alignItems: 'center',
     },
     words: {
-        flexGrow: 1,
-        flexShrink: 1,
-        minWidth: 0,
+        alignItems: 'center',
+        maxWidth: '100%',
     },
-    actions: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
+    centredText: {
+        textAlign: 'center',
     },
 });
 

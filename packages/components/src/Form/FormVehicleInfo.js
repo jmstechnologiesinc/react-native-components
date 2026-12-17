@@ -8,6 +8,8 @@ import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
 
 import CheckboxListField from '../CheckboxListField/CheckboxListField';
+import CheckRadio from '../List/CheckRadio';
+import ListSection from '../List/ListSection';
 import FormField, { FieldErrorText, isHighlighted } from './FormField';
 import FormSelectField from './FormSelectField';
 
@@ -15,6 +17,33 @@ import FormSelectField from './FormSelectField';
 const WORDS = Object.freeze({ autoCapitalize: 'words' });
 const CODE = Object.freeze({ autoCapitalize: 'characters', autoCorrect: false });
 const NUMERIC = Object.freeze({ keyboardType: 'numeric' });
+
+/**
+ * What applies to the vehicle (C-d): a list section from edge to edge, its title the subheader and each flag a
+ * checkbox row that takes its own insets — as the other screens' choices are drawn (a bank account's list, the
+ * fulfilment methods, the product's price rules: `List.Section` and `List.CheckRadio`). It keeps nothing: `values` are
+ * the ticked flags and `onChange` gets the next list, in the order ticked.
+ */
+const FlagsSection = ({ options, values, onChange, disabled }) => {
+    const toggle = (value) =>
+        onChange(values.includes(value) ? values.filter((candidate) => candidate !== value) : [...values, value]);
+    return (
+        <ListSection title={localized('vehicleFlags')} testID="vehicle.flags">
+            {options.map((option) => (
+                <CheckRadio
+                    key={option.value}
+                    title={option.label}
+                    variant="checkbox"
+                    controlPosition="trailing"
+                    isChecked={values.includes(option.value)}
+                    isDisabled={disabled || Boolean(option.disabled)}
+                    onPress={() => toggle(option.value)}
+                    testID={`vehicle.flags-${option.value}`}
+                />
+            ))}
+        </ListSection>
+    );
+};
 
 // The catalogue's wait, drawn as the trailing icon of a make or a model (Paper's icon source as a render function).
 const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLabel={localized('global.loading')} />;
@@ -42,6 +71,12 @@ const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLa
  * With `catalog.typeOnly` (contract request #91) the form is the vehicle type alone: the host says so for a vehicle
  * declared by its type (the partner package's non-motor types — a bicycle, an e-bike, a stand-up e-scooter), which
  * has no plate, make, model, year, colour, VIN or flags to ask.
+ *
+ * `catalog.years` (options `{value, label}`, newest first) is the list of model years the catalogue holds for the
+ * vehicle's type: with it the year is picked, as the type is, and make waits for it. An empty list is a year with
+ * nothing to pick yet (locked); no list at all leaves the year typed, as before. A model waits for its make whenever
+ * the catalogue lists makes: each field depends on the one before it (type → year → make → model), and the host
+ * clears the ones after a field that changes.
  *
  * `loading` (with `catalog`) says the catalogue slice of the type and year is being read: make and model wait for it,
  * locked, because a name typed before the slice lists the makes would never match one (daxir-qa #285). The wait is
@@ -156,9 +191,44 @@ const FormVehicleInfo = ({
             ) : null}
         </>
     );
+    // A field that waits for the one it depends on (type → year → make → model): locked, with what to pick first as its
+    // supporting text, so it is never a box to type into that the catalogue would not match (daxir-qa #285).
+    const awaitingField = (field, name, hint) => (
+        <>
+            <FormField
+                mode="outlined"
+                {...marked(field)}
+                errors={errors}
+                disabled
+                label={localized(field)}
+                value={name}
+                {...WORDS}
+                testID={`vehicle.${field}.awaiting`}
+            />
+            {hint ? (
+                <HelperText type="info" padding="none" visible={true} testID={`vehicle.${field}.hint`}>
+                    {localized(hint)}
+                </HelperText>
+            ) : null}
+        </>
+    );
+    // The year: picked from the catalogue's years when the host hands them (`catalog.years`, newest first), typed
+    // otherwise. An empty list is a year with nothing to pick yet: locked, naming the type when that is what is missing.
+    const yearField = () => {
+        if (!Array.isArray(catalog.years)) return textField('year', 'year', year, NUMERIC);
+        if (!vehicleType) return awaitingField('year', year, 'vehicleChooseTypeFirst');
+        // The type's years are being read: the same wait as make and model, in the field's trailing slot.
+        if (catalog.years.length === 0) return loading ? waitingField('year', year) : awaitingField('year', year);
+        // A stored year the catalogue no longer lists is still shown, as a stored make is.
+        return selectField('year', year, catalog.years, (option) => inputActionHandler('year', option.value), {
+            displayValue: year,
+        });
+    };
     // A make or a model: picked from the slice when it lists any, typed otherwise.
-    const namedField = (field, idField, id, name, options) => {
+    const namedField = (field, idField, id, name, options, awaited) => {
         if (catalogError) return unreadField(field, name);
+        // Before the wait: a field whose parent is not picked has nothing being read for it.
+        if (awaited) return awaitingField(field, name, awaited);
         if (loading) return waitingField(field, name);
         return options?.length
             ? selectField(
@@ -169,8 +239,8 @@ const FormVehicleInfo = ({
                       inputActionHandler(idField, option.value);
                       inputActionHandler(field, option.label);
                   },
-                  // A catalogue lists makes and models by the hundred: typing narrows them (daxir-qa #362).
-                  { displayValue: name, filterable: true }
+                  // A catalogue lists makes and models by the hundred: the focused search narrows them (daxir-qa #362).
+                  { displayValue: name }
               )
             : textField(field, field, name, WORDS);
     };
@@ -180,27 +250,43 @@ const FormVehicleInfo = ({
               selectField('vehicleType', vehicleType, catalog.vehicleTypes, (option) =>
                   inputActionHandler('vehicleType', option.value)
               ),
-              textField('year', 'year', year, NUMERIC),
-              namedField('make', 'makeId', makeId, make, catalog.makes),
-              namedField('model', 'modelId', modelId, model, catalog.models),
+              yearField(),
+              // Make waits for the year, picked or typed: without one the catalogue slice is not even asked for, and
+              // a make typed meanwhile would never match it. A model waits for its make whenever the catalogue lists
+              // makes. Without a slice for the type and year both stay typed (canon §9.8.6). A read-only view shows
+              // what is stored and waits for nothing.
+              namedField(
+                  'make',
+                  'makeId',
+                  makeId,
+                  make,
+                  catalog.makes,
+                  !readOnly && !year ? 'vehicleChooseYearFirst' : undefined
+              ),
+              namedField(
+                  'model',
+                  'modelId',
+                  modelId,
+                  model,
+                  catalog.models,
+                  !readOnly && catalog.makes?.length && !makeId ? 'vehicleChooseMakeFirst' : undefined
+              ),
               selectField('color', color, catalog.colors, (option) => inputActionHandler('color', option.value)),
               textField('licensePlateNumber', 'licensePlateNumber', licensePlateNumber, CODE),
               catalog.plateRegions?.length
-                  ? selectField(
-                        'licensePlateRegion',
-                        licensePlateRegion,
-                        catalog.plateRegions,
-                        (option) => inputActionHandler('licensePlateRegion', option.value),
-                        // Some 57 regions issue plates: typing narrows them, as for makes (daxir-qa #362).
-                        { filterable: true }
+                  ? selectField('licensePlateRegion', licensePlateRegion, catalog.plateRegions, (option) =>
+                        inputActionHandler('licensePlateRegion', option.value)
                     )
                   : textField('licensePlateRegion', 'licensePlateRegion', licensePlateRegion, CODE),
               textField('vin', catalog.vinRequired ? 'vin' : 'vinOptional', vin, CODE),
-              ...(catalog.flags?.length
+              // Shown, not asked (the console): its rows as the other read-only choices draw them. Asked, the flags
+              // are a list section of their own, below the fields (`FlagsSection`).
+              ...(catalog.flags?.length && readOnly
                   ? [
                         <>
                             <CheckboxListField
                                 label={localized('vehicleFlags')}
+                                controlPosition="trailing"
                                 options={catalog.flags}
                                 values={flags ?? []}
                                 onChange={(next) => inputActionHandler('flags', next)}
@@ -222,17 +308,33 @@ const FormVehicleInfo = ({
           ];
     // A vehicle declared by its type alone (#91): the type, the market form's first field, and nothing else.
     const shown = catalog?.typeOnly ? fields.slice(0, 1) : fields;
+    const isFlagsSectionShown = Boolean(catalog?.flags?.length) && !readOnly && !catalog.typeOnly;
 
     return (
-        <ScreenWrapper.Container>
-            {shown.map((input, index) => (
-                // The fields never reorder while mounted: the position is a stable key.
-                // eslint-disable-next-line react/no-array-index-key
-                <ScreenWrapper.Section key={index} title={index === 0 ? title : undefined}>
-                    {input}
-                </ScreenWrapper.Section>
-            ))}
-        </ScreenWrapper.Container>
+        <>
+            <ScreenWrapper.Container>
+                {shown.map((input, index) => (
+                    // The fields never reorder while mounted: the position is a stable key.
+                    // eslint-disable-next-line react/no-array-index-key
+                    <ScreenWrapper.Section key={index} title={index === 0 ? title : undefined}>
+                        {input}
+                    </ScreenWrapper.Section>
+                ))}
+            </ScreenWrapper.Container>
+            {isFlagsSectionShown ? (
+                <>
+                    <FlagsSection
+                        options={catalog.flags}
+                        values={flags ?? []}
+                        onChange={(next) => inputActionHandler('flags', next)}
+                        disabled={disabled}
+                    />
+                    <ScreenWrapper.Container>
+                        <FieldErrorText field="flags" errors={errors} />
+                    </ScreenWrapper.Container>
+                </>
+            ) : null}
+        </>
     );
 };
 

@@ -5,6 +5,11 @@ import { View } from 'react-native';
 import { RadioButton, Checkbox } from 'react-native-paper';
 import * as JMSList from './List';
 
+/**
+ * A list item whose selection control is a radio or a checkbox. `controlPosition` places it as Paper's List.Item takes
+ * a leading or trailing element: `leading` (`left`, the default) or `trailing` (`right`, where Paper's own list
+ * examples put a checkbox). The same prop and values as OptionPicker's NestedOptionPicker.
+ */
 const CheckRadio = ({
     title,
     description,
@@ -16,41 +21,54 @@ const CheckRadio = ({
     isChecked,
     onPress,
     variant = 'radio',
+    controlPosition = 'leading',
     leftStyle,
     ...props
-}) => (
-    <JMSList.Item
-        title={title}
-        description={description}
-        chips={chips}
-        disabled={isDisabled}
-        titleNumberOfLines={titleNumberOfLines}
-        descriptionNumberOfLines={descriptionNumberOfLines}
-        onPress={() => onPress?.(!isChecked)}
-        left={(props) =>
-            variant === 'radio' ? (
-                <View style={[props.style, leftStyle]}>
-                    <RadioButton.Android
-                        status={isChecked ? 'checked' : 'unchecked'}
-                        aria-checked={isChecked}
-                        disabled={isDisabled}
-                        onPress={() => onPress?.(!isChecked)}
-                    />
-                </View>
+}) => {
+    const renderControl = (slot) => (
+        <View style={[slot.style, leftStyle]}>
+            {variant === 'radio' ? (
+                <RadioButton.Android
+                    status={isChecked ? 'checked' : 'unchecked'}
+                    aria-checked={isChecked}
+                    disabled={isDisabled}
+                    onPress={() => onPress?.(!isChecked)}
+                />
             ) : (
-                <View style={[props.style, leftStyle]}>
-                    <Checkbox.Android
-                        status={isChecked ? 'checked' : 'unchecked'}
-                        aria-checked={isChecked}
-                        disabled={isDisabled}
-                        onPress={() => onPress?.(!isChecked)}
-                    />
-                </View>
-            )
-        }
-        right={() => <JMSList.MetaBadged title={metaTitle} />}
-        {...props}
-    />
-);
+                <Checkbox.Android
+                    status={isChecked ? 'checked' : 'unchecked'}
+                    aria-checked={isChecked}
+                    disabled={isDisabled}
+                    onPress={() => onPress?.(!isChecked)}
+                />
+            )}
+        </View>
+    );
+    const isTrailing = controlPosition === 'trailing';
+
+    return (
+        <JMSList.Item
+            title={title}
+            description={description}
+            chips={chips}
+            disabled={isDisabled}
+            titleNumberOfLines={titleNumberOfLines}
+            descriptionNumberOfLines={descriptionNumberOfLines}
+            onPress={() => onPress?.(!isChecked)}
+            left={isTrailing ? undefined : renderControl}
+            right={
+                isTrailing
+                    ? (slot) => (
+                          <>
+                              <JMSList.MetaBadged title={metaTitle} />
+                              {renderControl(slot)}
+                          </>
+                      )
+                    : () => <JMSList.MetaBadged title={metaTitle} />
+            }
+            {...props}
+        />
+    );
+};
 
 export default CheckRadio;

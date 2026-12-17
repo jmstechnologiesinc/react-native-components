@@ -7,7 +7,6 @@ import { PhoneInput } from '@jmstechnologiesinc/react-native-phone-input';
 
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
-import FormVerificationCode from './FormVerificationCode';
 import ScreenWrapper from '../ScreenWrapper';
 import CountryPicker from './CountryPicker';
 
@@ -15,22 +14,14 @@ const FormPhoneNumber = ({
     mode,
     title,
     value,
-    isVerificationCodeVisible,
-    isVereficationCodeLoading,
-    // A new code's send, from the code's dialog: its wait is the dialog's resend button (FormVerificationCode).
-    isResendingCode,
     showSubmitButton = true,
     showPhoneVerificationCodeAgreement = true,
     // The number is shown, not asked: a code sent to the number the account already has (the app's step-up). The
     // field takes no typing and its flag opens no country list.
     readOnly = false,
     isLoading,
-    vereficationCodeError,
     onPhoneNumberLoginPress,
-    onDismiss,
     onChangeText,
-    onResendCodePress,
-    onConfirmCodePress,
     onFailure,
 }) => {
     const phoneRef = useRef();
@@ -68,10 +59,6 @@ const FormPhoneNumber = ({
         }
     };
 
-    const resendVerificationCode = () => {
-        onResendCodePress(phoneRef.current.getValue());
-    };
-
     return (
         <>
             <ScreenWrapper.Section title={title}>
@@ -103,16 +90,6 @@ const FormPhoneNumber = ({
                     </Button>
                 </ScreenWrapper.Section>
             ) : null}
-
-            <FormVerificationCode
-                isVisible={isVerificationCodeVisible}
-                isLoading={isVereficationCodeLoading}
-                isResendingCode={isResendingCode}
-                error={vereficationCodeError}
-                onDismiss={onDismiss}
-                onResendCodePress={resendVerificationCode}
-                onConfirmCodePress={onConfirmCodePress}
-            />
 
             <CountryPicker ref={actionSheetRef} data={countriesPickerData} onSelect={selectCountry} />
         </>

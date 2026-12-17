@@ -41,6 +41,7 @@ const StripeFormPaymentFrequency = ({
                         key={index}
                         title={title}
                         description={description}
+                        controlPosition="trailing"
                         isDisabled={disabled}
                         isChecked={selectedInterval === interval}
                         onPress={() => inputActionHandler('interval', interval)}

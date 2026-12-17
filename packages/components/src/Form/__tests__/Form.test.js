@@ -10,6 +10,9 @@ import { Chip, Provider, TextInput } from 'react-native-paper';
 import AutoCompleteInput from '../../AutoCompleteInput';
 import ButtonWrapper from '../../ButtonWrapper/ButtonWrapper';
 import ChipList from '../../ChipList/ChipList';
+import CheckRadio from '../../List/CheckRadio';
+import ListSection from '../../List/ListSection';
+import ScreenWrapper from '../../ScreenWrapper';
 import { localized, setI18nConfig } from '../../Localization/Localization';
 import DecisionDialog from '../../DecisionDialog/DecisionDialog';
 import { appTheme } from '../../Theme/appTheme';
@@ -253,11 +256,18 @@ describe('Form.BusinessInfo', () => {
     it('shows the legal name and tax address with the tax id, and reports each by its field', () => {
         const changes = [];
         const tree = render(
-            <Form.BusinessInfo {...BUSINESS} {...LEGAL} inputActionHandler={(field, value) => changes.push([field, value])} />
+            <Form.BusinessInfo
+                {...BUSINESS}
+                {...LEGAL}
+                inputActionHandler={(field, value) => changes.push([field, value])}
+            />
         );
         act(() => inputWithValue(tree, 'Casa Nostra LLC').props.onChangeText('Casa Nostra Inc'));
         act(() => inputWithValue(tree, '9 Elm St, Boston').props.onChangeText('10 Elm St'));
-        expect(changes).toEqual([['legalName', 'Casa Nostra Inc'], ['taxAddress', '10 Elm St']]);
+        expect(changes).toEqual([
+            ['legalName', 'Casa Nostra Inc'],
+            ['taxAddress', '10 Elm St'],
+        ]);
         expect(JSON.stringify(tree.toJSON())).toContain('(EIN)');
         const hidden = render(<Form.BusinessInfo {...BUSINESS} {...LEGAL} showTIN={false} />);
         expect(hidden.root.findAll((node) => node.props.value === 'Casa Nostra LLC')).toHaveLength(0);
@@ -462,6 +472,121 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(labelled({ ...CATALOG, vinRequired: true }, 'vinOptional')).toBe(false);
     });
 
+    describe('the chain type → year → make → model', () => {
+        const YEARS = [
+            { value: '2022', label: '2022' },
+            { value: '2021', label: '2021' },
+        ];
+        const lockedOf = (tree, field) => tree.root.findAll((node) => node.props.testID === `vehicle.${field}.awaiting`);
+        const noChoice = { vehicleType: undefined, year: '', makeId: undefined, make: '', modelId: undefined, model: '' };
+
+        it('picks the year from catalog.years, and reports it as text', () => {
+            const reported = [];
+            const tree = render(
+                <Form.VehicleInfo
+                    {...CATALOG_VEHICLE}
+                    catalog={{ ...CATALOG, years: YEARS }}
+                    inputActionHandler={(field, value) => reported.push([field, value])}
+                />
+            );
+            pressable(tree, 'vehicle.year');
+            act(() => tree.root.find((node) => node.props.testID === 'vehicle.year.picker.2022').props.onPress());
+            expect(reported).toEqual([['year', '2022']]);
+        });
+
+        it('locks the year until the type is picked, and says so', () => {
+            const tree = render(
+                <Form.VehicleInfo {...noChoice} catalog={{ ...CATALOG, years: [] }} inputActionHandler={() => {}} />
+            );
+            expect(lockedOf(tree, 'year').length).toBeGreaterThan(0);
+            expect(JSON.stringify(tree.toJSON())).toContain(localized('vehicleChooseTypeFirst'));
+        });
+
+        it('locks make until the year is picked, and the model until the make is', () => {
+            const tree = render(
+                <Form.VehicleInfo
+                    {...noChoice}
+                    vehicleType="car"
+                    catalog={{ ...CATALOG, years: YEARS }}
+                    inputActionHandler={() => {}}
+                />
+            );
+            expect(lockedOf(tree, 'make').length).toBeGreaterThan(0);
+            expect(lockedOf(tree, 'model').length).toBeGreaterThan(0);
+            expect(JSON.stringify(tree.toJSON())).toContain(localized('vehicleChooseYearFirst'));
+            expect(JSON.stringify(tree.toJSON())).toContain(localized('vehicleChooseMakeFirst'));
+        });
+
+        it('unlocks make and model once the year and the make are picked', () => {
+            const tree = render(
+                <Form.VehicleInfo
+                    {...CATALOG_VEHICLE}
+                    catalog={{ ...CATALOG, years: YEARS }}
+                    inputActionHandler={() => {}}
+                />
+            );
+            expect(lockedOf(tree, 'make')).toHaveLength(0);
+            expect(lockedOf(tree, 'model')).toHaveLength(0);
+        });
+
+        it('keeps make and model typed when the catalogue has no list for them (canon §9.8.6)', () => {
+            const tree = render(
+                <Form.VehicleInfo
+                    {...CATALOG_VEHICLE}
+                    makeId={undefined}
+                    modelId={undefined}
+                    catalog={{ ...CATALOG, years: YEARS, makes: [], models: [] }}
+                    inputActionHandler={() => {}}
+                />
+            );
+            expect(lockedOf(tree, 'make')).toHaveLength(0);
+            expect(lockedOf(tree, 'model')).toHaveLength(0);
+        });
+
+        it('draws the wait of the year’s list in the field itself, as make and model do, and only while it is read', () => {
+            const years = (props) =>
+                render(
+                    <Form.VehicleInfo
+                        {...noChoice}
+                        vehicleType="car"
+                        catalog={{ ...CATALOG, years: [] }}
+                        {...props}
+                        inputActionHandler={() => {}}
+                    />
+                );
+            const waits = (tree) =>
+                tree.root.findAllByType(TextInput.Icon).filter((icon) => typeof icon.props.icon === 'function');
+            const reading = years({ loading: true });
+            // Past MD3's instant wait, the indicator sits in the year's trailing slot; make has nothing being read for it.
+            expect(reading.root.findAll((node) => node.props.testID === 'vehicle.year.loading').length).toBeGreaterThan(0);
+            act(() => jest.advanceTimersByTime(1000));
+            expect(waits(reading)).toHaveLength(1);
+            expect(lockedOf(reading, 'make').length).toBeGreaterThan(0);
+            // Not reading: locked, no indicator.
+            const idle = years({});
+            act(() => jest.advanceTimersByTime(1000));
+            expect(waits(idle)).toHaveLength(0);
+            expect(lockedOf(idle, 'year').length).toBeGreaterThan(0);
+        });
+
+        it('locks make until there is a year even when the year is typed, as a read-only view waits for nothing', () => {
+            const typed = (props) =>
+                render(<Form.VehicleInfo {...noChoice} vehicleType="car" catalog={CATALOG} {...props} inputActionHandler={() => {}} />);
+            expect(lockedOf(typed({}), 'make').length).toBeGreaterThan(0);
+            expect(lockedOf(typed({ year: '2021' }), 'make')).toHaveLength(0);
+            expect(lockedOf(typed({ readOnly: true }), 'make')).toHaveLength(0);
+            expect(lockedOf(typed({ readOnly: true }), 'model')).toHaveLength(0);
+        });
+
+        it('without catalog.years the year stays typed text, as before', () => {
+            const tree = render(
+                <Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} inputActionHandler={() => {}} />
+            );
+            expect(tree.root.findAll((node) => node.props.testID === 'vehicle.year.picker.2022')).toHaveLength(0);
+            expect(lockedOf(tree, 'year')).toHaveLength(0);
+        });
+    });
+
     it('#91: with catalog.typeOnly the form is the vehicle type alone', () => {
         const reported = [];
         const tree = render(
@@ -476,7 +601,7 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(values).toEqual(['Motorcycle']);
         expect(tree.root.findAll((node) => node.props.testID === 'vehicle.flags')).toHaveLength(0);
         pressable(tree, 'vehicle.vehicleType');
-        act(() => tree.root.find((node) => node.props.testID === 'vehicle.vehicleType.car').props.onPress());
+        act(() => tree.root.find((node) => node.props.testID === 'vehicle.vehicleType.picker.car').props.onPress());
         expect(reported).toEqual([['vehicleType', 'car']]);
     });
 
@@ -490,9 +615,9 @@ describe('Form.VehicleInfo with the catalogue', () => {
             />
         );
         pressable(tree, 'vehicle.make');
-        act(() => tree.root.find((node) => node.props.testID === 'vehicle.make.vpic:474').props.onPress());
+        act(() => tree.root.find((node) => node.props.testID === 'vehicle.make.picker.vpic:474').props.onPress());
         pressable(tree, 'vehicle.color');
-        act(() => tree.root.find((node) => node.props.testID === 'vehicle.color.BLK').props.onPress());
+        act(() => tree.root.find((node) => node.props.testID === 'vehicle.color.picker.BLK').props.onPress());
         expect(reported).toEqual([
             ['makeId', 'vpic:474'],
             ['make', 'Honda'],
@@ -515,7 +640,9 @@ describe('Form.VehicleInfo with the catalogue', () => {
         );
         expect(inputWithValue(tree, 'Massachusetts (US-MA)')).toBeDefined();
         pressable(tree, 'vehicle.licensePlateRegion');
-        act(() => tree.root.find((node) => node.props.testID === 'vehicle.licensePlateRegion.DO').props.onPress());
+        act(() =>
+            tree.root.find((node) => node.props.testID === 'vehicle.licensePlateRegion.picker.DO').props.onPress()
+        );
         expect(reported).toEqual([['licensePlateRegion', 'DO']]);
     });
 
@@ -533,13 +660,14 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 inputActionHandler={(field, value) => reported.push([field, value])}
             />
         );
-        const search = () => tree.root.findAll((node) => node.props.testID === 'vehicle.licensePlateRegion.search')[0];
+        const search = () =>
+            tree.root.findAll((node) => node.props.testID === 'vehicle.licensePlateRegion.picker.search')[0];
         const listed = () =>
             plateRegions
                 .map(({ value }) => value)
                 .filter(
                     (value) =>
-                        tree.root.findAll((node) => node.props.testID === `vehicle.licensePlateRegion.${value}`)
+                        tree.root.findAll((node) => node.props.testID === `vehicle.licensePlateRegion.picker.${value}`)
                             .length > 0
                 );
         pressable(tree, 'vehicle.licensePlateRegion');
@@ -550,7 +678,7 @@ describe('Form.VehicleInfo with the catalogue', () => {
         act(() => search().props.onChangeText('mexico'));
         expect(listed()).toEqual(['MX-MEX']);
         // Picked as any option is (Enter picks nothing: audit 2026-12-14).
-        pressable(tree, 'vehicle.licensePlateRegion.MX-MEX');
+        pressable(tree, 'vehicle.licensePlateRegion.picker.MX-MEX');
         expect(reported).toEqual([['licensePlateRegion', 'MX-MEX']]);
     });
 
@@ -569,6 +697,14 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 inputActionHandler={(field, value) => reported.push([field, value])}
             />
         );
+        // A list section from edge to edge, as the other screens' choices: titled, one checkbox row per flag, and
+        // outside the form's padded container.
+        expect(tree.root.findByType(ListSection).props.title).toBe(localized('vehicleFlags'));
+        expect(tree.root.findAllByType(CheckRadio).map((row) => [row.props.variant, row.props.isChecked])).toEqual([
+            ['checkbox', false],
+            ['checkbox', true],
+        ]);
+        expect(tree.root.findAllByType(ScreenWrapper.Container)[0].findAllByType(ListSection)).toHaveLength(0);
         const tick = (value) =>
             act(() =>
                 tree.root
@@ -605,16 +741,13 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(reported).toEqual([['make', 'Trek ']]);
     });
 
-    it('lets make and model be searched as typed, the short lists not (daxir-qa #362)', () => {
+    it('opens every field that has a list of options in the same focused search, short or long (daxir-qa #362)', () => {
         const tree = render(<Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} inputActionHandler={() => {}} />);
-        const filterable = tree.root
-            .findAllByType(FormSelectField)
-            .map((node) => [node.props.testID, Boolean(node.props.filterable)]);
-        expect(filterable).toEqual([
-            ['vehicle.vehicleType', false],
-            ['vehicle.make', true],
-            ['vehicle.model', true],
-            ['vehicle.color', false],
+        expect(tree.root.findAllByType(FormSelectField).map((node) => node.props.testID)).toEqual([
+            'vehicle.vehicleType',
+            'vehicle.make',
+            'vehicle.model',
+            'vehicle.color',
         ]);
     });
 
@@ -727,7 +860,7 @@ describe('Form.VehicleInfo with the catalogue', () => {
         );
         expect(drawnAs(tree, CATALOG_VALUES)).toEqual(disabledLines(CATALOG_VALUES));
         pressable(tree, 'vehicle.make');
-        expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make.vpic:474')).toHaveLength(0);
+        expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make.picker.vpic:474')).toHaveLength(0);
     });
 
     it('under readOnly shows the flags as rows, the declared ones checked, and keeps the «changed» outlines', () => {
