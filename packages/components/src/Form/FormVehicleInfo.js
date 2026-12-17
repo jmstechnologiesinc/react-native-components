@@ -218,7 +218,10 @@ const FormVehicleInfo = ({
         if (!vehicleType || catalog.years.length === 0) {
             return awaitingField('year', year, vehicleType ? undefined : 'vehicleChooseTypeFirst');
         }
-        return selectField('year', year, catalog.years, (option) => inputActionHandler('year', option.value));
+        // A stored year the catalogue no longer lists is still shown, as a stored make is.
+        return selectField('year', year, catalog.years, (option) => inputActionHandler('year', option.value), {
+            displayValue: year,
+        });
     };
     // A make or a model: picked from the slice when it lists any, typed otherwise.
     const namedField = (field, idField, id, name, options, awaited) => {
