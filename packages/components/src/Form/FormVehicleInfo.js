@@ -71,6 +71,12 @@ const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLa
  * declared by its type (the partner package's non-motor types — a bicycle, an e-bike, a stand-up e-scooter), which
  * has no plate, make, model, year, colour, VIN or flags to ask.
  *
+ * `catalog.years` (options `{value, label}`, newest first) is the list of model years the catalogue holds for the
+ * vehicle's type: with it the year is picked, as the type is, and make waits for it. An empty list is a year with
+ * nothing to pick yet (locked); no list at all leaves the year typed, as before. A model waits for its make whenever
+ * the catalogue lists makes: each field depends on the one before it (type → year → make → model), and the host
+ * clears the ones after a field that changes.
+ *
  * `loading` (with `catalog`) says the catalogue slice of the type and year is being read: make and model wait for it,
  * locked, because a name typed before the slice lists the makes would never match one (daxir-qa #285). The wait is
  * drawn in the field itself, Paper's small indicator in the input's trailing slot, past MD3's instant wait
@@ -184,10 +190,41 @@ const FormVehicleInfo = ({
             ) : null}
         </>
     );
+    // A field that waits for the one it depends on (type → year → make → model): locked, with what to pick first as its
+    // supporting text, so it is never a box to type into that the catalogue would not match (daxir-qa #285).
+    const awaitingField = (field, name, hint) => (
+        <>
+            <FormField
+                mode="outlined"
+                {...marked(field)}
+                errors={errors}
+                disabled
+                label={localized(field)}
+                value={name}
+                {...WORDS}
+                testID={`vehicle.${field}.awaiting`}
+            />
+            {hint ? (
+                <HelperText type="info" padding="none" visible={true} testID={`vehicle.${field}.hint`}>
+                    {localized(hint)}
+                </HelperText>
+            ) : null}
+        </>
+    );
+    // The year: picked from the catalogue's years when the host hands them (`catalog.years`, newest first), typed
+    // otherwise. An empty list is a year with nothing to pick yet: locked, naming the type when that is what is missing.
+    const yearField = () => {
+        if (!Array.isArray(catalog.years)) return textField('year', 'year', year, NUMERIC);
+        if (!vehicleType || catalog.years.length === 0) {
+            return awaitingField('year', year, vehicleType ? undefined : 'vehicleChooseTypeFirst');
+        }
+        return selectField('year', year, catalog.years, (option) => inputActionHandler('year', option.value));
+    };
     // A make or a model: picked from the slice when it lists any, typed otherwise.
-    const namedField = (field, idField, id, name, options) => {
+    const namedField = (field, idField, id, name, options, awaited) => {
         if (catalogError) return unreadField(field, name);
         if (loading) return waitingField(field, name);
+        if (awaited) return awaitingField(field, name, awaited);
         return options?.length
             ? selectField(
                   field,
@@ -208,9 +245,25 @@ const FormVehicleInfo = ({
               selectField('vehicleType', vehicleType, catalog.vehicleTypes, (option) =>
                   inputActionHandler('vehicleType', option.value)
               ),
-              textField('year', 'year', year, NUMERIC),
-              namedField('make', 'makeId', makeId, make, catalog.makes),
-              namedField('model', 'modelId', modelId, model, catalog.models),
+              yearField(),
+              // With the year picked from a list, make waits for it; a model waits for its make whenever the
+              // catalogue lists makes. Without a slice for the type and year both stay typed (canon §9.8.6).
+              namedField(
+                  'make',
+                  'makeId',
+                  makeId,
+                  make,
+                  catalog.makes,
+                  Array.isArray(catalog.years) && !year ? 'vehicleChooseYearFirst' : undefined
+              ),
+              namedField(
+                  'model',
+                  'modelId',
+                  modelId,
+                  model,
+                  catalog.models,
+                  catalog.makes?.length && !makeId ? 'vehicleChooseMakeFirst' : undefined
+              ),
               selectField('color', color, catalog.colors, (option) => inputActionHandler('color', option.value)),
               textField('licensePlateNumber', 'licensePlateNumber', licensePlateNumber, CODE),
               catalog.plateRegions?.length

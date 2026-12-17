@@ -472,6 +472,86 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(labelled({ ...CATALOG, vinRequired: true }, 'vinOptional')).toBe(false);
     });
 
+    describe('the chain type → year → make → model', () => {
+        const YEARS = [
+            { value: '2022', label: '2022' },
+            { value: '2021', label: '2021' },
+        ];
+        const lockedOf = (tree, field) => tree.root.findAll((node) => node.props.testID === `vehicle.${field}.awaiting`);
+        const noChoice = { vehicleType: undefined, year: '', makeId: undefined, make: '', modelId: undefined, model: '' };
+
+        it('picks the year from catalog.years, and reports it as text', () => {
+            const reported = [];
+            const tree = render(
+                <Form.VehicleInfo
+                    {...CATALOG_VEHICLE}
+                    catalog={{ ...CATALOG, years: YEARS }}
+                    inputActionHandler={(field, value) => reported.push([field, value])}
+                />
+            );
+            pressable(tree, 'vehicle.year');
+            act(() => tree.root.find((node) => node.props.testID === 'vehicle.year.picker.2022').props.onPress());
+            expect(reported).toEqual([['year', '2022']]);
+        });
+
+        it('locks the year until the type is picked, and says so', () => {
+            const tree = render(
+                <Form.VehicleInfo {...noChoice} catalog={{ ...CATALOG, years: [] }} inputActionHandler={() => {}} />
+            );
+            expect(lockedOf(tree, 'year').length).toBeGreaterThan(0);
+            expect(JSON.stringify(tree.toJSON())).toContain(localized('vehicleChooseTypeFirst'));
+        });
+
+        it('locks make until the year is picked, and the model until the make is', () => {
+            const tree = render(
+                <Form.VehicleInfo
+                    {...noChoice}
+                    vehicleType="car"
+                    catalog={{ ...CATALOG, years: YEARS }}
+                    inputActionHandler={() => {}}
+                />
+            );
+            expect(lockedOf(tree, 'make').length).toBeGreaterThan(0);
+            expect(lockedOf(tree, 'model').length).toBeGreaterThan(0);
+            expect(JSON.stringify(tree.toJSON())).toContain(localized('vehicleChooseYearFirst'));
+            expect(JSON.stringify(tree.toJSON())).toContain(localized('vehicleChooseMakeFirst'));
+        });
+
+        it('unlocks make and model once the year and the make are picked', () => {
+            const tree = render(
+                <Form.VehicleInfo
+                    {...CATALOG_VEHICLE}
+                    catalog={{ ...CATALOG, years: YEARS }}
+                    inputActionHandler={() => {}}
+                />
+            );
+            expect(lockedOf(tree, 'make')).toHaveLength(0);
+            expect(lockedOf(tree, 'model')).toHaveLength(0);
+        });
+
+        it('keeps make and model typed when the catalogue has no list for them (canon §9.8.6)', () => {
+            const tree = render(
+                <Form.VehicleInfo
+                    {...CATALOG_VEHICLE}
+                    makeId={undefined}
+                    modelId={undefined}
+                    catalog={{ ...CATALOG, years: YEARS, makes: [], models: [] }}
+                    inputActionHandler={() => {}}
+                />
+            );
+            expect(lockedOf(tree, 'make')).toHaveLength(0);
+            expect(lockedOf(tree, 'model')).toHaveLength(0);
+        });
+
+        it('without catalog.years the year stays typed text, as before', () => {
+            const tree = render(
+                <Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} inputActionHandler={() => {}} />
+            );
+            expect(tree.root.findAll((node) => node.props.testID === 'vehicle.year.picker.2022')).toHaveLength(0);
+            expect(lockedOf(tree, 'year')).toHaveLength(0);
+        });
+    });
+
     it('#91: with catalog.typeOnly the form is the vehicle type alone', () => {
         const reported = [];
         const tree = render(
