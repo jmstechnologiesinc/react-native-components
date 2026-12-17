@@ -38,10 +38,11 @@ const PhotoGallery = ({ photos, onChange, isDisabled, kind = 'product', defaultP
                 }}
             />
 
+            {/* One supporting text for the gallery (MD3 text field: one supporting text under a control): what a
+                photo must be, then how to reorder, as one paragraph; an error when the photo picked was too small. */}
             <HelperText padding="none" type={isTooSmall ? 'error' : 'info'}>
-                {localized('itemPhotoRequirements')}
+                {`${localized('itemPhotoRequirements')} ${localized('photoGalleryRearrange')}`}
             </HelperText>
-            <HelperText padding="none">{localized('photoGalleryRearrange')}</HelperText>
         </ScreenWrapper.Section>
     );
 };

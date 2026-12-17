@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { HelperText, Divider } from 'react-native-paper';
+import { HelperText } from 'react-native-paper';
 
 import { VENDOR_INDUSTRIES_MAPPING, VENDOR_INDUSTRIES } from '@jmstechnologiesinc/vendor';
 
@@ -8,7 +8,6 @@ import ScreenWrapper from '../ScreenWrapper';
 import AutoCompleteInput from '../AutoCompleteInput';
 import { localized } from '../Localization/Localization';
 import OptionPickerActionSheet from '../OptionPicker/OptionPickerActionSheet';
-import { appTheme } from '../Theme/appTheme';
 
 import SecretInputText, { maskedAutoComplete } from './SecretInputText';
 import FormField, { ChangedHelperText, FieldErrorText, isHighlighted, useFormFieldRef } from './FormField';
@@ -312,7 +311,6 @@ const FormBusinessInfo = ({
                 ) : null}
             </ScreenWrapper.Container>
 
-            <Divider style={{ marginTop: appTheme.spacing.x1 }} />
             <ScreenWrapper.Container>
                 <OptionPickerActionSheet
                     isDisabled={disabled}
