@@ -543,6 +543,15 @@ describe('Form.VehicleInfo with the catalogue', () => {
             expect(lockedOf(tree, 'model')).toHaveLength(0);
         });
 
+        it('locks make until there is a year even when the year is typed, as a read-only view waits for nothing', () => {
+            const typed = (props) =>
+                render(<Form.VehicleInfo {...noChoice} vehicleType="car" catalog={CATALOG} {...props} inputActionHandler={() => {}} />);
+            expect(lockedOf(typed({}), 'make').length).toBeGreaterThan(0);
+            expect(lockedOf(typed({ year: '2021' }), 'make')).toHaveLength(0);
+            expect(lockedOf(typed({ readOnly: true }), 'make')).toHaveLength(0);
+            expect(lockedOf(typed({ readOnly: true }), 'model')).toHaveLength(0);
+        });
+
         it('without catalog.years the year stays typed text, as before', () => {
             const tree = render(
                 <Form.VehicleInfo {...CATALOG_VEHICLE} catalog={CATALOG} inputActionHandler={() => {}} />

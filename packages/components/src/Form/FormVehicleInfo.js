@@ -249,15 +249,17 @@ const FormVehicleInfo = ({
                   inputActionHandler('vehicleType', option.value)
               ),
               yearField(),
-              // With the year picked from a list, make waits for it; a model waits for its make whenever the
-              // catalogue lists makes. Without a slice for the type and year both stay typed (canon §9.8.6).
+              // Make waits for the year, picked or typed: without one the catalogue slice is not even asked for, and
+              // a make typed meanwhile would never match it. A model waits for its make whenever the catalogue lists
+              // makes. Without a slice for the type and year both stay typed (canon §9.8.6). A read-only view shows
+              // what is stored and waits for nothing.
               namedField(
                   'make',
                   'makeId',
                   makeId,
                   make,
                   catalog.makes,
-                  Array.isArray(catalog.years) && !year ? 'vehicleChooseYearFirst' : undefined
+                  !readOnly && !year ? 'vehicleChooseYearFirst' : undefined
               ),
               namedField(
                   'model',
@@ -265,7 +267,7 @@ const FormVehicleInfo = ({
                   modelId,
                   model,
                   catalog.models,
-                  catalog.makes?.length && !makeId ? 'vehicleChooseMakeFirst' : undefined
+                  !readOnly && catalog.makes?.length && !makeId ? 'vehicleChooseMakeFirst' : undefined
               ),
               selectField('color', color, catalog.colors, (option) => inputActionHandler('color', option.value)),
               textField('licensePlateNumber', 'licensePlateNumber', licensePlateNumber, CODE),
