@@ -1,4 +1,5 @@
 import React from 'react';
+import { HelperText } from 'react-native-paper';
 
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
@@ -18,6 +19,8 @@ const FormPersonInfo = ({
     errors,
     showPhoneInput = true,
     showEmailInput = true,
+    // Supporting text under the last name (MD3 text field «supporting text»), e.g. why the names cannot change.
+    lastNameHelperText,
     inputActionHandler,
 }) => {
     // `readOnly` (the console) shows the values without letting them change; it is
@@ -53,6 +56,11 @@ const FormPersonInfo = ({
                     autoCapitalize="words"
                     onChangeText={(text) => inputActionHandler('lastName', text)}
                 />
+                {lastNameHelperText ? (
+                    <HelperText type="info" padding="none" testID="helper.lastName">
+                        {lastNameHelperText}
+                    </HelperText>
+                ) : null}
             </ScreenWrapper.Section>
 
             {showEmailInput ? (
