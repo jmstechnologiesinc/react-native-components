@@ -2,9 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { Button, Dialog, Portal, ProgressBar, Text } from 'react-native-paper';
-import {
-    ScreenWrapper,
-} from '@jmstechnologiesinc/react-native-components';
+
 import { MAX_DIALOG_WIDTH } from '../DecisionDialog/DecisionDialog';
 import { PaneSurfaceProvider } from '../Layout/Pane';
 import { localized } from '../Localization/Localization';
