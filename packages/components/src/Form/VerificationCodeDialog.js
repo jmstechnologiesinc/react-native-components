@@ -2,8 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { Button, Dialog, Portal, ProgressBar, Text } from 'react-native-paper';
-
+import {
+    ScreenWrapper,
+} from '@jmstechnologiesinc/react-native-components';
 import { MAX_DIALOG_WIDTH } from '../DecisionDialog/DecisionDialog';
+import { PaneSurfaceProvider } from '../Layout/Pane';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
 import { useInstantWait } from '../useInstantWait';
@@ -91,8 +94,7 @@ const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID })
             textContentType="oneTimeCode"
             autoComplete="one-time-code"
             accessibilityLabel={codeLabel ?? localized('enterTheVerificationCode')}
-            testID={testID ? `${testID}-field` : undefined}
-        />
+            testID={testID ? `${testID}-field` : undefined} />
     );
 };
 
@@ -153,8 +155,11 @@ const VerificationCodeDialog = ({
     const { width: windowWidth } = useWindowDimensions();
     const isWide = windowWidth > MAX_DIALOG_WIDTH + 2 * theme.spacing.x12;
 
+    // Its field stands on the dialog, not on the screen that opened it: Paper's MD3 dialog container is level 3, and an
+    // outlined field fills with the theme's `background` unless the surface says otherwise (DecisionDialog does the same).
     return (
         <Portal>
+            <PaneSurfaceProvider color={theme.colors.elevation.level3}>
             <Dialog
                 visible={visible}
                 dismissable={isIdle && dismissable}
@@ -165,7 +170,6 @@ const VerificationCodeDialog = ({
                 <Dialog.Title testID={`${testID}-title`}>
                     {title ?? localized('verificationCodeModalTitle')}
                 </Dialog.Title>
-                {/* One Dialog.Content per piece: Paper's own space between pieces is the 24 dp each one ends with. */}
                 <Dialog.Content>
                     <Text variant="bodyMedium">{description ?? localized('enterTheVerificationCode')}</Text>
                 </Dialog.Content>
@@ -174,29 +178,29 @@ const VerificationCodeDialog = ({
                         status={shown.status}
                         error={shown.error}
                         codeLength={codeLength}
+                        isPastInstant={isPastInstant}
+                        resentDisabled={shown.resendDisabled}
+                        resendLabel={shown.resendLabel}
                         codeLabel={codeLabel}
                         onComplete={onComplete}
-                        testID={testID}
-                    />
-                </Dialog.Content>
-                <Dialog.Content>
-                    <Button
-                        mode="text"
-                        loading={isPastInstant}
-                        disabled={shown.resendDisabled || !isIdle}
-                        onPress={() => onResend()}
-                        style={styles.resend}
-                        testID={`${testID}-resend`}
-                    >
-                        {shown.resendLabel ?? localized('resendCodeAction')}
-                    </Button>
+                        testID={testID} />
                 </Dialog.Content>
                 <Dialog.Actions>
+                     <Button
+                        mode="text"
+                        loading={isPastInstant}
+                        disabled={resendDisabled || !isIdle}
+                        onPress={() => onResend()}
+                        style={styles.resend}
+                        testID={`${testID}-resend`}>
+                        {shown.resendLabel ?? localized('resendCodeAction')}
+                    </Button>
                     <Button disabled={!isIdle} onPress={onDismiss} testID={`${testID}-cancel`}>
                         {localized('global.cancel')}
                     </Button>
                 </Dialog.Actions>
             </Dialog>
+            </PaneSurfaceProvider>
         </Portal>
     );
 };
