@@ -25,7 +25,8 @@ const infoIcon = (props) => <List.Icon {...props} icon="information-outline" />;
  *
  * Controlled: the host owns `pages` and gets each change through `onPagesChange(pages)`. While `isSending`, the pages
  * are disabled. The note is that nothing is sent yet once every page is there (owner, 2026-11-04: uploading sends
- * nothing). `readOnly` (a read-only session) offers no pages; the host's `note` says why.
+ * nothing). `readOnly` (a read-only session) offers no pages; the host's `note` says why. `ref` gets the pages'
+ * `pick(index)`, which opens that page's source sheet (the photo warning's «Retake», daxir-qa #151).
  *
  * @param {{item: object, subtitle?: ?string, pages?: Array<?object>, onPagesChange?: (pages: Array<?object>) => void,
  *     isSending?: boolean, readOnly?: boolean, note?: ?string, testID?: string}} props
@@ -39,6 +40,7 @@ const DocumentUpload = ({
     readOnly = false,
     note: hostNote = null,
     testID = 'document-requirement',
+    ref,
 }) => {
     const explanation = ruleText(item.explanation);
     const notSent =
@@ -64,6 +66,7 @@ const DocumentUpload = ({
                 <>
                     <ScreenWrapperSection withPaddingHorizontal>
                         <DocumentCaptureSlots
+                            ref={ref}
                             capture={item.capture}
                             pages={pages}
                             onPagesChange={onPagesChange}

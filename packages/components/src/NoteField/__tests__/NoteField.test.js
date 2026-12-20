@@ -74,4 +74,37 @@ describe('NoteField', () => {
         expect(web.root.findByType(TextInput).props['aria-required']).toBe(true);
         jest.restoreAllMocks();
     });
+
+    // daxir-qa #143: WCAG 2.2 SC 1.3.1 / 3.3.1 — on the web the helper or error line is
+    // programmatically tied to its input (`aria-describedby` = the line's id), so a screen
+    // reader announces it on entering the field.
+    it('#143 ties the helper and the error line to the input on the web (aria-describedby)', () => {
+        jest.replaceProperty(Platform, 'OS', 'web');
+        const describedIdOf = (tree) => {
+            const input = tree.root.findByType(TextInput);
+            const helper = tree.root.findByType(HelperText);
+            return { describedBy: input.props['aria-describedby'], helperId: helper.props.nativeID ?? helper.props.id };
+        };
+        const withHelper = describedIdOf(
+            render(<NoteField label="Doors" value="" onChangeText={() => {}} helper="A whole number" />)
+        );
+        expect(withHelper.describedBy).toEqual(expect.any(String));
+        expect(withHelper.describedBy).toBe(withHelper.helperId);
+        const withError = describedIdOf(
+            render(<NoteField label="Doors" value="four" onChangeText={() => {}} error="A whole number" />)
+        );
+        expect(withError.describedBy).toEqual(expect.any(String));
+        expect(withError.describedBy).toBe(withError.helperId);
+        jest.restoreAllMocks();
+    });
+
+    // daxir-qa #143, #279: an error under the note is announced as it appears (WCAG 2.2 SC 4.1.3); a helper is not.
+    it('#143 announces the error line, not the helper', () => {
+        const withError = render(
+            <NoteField label="Doors" value="four" onChangeText={() => {}} error="A whole number" />
+        );
+        expect(withError.root.findByType(HelperText).props.role).toBe('alert');
+        const withHelper = render(<NoteField label="Doors" value="" onChangeText={() => {}} helper="A whole number" />);
+        expect(withHelper.root.findByType(HelperText).props.role).toBeUndefined();
+    });
 });

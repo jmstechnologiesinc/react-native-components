@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useImperativeHandle, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Card, Icon, Text } from 'react-native-paper';
@@ -120,7 +120,8 @@ const PageCard = ({ name, prompt, formats, page, named, style, onUpload, onRemov
  *
  * Controlled: the host owns `pages` (the picker's assets, by page; see documentCapture) and gets each change through
  * `onPagesChange(pages)`. `isDisabled` (a send on its way) disables every page. The source sheet is the library's
- * picker (ImagePickerAvatar `variant="sheet"`: camera, photos, and PDF where allowed), opened by the page that asks.
+ * picker (ImagePickerAvatar `variant="sheet"`: camera, photos, and PDF where allowed), opened by the page that asks,
+ * or by the host through `ref.current.pick(index)`.
  *
  * @param {{capture?: {pages?: number, pdf?: boolean}, pages?: Array<?object>, onPagesChange: (pages: Array<?object>)
  *     => void, isDisabled?: boolean, testID?: string}} props
@@ -131,6 +132,7 @@ const DocumentCaptureSlots = ({
     onPagesChange,
     isDisabled = false,
     testID = 'document-requirement',
+    ref,
 }) => {
     const { sizeClass } = useWindowSizeClass();
     const pickerRef = useRef();
@@ -145,6 +147,19 @@ const DocumentCaptureSlots = ({
         target.current = index;
         pickerRef.current?.show();
     };
+    // The host opens a page's sheet as the page's own button does: the server's photo warning names the side to take
+    // again, and its «Retake» opens that side (daxir-qa #151; a retake goes back to the capture of what was flagged).
+    // Only what the page's button could do: nothing while the pages are disabled, nothing for a page not offered.
+    useImperativeHandle(
+        ref,
+        () => ({
+            pick: (index) => {
+                if (isDisabled || !Number.isInteger(index) || index < 0 || index >= words.length) return;
+                open(index);
+            },
+        }),
+        [isDisabled, words.length]
+    );
 
     return (
         <View style={[sideBySide ? styles.sideBySide : styles.stacked, styles.pageGap]}>

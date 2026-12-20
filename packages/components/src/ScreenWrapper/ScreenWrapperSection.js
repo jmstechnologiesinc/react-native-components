@@ -28,8 +28,12 @@ export const ScreenWrapperSection = ({
     >
         {description ? (
             <>
+                {/* A section's title is its heading for assistive technology too (WCAG 2.2 SC 1.3.1; daxir-qa #119). */}
                 {title ? (
-                    <List.Subheader style={[{ paddingHorizontal: 0, paddingBottom: 0 }, titleStyle]}>
+                    <List.Subheader
+                        accessibilityRole="header"
+                        style={[{ paddingHorizontal: 0, paddingBottom: 0 }, titleStyle]}
+                    >
                         {title}
                     </List.Subheader>
                 ) : null}
@@ -37,7 +41,9 @@ export const ScreenWrapperSection = ({
                 <MutedText style={{ paddingBottom: appTheme.spacing.x3 }}>{description}</MutedText>
             </>
         ) : title ? (
-            <List.Subheader style={[{ paddingHorizontal: 0 }, titleStyle]}>{title}</List.Subheader>
+            <List.Subheader accessibilityRole="header" style={[{ paddingHorizontal: 0 }, titleStyle]}>
+                {title}
+            </List.Subheader>
         ) : null}
         {children}
     </ScreenWrapperContainer>

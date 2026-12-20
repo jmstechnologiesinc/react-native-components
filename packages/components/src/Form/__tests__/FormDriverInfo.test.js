@@ -149,4 +149,46 @@ describe('Form.DriverInfo', () => {
         expect(inputWithValue(tree, 'D1234567').props.secureTextEntry).toBe(true);
         expect(tree.root.findAll((node) => node.type === 'TextInput')).toHaveLength(3);
     });
+
+    // daxir-qa #227: WCAG 2.2 SC 4.1.2 (Name, Role, Value) and owner decision 2026-12-19 (the card counts as an
+    // error): each input a screen reader reaches is named, by its label (Paper draws the label as text beside it).
+    it('#227: every input of the driver form carries its label as its accessible name', () => {
+        const tree = render(<DriverInfo {...DRIVER} />);
+        const inputs = tree.root.findAll((node) => node.type === 'TextInput');
+        expect(inputs.map((input) => input.props.accessibilityLabel ?? input.props['aria-label'] ?? null)).toEqual(
+            inputs.map(() => expect.any(String))
+        );
+    });
+
+    // daxir-qa #392: the label asks for «MM/DD/AAAA» (be11844, 12-14): a date typed in that format, its slashes
+    // included, comes out as typed.
+    it('#392: a date typed with its own slashes comes out as typed', () => {
+        const inputActionHandler = jest.fn();
+        const tree = render(<DriverInfo {...DRIVER} inputActionHandler={inputActionHandler} />);
+        [...'04/12/1994'].forEach((key) => {
+            const shown = dateField(tree).value;
+            act(() => dateField(tree).onChangeText(`${shown}${key}`));
+        });
+        expect(inputActionHandler.mock.calls.at(-1)).toEqual(['dateofBirth', '04/12/1994']);
+    });
+
+    // daxir-qa #392: the digits decide: typed without slashes, pasted, or erased digit by digit.
+    it('#392: shows the digits as MM/DD/YYYY however they are typed, and erases them one by one', () => {
+        const inputActionHandler = jest.fn();
+        const tree = render(<DriverInfo {...DRIVER} inputActionHandler={inputActionHandler} />);
+        [...'04121994'].forEach((key) => {
+            act(() => dateField(tree).onChangeText(`${dateField(tree).value}${key}`));
+        });
+        expect(dateField(tree).value).toBe('04/12/1994');
+
+        act(() => dateField(tree).onChangeText('04-12-1994'));
+        expect(dateField(tree).value).toBe('04/12/1994');
+
+        // Erasing the day's last digit leaves the month and the day's first, no slash put back after it.
+        act(() => dateField(tree).onChangeText('04/1'));
+        expect(dateField(tree).value).toBe('04/1');
+        act(() => dateField(tree).onChangeText('04/'));
+        expect(dateField(tree).value).toBe('04');
+        expect(inputActionHandler.mock.calls.at(-1)).toEqual(['dateofBirth', '04']);
+    });
 });

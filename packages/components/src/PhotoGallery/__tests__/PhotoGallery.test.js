@@ -246,3 +246,24 @@ describe('PhotoGallery', () => {
         expect(bandOf(tree)).toBeUndefined();
     });
 });
+
+// daxir-qa #419: WHATWG HTML, the `button` element's content model: «there must be no interactive content
+// descendant». The editable gallery's thumbnail is a button; its remove control may not be inside it.
+describe('DraggablePhotoGallery', () => {
+    const DraggablePhotoGallery = require('../DraggablePhotoGallery').default;
+    // daxir-qa #419: the draggable list needs the gesture handler's root, as an app mounts it.
+    const { GestureHandlerRootView } = require('react-native-gesture-handler');
+
+    it('#419: no control with the button role sits inside another', () => {
+        const tree = render(
+            <GestureHandlerRootView>
+                <DraggablePhotoGallery photos={['stores/a.jpg', 'stores/b.jpg']} onChange={() => {}} kind="store" />
+            </GestureHandlerRootView>
+        );
+        const isButton = (node) => typeof node.type === 'string' && node.props.accessibilityRole === 'button';
+        const buttons = tree.root.findAll(isButton);
+        expect(buttons.length).toBeGreaterThan(0);
+        const nested = buttons.filter((outer) => outer.findAll((node) => node !== outer && isButton(node)).length > 0);
+        expect(nested.map((node) => node.props.accessibilityLabel)).toEqual([]);
+    });
+});

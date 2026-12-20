@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Chip, HelperText } from 'react-native-paper';
+import { HelperText } from 'react-native-paper';
 
 import { VENDOR_INDUSTRIES_MAPPING, VENDOR_INDUSTRIES } from '@jmstechnologiesinc/vendor';
 
@@ -101,10 +101,6 @@ const FormBusinessInfo = ({
     tinOnFile,
     website,
     phoneNumber,
-    // `{ label, onPress }`: a value the field can take in one press, offered under it as an MD3 suggestion chip
-    // (m3.material.io, Chips: «suggestion chips help narrow a user's intent by presenting dynamically generated
-    // suggestions»). The field stays as the store left it until the chip is pressed (owner, 2026-12-19, daxir-qa #406).
-    phoneNumberSuggestion,
     email,
     inputActionHandler,
     industries,
@@ -211,11 +207,6 @@ const FormBusinessInfo = ({
                             onChangeText={(text) => inputActionHandler('phoneNumber', text)}
                         />
                         <HelperText>{localized('helpTextStorePhoneNumber')}</HelperText>
-                        {phoneNumberSuggestion && !readOnly && !disabled ? (
-                            <Chip mode="outlined" onPress={phoneNumberSuggestion.onPress} testID="phone-suggestion">
-                                {phoneNumberSuggestion.label}
-                            </Chip>
-                        ) : null}
                     </ScreenWrapper.Section>
                 ) : null}
                 {showEmail ? (

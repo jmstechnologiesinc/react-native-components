@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 
 import { Button, HelperText } from 'react-native-paper';
+import { isWeb } from '../accessibility';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
@@ -42,6 +43,7 @@ const FormEmailPassword = ({
     // (under 200ms) No indicator»); the button is disabled from its first frame.
     const isLoginPastInstant = useInstantWait(isLoading);
     const isPasswordButtonPastInstant = useInstantWait(isPasswordButtonLoading);
+    const emailHelperId = `email-helper-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
     return (
         <>
             <ScreenWrapper.Section title={title}>
@@ -55,10 +57,17 @@ const FormEmailPassword = ({
                     autoCorrect={false}
                     keyboardType="email-address"
                     textContentType="emailAddress"
+                    // WCAG 2.2 SC 1.3.5 (Identify Input Purpose), through Paper's own `autoComplete` (owner 2026-12-15;
+                    // daxir-qa #112): the WHATWG autofill tokens `email`, `current-password`, `new-password`.
+                    autoComplete="email"
                     onChangeText={(email) => inputActionHandler('email', email)}
                     disabled={isEmailDisabled}
+                    // Its line describes it on the web (WCAG 2.2 SC 1.3.1; FormField, NoteField).
+                    {...(isWeb() && emailHelperText && { 'aria-describedby': emailHelperId })}
                 />
-                {emailHelperText ? <HelperText>{emailHelperText}</HelperText> : null}
+                {emailHelperText ? (
+                    <HelperText nativeID={isWeb() ? emailHelperId : undefined}>{emailHelperText}</HelperText>
+                ) : null}
             </ScreenWrapper.Section>
 
             {showPasswordInput ? (
@@ -70,6 +79,8 @@ const FormEmailPassword = ({
                         mode={mode}
                         label={localized('password')}
                         value={isPasswordDisabled ? '********' : password}
+                        // A password asked twice is a new one (sign-up, reset); asked once, the account's own.
+                        autoComplete={showConfirmPasswordInput ? 'new-password' : 'current-password'}
                         onChangeText={(password) => inputActionHandler('password', password)}
                         disabled={isPasswordDisabled}
                     />
@@ -85,6 +96,7 @@ const FormEmailPassword = ({
                         mode={mode}
                         label={localized('confirmPassword')}
                         value={passwordConfirm}
+                        autoComplete="new-password"
                         onChangeText={(passwordConfirm) => inputActionHandler('passwordConfirm', passwordConfirm)}
                         disabled={isPasswordDisabled}
                     />

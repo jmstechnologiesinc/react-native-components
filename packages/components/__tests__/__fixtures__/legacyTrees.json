@@ -3088,6 +3088,7 @@
              "secureTextEntry": true,
              "autoCapitalize": "none",
              "autoCorrect": false,
+             "accessibilityLabel": "Driver's license number",
              "autoComplete": "off",
              "maxFontSizeMultiplier": 1.5,
              "editable": true,
@@ -3520,6 +3521,7 @@
            {
             "type": "TextInput",
             "props": {
+             "accessibilityLabel": "Date of birth (MM/DD/YYYY)",
              "placeholder": "MM/DD/YYYY",
              "value": "",
              "keyboardType": "numeric",
@@ -3813,6 +3815,7 @@
              "secureTextEntry": true,
              "autoCapitalize": "none",
              "autoCorrect": false,
+             "accessibilityLabel": "Social security number",
              "autoComplete": "off",
              "maxFontSizeMultiplier": 1.5,
              "editable": true,
@@ -4284,6 +4287,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Make",
                "value": "Toyota",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -4571,6 +4575,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Model",
                "value": "Camry",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -4858,6 +4863,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Color",
                "value": "White",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -5145,6 +5151,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Year",
                "value": "2019",
                "keyboardType": "numeric",
                "maxFontSizeMultiplier": 1.5,
@@ -5432,6 +5439,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "License plate number",
                "value": "ABC123",
                "autoCapitalize": "characters",
                "autoCorrect": false,
@@ -5566,7 +5574,8 @@
            ]
           ]
          ],
-         "numberOfLines": 1
+         "numberOfLines": 1,
+         "accessibilityRole": "header"
         },
         "children": [
          "Contact details"
@@ -5794,6 +5803,7 @@
            {
             "type": "TextInput",
             "props": {
+             "accessibilityLabel": "First name",
              "value": "Jose",
              "autoCapitalize": "words",
              "maxFontSizeMultiplier": 1.5,
@@ -6081,6 +6091,7 @@
            {
             "type": "TextInput",
             "props": {
+             "accessibilityLabel": "Last name",
              "value": "Santos",
              "autoCapitalize": "words",
              "maxFontSizeMultiplier": 1.5,
@@ -6276,6 +6287,7 @@
         "type": "Text",
         "props": {
          "maxFontSizeMultiplier": 1.5,
+         "role": "alert",
          "testID": "error.lastName",
          "style": {
           "textAlign": "left",
@@ -6541,6 +6553,7 @@
            {
             "type": "TextInput",
             "props": {
+             "accessibilityLabel": "Email",
              "value": "jose@example.com",
              "autoCapitalize": "none",
              "autoCorrect": false,
@@ -6831,6 +6844,7 @@
            {
             "type": "TextInput",
             "props": {
+             "accessibilityLabel": "Phone number",
              "value": "8297872134",
              "keyboardType": "numeric",
              "maxFontSizeMultiplier": 1.5,
@@ -6962,7 +6976,8 @@
            ]
           ]
          ],
-         "numberOfLines": 1
+         "numberOfLines": 1,
+         "accessibilityRole": "header"
         },
         "children": [
          "Contact details"
@@ -7190,6 +7205,7 @@
            {
             "type": "TextInput",
             "props": {
+             "accessibilityLabel": "First name",
              "value": "Jose",
              "autoCapitalize": "words",
              "maxFontSizeMultiplier": 1.5,
@@ -7477,6 +7493,7 @@
            {
             "type": "TextInput",
             "props": {
+             "accessibilityLabel": "Last name",
              "value": "Santos",
              "autoCapitalize": "words",
              "maxFontSizeMultiplier": 1.5,
@@ -7764,6 +7781,7 @@
            {
             "type": "TextInput",
             "props": {
+             "accessibilityLabel": "Email",
              "value": "jose@example.com",
              "autoCapitalize": "none",
              "autoCorrect": false,
@@ -8054,6 +8072,7 @@
            {
             "type": "TextInput",
             "props": {
+             "accessibilityLabel": "Phone number",
              "value": "8297872134",
              "keyboardType": "numeric",
              "maxFontSizeMultiplier": 1.5,
@@ -8380,6 +8399,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Make",
                "value": "Toyota",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -8667,6 +8687,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Model",
                "value": "Camry",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -8954,6 +8975,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Color",
                "value": "White",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -9241,6 +9263,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Year",
                "value": "2019",
                "keyboardType": "numeric",
                "maxFontSizeMultiplier": 1.5,
@@ -9528,6 +9551,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "License plate number",
                "value": "ABC123",
                "autoCapitalize": "characters",
                "autoCorrect": false,
@@ -9879,6 +9903,7 @@
                  {
                   "type": "TextInput",
                   "props": {
+                   "accessibilityLabel": "Vehicle type",
                    "value": "Car",
                    "maxFontSizeMultiplier": 1.5,
                    "editable": false,
@@ -9991,8 +10016,9 @@
                        "centered": true,
                        "accessibilityTraits": "button",
                        "accessibilityComponentType": "button",
-                       "accessibilityRole": "button",
+                       "accessibilityRole": "none",
                        "testID": "right-icon-adornment",
+                       "tabIndex": -1,
                        "aria-hidden": true,
                        "accessible": true,
                        "accessibilityState": {
@@ -10315,6 +10341,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Year",
                "value": "2021",
                "keyboardType": "numeric",
                "maxFontSizeMultiplier": 1.5,
@@ -10624,6 +10651,7 @@
                  {
                   "type": "TextInput",
                   "props": {
+                   "accessibilityLabel": "Make",
                    "value": "Toyota",
                    "maxFontSizeMultiplier": 1.5,
                    "editable": false,
@@ -10736,8 +10764,9 @@
                        "centered": true,
                        "accessibilityTraits": "button",
                        "accessibilityComponentType": "button",
-                       "accessibilityRole": "button",
+                       "accessibilityRole": "none",
                        "testID": "right-icon-adornment",
+                       "tabIndex": -1,
                        "aria-hidden": true,
                        "accessible": true,
                        "accessibilityState": {
@@ -11082,6 +11111,7 @@
                  {
                   "type": "TextInput",
                   "props": {
+                   "accessibilityLabel": "Model",
                    "value": "Camry",
                    "maxFontSizeMultiplier": 1.5,
                    "editable": false,
@@ -11194,8 +11224,9 @@
                        "centered": true,
                        "accessibilityTraits": "button",
                        "accessibilityComponentType": "button",
-                       "accessibilityRole": "button",
+                       "accessibilityRole": "none",
                        "testID": "right-icon-adornment",
+                       "tabIndex": -1,
                        "aria-hidden": true,
                        "accessible": true,
                        "accessibilityState": {
@@ -11540,6 +11571,7 @@
                  {
                   "type": "TextInput",
                   "props": {
+                   "accessibilityLabel": "Color",
                    "value": "Silver",
                    "maxFontSizeMultiplier": 1.5,
                    "editable": false,
@@ -11652,8 +11684,9 @@
                        "centered": true,
                        "accessibilityTraits": "button",
                        "accessibilityComponentType": "button",
-                       "accessibilityRole": "button",
+                       "accessibilityRole": "none",
                        "testID": "right-icon-adornment",
+                       "tabIndex": -1,
                        "aria-hidden": true,
                        "accessible": true,
                        "accessibilityState": {
@@ -11976,6 +12009,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "License plate number",
                "value": "SMPL001",
                "autoCapitalize": "characters",
                "autoCorrect": false,
@@ -12046,7 +12080,7 @@
           "type": "View",
           "props": {
            "accessibilityRole": "button",
-           "accessibilityLabel": "Plate state or country (e.g. US-MA or DO)",
+           "accessibilityLabel": "Plate state or country",
            "testID": "vehicle.licensePlateRegion",
            "accessible": true,
            "accessibilityState": {
@@ -12236,7 +12270,7 @@
                          "collapsable": false
                         },
                         "children": [
-                         "Plate state or country (e.g. US-MA or DO)"
+                         "Plate state or country"
                         ]
                        },
                        {
@@ -12274,7 +12308,7 @@
                          "collapsable": false
                         },
                         "children": [
-                         "Plate state or country (e.g. US-MA or DO)"
+                         "Plate state or country"
                         ]
                        }
                       ]
@@ -12286,6 +12320,7 @@
                  {
                   "type": "TextInput",
                   "props": {
+                   "accessibilityLabel": "Plate state or country",
                    "value": "Massachusetts (US-MA)",
                    "maxFontSizeMultiplier": 1.5,
                    "editable": false,
@@ -12398,8 +12433,9 @@
                        "centered": true,
                        "accessibilityTraits": "button",
                        "accessibilityComponentType": "button",
-                       "accessibilityRole": "button",
+                       "accessibilityRole": "none",
                        "testID": "right-icon-adornment",
+                       "tabIndex": -1,
                        "aria-hidden": true,
                        "accessible": true,
                        "accessibilityState": {
@@ -12722,6 +12758,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "VIN (optional)",
                "value": "0SAMPLE0VIN000001",
                "autoCapitalize": "characters",
                "autoCorrect": false,
@@ -12918,6 +12955,7 @@
           "type": "Text",
           "props": {
            "maxFontSizeMultiplier": 1.5,
+           "role": "alert",
            "testID": "error.vin",
            "style": {
             "textAlign": "left",
@@ -13207,7 +13245,8 @@
            ]
           ]
          ],
-         "numberOfLines": 1
+         "numberOfLines": 1,
+         "accessibilityRole": "header"
         },
         "children": [
          "What applies to this vehicle"
@@ -13216,9 +13255,11 @@
        {
         "type": "View",
         "props": {
+         "accessibilityRole": "checkbox",
          "testID": "vehicle.flags-salvage_title",
          "accessible": true,
          "accessibilityState": {
+          "checked": false,
           "disabled": false
          },
          "focusable": true,
@@ -13333,7 +13374,9 @@
                "alignSelf": "center"
               },
               null
-             ]
+             ],
+             "pointerEvents": "none",
+             "aria-hidden": true
             },
             "children": [
              {
@@ -13344,7 +13387,7 @@
                "accessible": true,
                "accessibilityState": {
                 "checked": false,
-                "disabled": false
+                "disabled": true
                },
                "focusable": true,
                "accessibilityValue": {},
@@ -13459,9 +13502,11 @@
        {
         "type": "View",
         "props": {
+         "accessibilityRole": "checkbox",
          "testID": "vehicle.flags-commercial_branding",
          "accessible": true,
          "accessibilityState": {
+          "checked": true,
           "disabled": false
          },
          "focusable": true,
@@ -13576,7 +13621,9 @@
                "alignSelf": "center"
               },
               null
-             ]
+             ],
+             "pointerEvents": "none",
+             "aria-hidden": true
             },
             "children": [
              {
@@ -13587,7 +13634,7 @@
                "accessible": true,
                "accessibilityState": {
                 "checked": true,
-                "disabled": false
+                "disabled": true
                },
                "focusable": true,
                "accessibilityValue": {},
@@ -14016,6 +14063,7 @@
                  {
                   "type": "TextInput",
                   "props": {
+                   "accessibilityLabel": "Vehicle type",
                    "value": "Car",
                    "maxFontSizeMultiplier": 1.5,
                    "editable": false,
@@ -14306,6 +14354,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Year",
                "value": "2021",
                "keyboardType": "numeric",
                "maxFontSizeMultiplier": 1.5,
@@ -14615,6 +14664,7 @@
                  {
                   "type": "TextInput",
                   "props": {
+                   "accessibilityLabel": "Make",
                    "value": "Toyota",
                    "maxFontSizeMultiplier": 1.5,
                    "editable": false,
@@ -14927,6 +14977,7 @@
                  {
                   "type": "TextInput",
                   "props": {
+                   "accessibilityLabel": "Model",
                    "value": "Camry",
                    "maxFontSizeMultiplier": 1.5,
                    "editable": false,
@@ -15239,6 +15290,7 @@
                  {
                   "type": "TextInput",
                   "props": {
+                   "accessibilityLabel": "Color",
                    "value": "Silver",
                    "maxFontSizeMultiplier": 1.5,
                    "editable": false,
@@ -15529,6 +15581,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "License plate number",
                "value": "SMPL001",
                "autoCapitalize": "characters",
                "autoCorrect": false,
@@ -15599,7 +15652,7 @@
           "type": "View",
           "props": {
            "accessibilityRole": "button",
-           "accessibilityLabel": "Plate state or country (e.g. US-MA or DO)",
+           "accessibilityLabel": "Plate state or country",
            "testID": "vehicle.licensePlateRegion",
            "accessible": true,
            "accessibilityState": {
@@ -15789,7 +15842,7 @@
                          "collapsable": false
                         },
                         "children": [
-                         "Plate state or country (e.g. US-MA or DO)"
+                         "Plate state or country"
                         ]
                        },
                        {
@@ -15827,7 +15880,7 @@
                          "collapsable": false
                         },
                         "children": [
-                         "Plate state or country (e.g. US-MA or DO)"
+                         "Plate state or country"
                         ]
                        }
                       ]
@@ -15839,6 +15892,7 @@
                  {
                   "type": "TextInput",
                   "props": {
+                   "accessibilityLabel": "Plate state or country",
                    "value": "Massachusetts (US-MA)",
                    "maxFontSizeMultiplier": 1.5,
                    "editable": false,
@@ -16129,6 +16183,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "VIN (optional)",
                "value": "0SAMPLE0VIN000001",
                "autoCapitalize": "characters",
                "autoCorrect": false,
@@ -16441,7 +16496,8 @@
            ]
           ]
          ],
-         "numberOfLines": 1
+         "numberOfLines": 1,
+         "accessibilityRole": "header"
         },
         "children": [
          "What applies to this vehicle"
@@ -16450,9 +16506,11 @@
        {
         "type": "View",
         "props": {
+         "accessibilityRole": "checkbox",
          "testID": "vehicle.flags-salvage_title",
          "accessible": true,
          "accessibilityState": {
+          "checked": false,
           "disabled": true
          },
          "focusable": true,
@@ -16567,7 +16625,9 @@
                "alignSelf": "center"
               },
               null
-             ]
+             ],
+             "pointerEvents": "none",
+             "aria-hidden": true
             },
             "children": [
              {
@@ -16693,9 +16753,11 @@
        {
         "type": "View",
         "props": {
+         "accessibilityRole": "checkbox",
          "testID": "vehicle.flags-commercial_branding",
          "accessible": true,
          "accessibilityState": {
+          "checked": true,
           "disabled": true
          },
          "focusable": true,
@@ -16810,7 +16872,9 @@
                "alignSelf": "center"
               },
               null
-             ]
+             ],
+             "pointerEvents": "none",
+             "aria-hidden": true
             },
             "children": [
              {
@@ -17047,7 +17111,8 @@
              ]
             ]
            ],
-           "numberOfLines": 1
+           "numberOfLines": 1,
+           "accessibilityRole": "header"
           },
           "children": [
            "Business details"
@@ -17275,6 +17340,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Business name",
                "value": "Casa Nostra",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -17512,7 +17578,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Business description"
+                     "Business description (optional)"
                     ]
                    },
                    {
@@ -17550,7 +17616,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Business description"
+                     "Business description (optional)"
                     ]
                    }
                   ]
@@ -17562,6 +17628,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Business description (optional)",
                "value": "Pasta",
                "maxFontSizeMultiplier": 1.5,
                "editable": true,
@@ -17667,7 +17734,8 @@
              ]
             ]
            ],
-           "numberOfLines": 1
+           "numberOfLines": 1,
+           "accessibilityRole": "header"
           },
           "children": [
            "Business address"
@@ -17770,7 +17838,7 @@
                       "type": "View",
                       "props": {
                        "centered": true,
-                       "accessibilityLabel": "search",
+                       "accessibilityLabel": "Search",
                        "accessibilityTraits": "button",
                        "accessibilityComponentType": "button",
                        "accessibilityRole": "button",
@@ -17949,7 +18017,7 @@
                         "type": "View",
                         "props": {
                          "centered": true,
-                         "accessibilityLabel": "clear",
+                         "accessibilityLabel": "Clear",
                          "accessibilityTraits": "button",
                          "accessibilityComponentType": "button",
                          "accessibilityRole": "button",
@@ -18227,7 +18295,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Floor / Suite"
+                     "Floor / Suite (optional)"
                     ]
                    },
                    {
@@ -18265,7 +18333,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Floor / Suite"
+                     "Floor / Suite (optional)"
                     ]
                    }
                   ]
@@ -18277,6 +18345,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Floor / Suite (optional)",
                "value": "Suite 2",
                "autoCapitalize": "characters",
                "autoCorrect": false,
@@ -18565,6 +18634,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Phone number",
                "value": "6175550100",
                "keyboardType": "numeric",
                "maxFontSizeMultiplier": 1.5,
@@ -18876,6 +18946,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Email",
                "value": "hola@casanostra.com",
                "autoCapitalize": "none",
                "autoCorrect": false,
@@ -19140,7 +19211,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Website"
+                     "Website (optional)"
                     ]
                    },
                    {
@@ -19178,7 +19249,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Website"
+                     "Website (optional)"
                     ]
                    }
                   ]
@@ -19190,6 +19261,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Website (optional)",
                "value": "casanostra.com",
                "autoCapitalize": "none",
                "autoCorrect": false,
@@ -19503,6 +19575,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Legal business name",
                "value": "Casa Nostra LLC",
                "autoCapitalize": "words",
                "autoComplete": "off",
@@ -19819,6 +19892,7 @@
                "secureTextEntry": true,
                "autoCapitalize": "none",
                "autoCorrect": false,
+               "accessibilityLabel": "Tax identification number",
                "autoComplete": "off",
                "maxFontSizeMultiplier": 1.5,
                "editable": true,
@@ -20014,6 +20088,7 @@
           "type": "Text",
           "props": {
            "maxFontSizeMultiplier": 1.5,
+           "role": "alert",
            "testID": "error.tin",
            "style": {
             "textAlign": "left",
@@ -20303,6 +20378,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Tax address",
                "value": "9 Elm St, Boston",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -20449,7 +20525,8 @@
              ]
             ]
            ],
-           "numberOfLines": 1
+           "numberOfLines": 1,
+           "accessibilityRole": "header"
           },
           "children": [
            "Business type"
@@ -20654,7 +20731,7 @@
                             "type": "View",
                             "props": {
                              "accessibilityRole": "button",
-                             "accessibilityLabel": "Close",
+                             "accessibilityLabel": "Remove Restaurant",
                              "accessible": true,
                              "accessibilityState": {
                               "disabled": false
@@ -21077,7 +21154,8 @@
              ]
             ]
            ],
-           "numberOfLines": 1
+           "numberOfLines": 1,
+           "accessibilityRole": "header"
           },
           "children": [
            "Business details"
@@ -21305,6 +21383,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Business name",
                "value": "Casa Nostra",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -21542,7 +21621,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Business description"
+                     "Business description (optional)"
                     ]
                    },
                    {
@@ -21580,7 +21659,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Business description"
+                     "Business description (optional)"
                     ]
                    }
                   ]
@@ -21592,6 +21671,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Business description (optional)",
                "value": "Pasta",
                "maxFontSizeMultiplier": 1.5,
                "editable": false,
@@ -21878,6 +21958,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Business address",
                "value": "1 Main St",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -22115,7 +22196,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Floor / Suite"
+                     "Floor / Suite (optional)"
                     ]
                    },
                    {
@@ -22153,7 +22234,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Floor / Suite"
+                     "Floor / Suite (optional)"
                     ]
                    }
                   ]
@@ -22165,6 +22246,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Floor / Suite (optional)",
                "value": "Suite 2",
                "autoCapitalize": "characters",
                "autoCorrect": false,
@@ -22453,6 +22535,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Phone number",
                "value": "6175550100",
                "keyboardType": "numeric",
                "maxFontSizeMultiplier": 1.5,
@@ -22764,6 +22847,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Email",
                "value": "hola@casanostra.com",
                "autoCapitalize": "none",
                "autoCorrect": false,
@@ -23028,7 +23112,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Website"
+                     "Website (optional)"
                     ]
                    },
                    {
@@ -23066,7 +23150,7 @@
                      "collapsable": false
                     },
                     "children": [
-                     "Website"
+                     "Website (optional)"
                     ]
                    }
                   ]
@@ -23078,6 +23162,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Website (optional)",
                "value": "casanostra.com",
                "autoCapitalize": "none",
                "autoCorrect": false,
@@ -23391,6 +23476,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Legal business name",
                "value": "Casa Nostra LLC",
                "autoCapitalize": "words",
                "autoComplete": "off",
@@ -23707,6 +23793,7 @@
                "secureTextEntry": true,
                "autoCapitalize": "none",
                "autoCorrect": false,
+               "accessibilityLabel": "Tax identification number",
                "autoComplete": "off",
                "maxFontSizeMultiplier": 1.5,
                "editable": false,
@@ -24017,6 +24104,7 @@
              {
               "type": "TextInput",
               "props": {
+               "accessibilityLabel": "Tax address",
                "value": "9 Elm St, Boston",
                "autoCapitalize": "words",
                "maxFontSizeMultiplier": 1.5,
@@ -24163,7 +24251,8 @@
              ]
             ]
            ],
-           "numberOfLines": 1
+           "numberOfLines": 1,
+           "accessibilityRole": "header"
           },
           "children": [
            "Business type"
@@ -24368,7 +24457,7 @@
                             "type": "View",
                             "props": {
                              "accessibilityRole": "button",
-                             "accessibilityLabel": "Close",
+                             "accessibilityLabel": "Remove Restaurant",
                              "accessible": true,
                              "accessibilityState": {
                               "disabled": true
@@ -24962,6 +25051,7 @@
              "secureTextEntry": true,
              "autoCapitalize": "none",
              "autoCorrect": false,
+             "accessibilityLabel": "Driver's license number",
              "autoComplete": "off",
              "maxFontSizeMultiplier": 1.5,
              "editable": true,
@@ -25157,6 +25247,7 @@
         "type": "Text",
         "props": {
          "maxFontSizeMultiplier": 1.5,
+         "role": "alert",
          "testID": "error.licenseNumer",
          "style": {
           "textAlign": "left",
@@ -25422,6 +25513,7 @@
            {
             "type": "TextInput",
             "props": {
+             "accessibilityLabel": "Date of birth (MM/DD/YYYY)",
              "placeholder": "MM/DD/YYYY",
              "value": "01/02/90",
              "keyboardType": "numeric",
@@ -26692,8 +26784,10 @@
          {
           "type": "View",
           "props": {
+           "accessibilityRole": "radio",
            "accessible": true,
            "accessibilityState": {
+            "checked": false,
             "disabled": false
            },
            "focusable": true,
@@ -26808,12 +26902,15 @@
                  "alignSelf": "center"
                 },
                 null
-               ]
+               ],
+               "pointerEvents": "none",
+               "aria-hidden": true
               },
               "children": [
                {
                 "type": "View",
                 "props": {
+                 "tabIndex": -1,
                  "accessibilityRole": "radio",
                  "accessibilityLiveRegion": "polite",
                  "accessible": true,
@@ -26860,8 +26957,10 @@
          {
           "type": "View",
           "props": {
+           "accessibilityRole": "radio",
            "accessible": true,
            "accessibilityState": {
+            "checked": true,
             "disabled": false
            },
            "focusable": true,
@@ -27008,12 +27107,15 @@
                  "alignSelf": "center"
                 },
                 null
-               ]
+               ],
+               "pointerEvents": "none",
+               "aria-hidden": true
               },
               "children": [
                {
                 "type": "View",
                 "props": {
+                 "tabIndex": -1,
                  "accessibilityRole": "radio",
                  "accessibilityLiveRegion": "polite",
                  "accessible": true,
@@ -27099,8 +27201,10 @@
          {
           "type": "View",
           "props": {
+           "accessibilityRole": "radio",
            "accessible": true,
            "accessibilityState": {
+            "checked": false,
             "disabled": true
            },
            "focusable": true,
@@ -27215,12 +27319,15 @@
                  "alignSelf": "center"
                 },
                 null
-               ]
+               ],
+               "pointerEvents": "none",
+               "aria-hidden": true
               },
               "children": [
                {
                 "type": "View",
                 "props": {
+                 "tabIndex": -1,
                  "accessibilityRole": "radio",
                  "accessibilityLiveRegion": "polite",
                  "accessible": true,

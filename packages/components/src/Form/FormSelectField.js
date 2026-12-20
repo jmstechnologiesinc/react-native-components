@@ -96,10 +96,23 @@ const FormSelectField = ({
                         // Paper draws the icon as an IconButton, and on the web a click on it stopped there and
                         // opened nothing (daxir-qa #368): it opens what the field opens. The row is the one
                         // button keyboards and assistive technology reach (WAI-ARIA 1.2: a button's children are
-                        // presentational), so the icon is no tab stop and is hidden from them.
+                        // presentational), so the icon is no tab stop and is hidden from them. Nor is it a button
+                        // itself: `TextInput.Icon` hands its props to Paper's IconButton, whose `accessibilityRole`
+                        // («button») they override, so no button sits inside the row's (WHATWG HTML, the `button`
+                        // element's content model: «no interactive content descendant», nor «descendant with the
+                        // tabindex attribute specified»; daxir-qa #419). On the web `focusable` is not enough:
+                        // react-native-web 0.21's Pressable always sets a `tabIndex` (0 unless disabled), and a set
+                        // one wins over `focusable`, so `tabIndex={-1}` takes the icon out of the tab order.
                         right={
                             disabled ? undefined : (
-                                <TextInput.Icon icon="menu-down" onPress={open} focusable={false} aria-hidden />
+                                <TextInput.Icon
+                                    icon="menu-down"
+                                    onPress={open}
+                                    focusable={false}
+                                    tabIndex={-1}
+                                    aria-hidden
+                                    accessibilityRole="none"
+                                />
                             )
                         }
                     />

@@ -6,6 +6,7 @@ import renderer, { act } from 'react-test-renderer';
 
 import { Provider, Searchbar, TextInput } from 'react-native-paper';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
+import { CountryList } from '@jmstechnologiesinc/react-native-phone-input';
 
 import AutoCompleteInput from '../index';
 import { localized, setI18nConfig } from '../../Localization/Localization';
@@ -116,5 +117,54 @@ describe('AutoCompleteInput', () => {
         const tree = render(<AutoCompleteInput title="address" predefinedPlaces={false} />);
 
         expect(placesOf(tree)).toEqual([]);
+    });
+
+    // daxir-qa #170 (owner, 2026-12-19: one list): an address is searched in the countries the phone field offers.
+    it("#170: searches the places of the phone field's countries", () => {
+        const tree = render(<AutoCompleteInput title="address" predefinedPlaces={false} />);
+        const { components } = tree.root.findByType(GooglePlacesAutocomplete).props.query;
+
+        expect(components.split('|').sort()).toEqual(CountryList.map(({ iso2 }) => `country:${iso2}`).sort());
+    });
+
+    // daxir-qa #230: a text typed over the picked place is no longer that place: the host is told, so it drops the place
+    // until a suggestion is picked again, and what is typed stays on screen.
+    it('#230: tells the host when the person types over the picked place, and keeps the text', () => {
+        const typed = jest.fn();
+        const tree = render(
+            <AutoCompleteInput title="address" value="Austin, TX" predefinedPlaces={false} onChangeText={typed} />
+        );
+        const searchbar = () => tree.root.findByType(Searchbar);
+        // Its own first text and the place shown are no typing.
+        expect(typed).not.toHaveBeenCalled();
+        expect(searchbar().props.value).toBe('Austin, TX');
+
+        act(() => searchbar().props.onFocus());
+        act(() => searchbar().props.onChangeText('Boston'));
+        expect(typed).toHaveBeenLastCalledWith('Boston');
+
+        // The host answers by dropping its place.
+        update(tree, <AutoCompleteInput title="address" value="" predefinedPlaces={false} onChangeText={typed} />);
+        expect(searchbar().props.value).toBe('Boston');
+
+        // A place picked again is shown.
+        update(
+            tree,
+            <AutoCompleteInput title="address" value="Boston, MA" predefinedPlaces={false} onChangeText={typed} />
+        );
+        expect(searchbar().props.value).toBe('Boston, MA');
+        expect(typed).toHaveBeenCalledTimes(1);
+    });
+
+    // daxir-qa #238: WCAG 2.2 4.1.2 Name, Role, Value — the search bar's icon and clear controls are named in the
+    // app's language, not by Paper's English defaults («search», «clear»), as Form/FormSearchPicker.js names them.
+    it("#238: names the search bar's icon and clear controls from the catalogue", () => {
+        const tree = render(<AutoCompleteInput title="address" predefinedPlaces={false} />);
+        const { searchAccessibilityLabel, clearAccessibilityLabel } = tree.root.findByType(Searchbar).props;
+
+        expect(searchAccessibilityLabel).toEqual(expect.any(String));
+        expect(searchAccessibilityLabel).not.toBe('search');
+        expect(clearAccessibilityLabel).toEqual(expect.any(String));
+        expect(clearAccessibilityLabel).not.toBe('clear');
     });
 });

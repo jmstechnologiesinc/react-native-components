@@ -7,6 +7,7 @@ jest.mock('react-native-localize', () => ({
 jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 'ScreenWrapper.Section' } }));
 
 import React from 'react';
+import { Platform } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Button, HelperText, Provider, TextInput } from 'react-native-paper';
@@ -139,5 +140,80 @@ describe('Form.EmailPassword', () => {
             tree.unmount();
             jest.runOnlyPendingTimers();
         });
+    });
+
+    // daxir-qa #112: WCAG 2.2 SC 4.1.2 (Name, Role, Value) and SC 1.3.5 (Identify Input Purpose), through Paper's own
+    // `autoComplete` (owner 2026-12-15), and owner decision 2026-12-19 (the card counts as an error): the e-mail and
+    // the passwords are named for a screen reader and tell the browser what they hold.
+    it('#112: the e-mail and the passwords carry an accessible name and their autocomplete purpose', () => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <FormEmailPassword inputActionHandler={() => {}} />
+                </Provider>
+            );
+        });
+        const inputs = tree.root
+            .findAll((node) => node.type === 'TextInput')
+            .map(({ props }) => ({
+                name: props.accessibilityLabel ?? props['aria-label'] ?? null,
+                autoComplete: props.autoComplete ?? null,
+            }));
+        act(() => {
+            tree.unmount();
+            jest.runOnlyPendingTimers();
+        });
+
+        expect(inputs).toEqual([
+            { name: expect.any(String), autoComplete: 'email' },
+            { name: expect.any(String), autoComplete: expect.stringMatching(/^(current|new)-password$/) },
+            { name: expect.any(String), autoComplete: 'new-password' },
+        ]);
+    });
+
+    // daxir-qa #112: a password asked once (the sign-in) is the account's own, `current-password`.
+    it('#112: a password asked once is the current one', () => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <FormEmailPassword showConfirmPasswordInput={false} inputActionHandler={() => {}} />
+                </Provider>
+            );
+        });
+        const autoCompletes = tree.root
+            .findAll((node) => node.type === 'TextInput')
+            .map(({ props }) => props.autoComplete);
+        act(() => {
+            tree.unmount();
+            jest.runOnlyPendingTimers();
+        });
+
+        expect(autoCompletes).toEqual(['email', 'current-password']);
+    });
+
+    // daxir-qa #112 (with #143's rule): on the web the host's line under the e-mail describes the e-mail input.
+    it('#112: the line under the e-mail describes its input on the web', () => {
+        jest.replaceProperty(Platform, 'OS', 'web');
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <FormEmailPassword emailHelperText="Managed by Google" inputActionHandler={() => {}} />
+                </Provider>
+            );
+        });
+        const [input] = tree.root.findAll((node) => node.type === 'TextInput');
+        const describedBy = input.props['aria-describedby'];
+        const helperId = tree.root.findByType(HelperText).props.nativeID;
+        act(() => {
+            tree.unmount();
+            jest.runOnlyPendingTimers();
+        });
+        jest.restoreAllMocks();
+
+        expect(describedBy).toEqual(expect.any(String));
+        expect(describedBy).toBe(helperId);
     });
 });

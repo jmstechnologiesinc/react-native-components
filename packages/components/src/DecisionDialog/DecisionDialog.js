@@ -138,6 +138,9 @@ const DecisionDialog = ({
 
     // MD3's headline is optional (Dialogs › Anatomy); without one the supporting text names the dialog.
     const descriptionId = `${titleId}-description`;
+    // The note's line under it (required, or its error) describes the note on the web (daxir-qa #97).
+    const noteLineId = `${titleId}-note-line`;
+    const noteLineShown = Boolean(note?.error || note?.required);
     // Above the rows, the description; below them, the rest. Both inside the dialog's 24 dp edge.
     // Something stands below the description only when there are rows, a note, a summary or children; when nothing does,
     // the space to the actions is the scroll area's own 24 dp (Paper), as MD3 draws it (supporting text to actions: 24).
@@ -169,13 +172,17 @@ const DecisionDialog = ({
                         error={Boolean(note.error)}
                         disabled={busy}
                         accessibilityLabel={note.label}
+                        {...(web && noteLineShown && { 'aria-describedby': noteLineId })}
                         style={{ marginTop: theme.spacing.x2 }}
                         testID={testID ? `${testID}-note` : undefined}
                     />
+                    {/* Tied to the note and, in error, announced (WCAG 2.2 SC 1.3.1, 3.3.1, 4.1.3; daxir-qa #97). */}
                     <HelperText
                         type={note.error ? 'error' : 'info'}
-                        visible={Boolean(note.error || note.required)}
+                        visible={noteLineShown}
                         padding="none"
+                        nativeID={web && noteLineShown ? noteLineId : undefined}
+                        role={note.error ? 'alert' : undefined}
                     >
                         {note.error || localized('global.required')}
                     </HelperText>
@@ -187,6 +194,10 @@ const DecisionDialog = ({
             {children}
         </View>
     );
+    // A host's `list` is laid out by its FlatList; only the dialog's own rows are drawn here.
+    const optionRows = list
+        ? null
+        : rows.map((row) => <React.Fragment key={String(row.id)}>{renderRow({ item: row })}</React.Fragment>);
     const content = [
         // MD3's optional hero icon, above a centred headline (Dialogs › Anatomy); Paper's own `Dialog.Icon`.
         icon ? <Dialog.Icon key="icon" icon={icon} /> : null,
@@ -222,9 +233,18 @@ const DecisionDialog = ({
             ) : (
                 <ScrollView {...dividers.scrollProps}>
                     {header}
-                    {rows.map((row) => (
-                        <React.Fragment key={String(row.id)}>{renderRow({ item: row })}</React.Fragment>
-                    ))}
+                    {hasOptions && web ? (
+                        // The options' radios stand in one group named by the question above them, else the title
+                        // (WAI-ARIA APG, Radio Group; WCAG 2.2 SC 1.3.1 and 4.1.2; daxir-qa #97).
+                        <View
+                            role="radiogroup"
+                            aria-labelledby={description ? descriptionId : title ? titleId : undefined}
+                        >
+                            {optionRows}
+                        </View>
+                    ) : (
+                        optionRows
+                    )}
                     {footer}
                 </ScrollView>
             )}
