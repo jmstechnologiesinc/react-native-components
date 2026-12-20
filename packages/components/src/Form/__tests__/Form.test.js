@@ -206,6 +206,26 @@ describe('Form.BusinessInfo', () => {
         ]);
     });
 
+    // daxir-qa #406 (owner, 2026-12-19): the phone is offered as a suggestion under its field, never pre-filled.
+    it('offers the phone suggestion under its field only while editable, and its press is the caller’s', () => {
+        const onPress = jest.fn();
+        const suggestion = { label: 'Use your account number', onPress };
+        const editable = render(<Form.BusinessInfo {...BUSINESS} phoneNumberSuggestion={suggestion} />);
+        const chip = editable.root.findByProps({ testID: 'phone-suggestion' });
+        act(() => chip.props.onPress());
+        expect(onPress).toHaveBeenCalledTimes(1);
+        for (const locked of [{ readOnly: true }, { isDisabled: true }, {}]) {
+            const tree = render(
+                <Form.BusinessInfo
+                    {...BUSINESS}
+                    {...locked}
+                    phoneNumberSuggestion={Object.keys(locked).length ? suggestion : undefined}
+                />
+            );
+            expect(tree.root.findAllByProps({ testID: 'phone-suggestion' })).toHaveLength(0);
+        }
+    });
+
     it('keeps the address as its field, with no suggestions, under readOnly and under isDisabled', () => {
         const readOnly = render(<Form.BusinessInfo {...BUSINESS} readOnly />);
         const locked = render(<Form.BusinessInfo {...BUSINESS} isDisabled />);
