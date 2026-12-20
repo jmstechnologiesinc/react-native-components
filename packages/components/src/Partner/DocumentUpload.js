@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { List, Text } from 'react-native-paper';
 
+import { isWeb } from '../accessibility';
 import ListItem from '../List/ListItem';
 import { localized } from '../Localization/Localization';
 import ScreenWrapperSection from '../ScreenWrapper/ScreenWrapperSection';
@@ -75,10 +76,14 @@ const DocumentUpload = ({
                         />
                     </ScreenWrapperSection>
                     {/* How to take a good photo of it (owner, 2026-12-01): a list item led by the info icon, after the
-                        pages; a short headline with the advice as its supporting text (MD3 list item). */}
+                        pages; a short headline with the advice as its supporting text (MD3 list item). On the web the
+                        partner picks a file, often on a computer, so the advice does not speak of holding a phone
+                        (daxir-qa #150; the web's own text, as LocationRefused.js words it apart, `…Browser`). */}
                     <ListItem
                         title={localized('photoTips')}
-                        description={localized('imageQualityRequirements')}
+                        description={localized(
+                            isWeb() ? 'imageQualityRequirementsBrowser' : 'imageQualityRequirements'
+                        )}
                         descriptionNumberOfLines={0}
                         left={infoIcon}
                         testID={`${testID}-quality`}

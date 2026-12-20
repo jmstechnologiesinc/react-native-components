@@ -94,6 +94,24 @@ describe('documentVersionRows', () => {
         const version = { versionId: 'v2', cause: 'satisfied', expires_at: '2026-11-23' };
         expect(documentVersionRow(version)).toEqual(documentVersionRows([version])[0]);
     });
+
+    // daxir-qa #153: a version the server says has expired does not say it «Expires» on a day already gone.
+    it('#153 an expired version does not say it expires on its past date', () => {
+        const day = formatDateTime('2025-09-30', { dateStyle: 'medium', timeZone: 'UTC' });
+        ['expired_in_grace', 'expired_past_grace'].forEach((cause) => {
+            const { description } = documentVersionRow({
+                versionId: 'v1',
+                cause,
+                verification: { status: 'verified' },
+                expires_at: '2025-09-30',
+                submittedTime: AT,
+            });
+            expect(description).toContain(day);
+            expect(description).not.toContain(`Expires ${day}`);
+            // The owner's text (TEXTOS-PENDIENTES-DUENO-2026-12-20 T69).
+            expect(description).toContain(`Expired ${day}`);
+        });
+    });
 });
 
 describe('staff labels (owner, 2026-11-04)', () => {
