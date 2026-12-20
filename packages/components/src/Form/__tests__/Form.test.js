@@ -206,6 +206,37 @@ describe('Form.BusinessInfo', () => {
         ]);
     });
 
+    // #406 (owner, 2026-12-19): the store's phone opens empty; the account's own number is a suggestion chip under
+    // the field (MD3 Chips › Suggestion), and taking it is the owner's change of the field.
+    it('offers the suggested phone under an empty phone field and reports it as the phone when taken', () => {
+        const changes = [];
+        const tree = render(
+            <Form.BusinessInfo
+                {...BUSINESS}
+                phoneNumber=""
+                phoneNumberSuggestion="+16175550199"
+                inputActionHandler={(field, value) => changes.push([field, value])}
+            />
+        );
+        const chips = tree.root.findAllByType(Chip);
+        expect(chips).toHaveLength(1);
+        expect(chips[0].props.children).toBe(localized('useAccountPhoneNumber'));
+        act(() => chips[0].props.onPress());
+        expect(changes).toEqual([['phoneNumber', '+16175550199']]);
+    });
+
+    it('offers no phone suggestion once the field holds a number, while locked or read-only, or with none given', () => {
+        const suggested = { ...BUSINESS, phoneNumberSuggestion: '+16175550199' };
+        expect(render(<Form.BusinessInfo {...suggested} />).root.findAllByType(Chip)).toHaveLength(0);
+        expect(
+            render(<Form.BusinessInfo {...suggested} phoneNumber="" isDisabled />).root.findAllByType(Chip)
+        ).toHaveLength(0);
+        expect(
+            render(<Form.BusinessInfo {...suggested} phoneNumber="" readOnly />).root.findAllByType(Chip)
+        ).toHaveLength(0);
+        expect(render(<Form.BusinessInfo {...BUSINESS} phoneNumber="" />).root.findAllByType(Chip)).toHaveLength(0);
+    });
+
     it('keeps the address as its field, with no suggestions, under readOnly and under isDisabled', () => {
         const readOnly = render(<Form.BusinessInfo {...BUSINESS} readOnly />);
         const locked = render(<Form.BusinessInfo {...BUSINESS} isDisabled />);

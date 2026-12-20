@@ -140,6 +140,7 @@
     "website": "Sitio web",
     "helpTextIndustries": "Elige el tipo de negocio: comida, supermercado, alcohol u otros productos. Algunos tipos deben cumplir reglas locales y estatales adicionales. Por ejemplo, las entregas de alcohol o farmacia requieren verificar la edad.",
     "helpTextStorePhoneNumber": "El número de teléfono se mostrará públicamente.",
+    "useAccountPhoneNumber": "Usar el número de tu cuenta",
     "helpTextStoreEmail": "El correo electrónico se mostrará públicamente.",
     "trip": {
         "searchDriver": "Buscar conductor",

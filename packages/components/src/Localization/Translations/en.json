@@ -140,6 +140,7 @@
     "website": "Website",
     "helpTextIndustries": "Choose the type of business: food, groceries, alcohol, or other goods. Some types must follow extra local and state rules. For example, alcohol and pharmacy deliveries require age verification.",
     "helpTextStorePhoneNumber": "The phone number will be publicly displayed.",
+    "useAccountPhoneNumber": "Use your account's number",
     "helpTextStoreEmail": "The email will be publicly displayed.",
     "trip": {
         "searchDriver": "Search for a driver",

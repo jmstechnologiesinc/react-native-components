@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { HelperText } from 'react-native-paper';
+import { Chip, HelperText } from 'react-native-paper';
 
 import { VENDOR_INDUSTRIES_MAPPING, VENDOR_INDUSTRIES } from '@jmstechnologiesinc/vendor';
 
@@ -101,6 +101,9 @@ const FormBusinessInfo = ({
     tinOnFile,
     website,
     phoneNumber,
+    // A number the host suggests for an empty phone field (the app: the owner's own, verified at the sign-up; #406).
+    // It is offered, not filled in: only taking it is the owner's change of the field.
+    phoneNumberSuggestion,
     email,
     inputActionHandler,
     industries,
@@ -207,6 +210,16 @@ const FormBusinessInfo = ({
                             onChangeText={(text) => inputActionHandler('phoneNumber', text)}
                         />
                         <HelperText>{localized('helpTextStorePhoneNumber')}</HelperText>
+                        {/* MD3 Chips › Suggestion chip (m3.material.io/components/chips): a suggested value the
+                            person may take. */}
+                        {phoneNumberSuggestion && !phoneNumber && !disabled && !readOnly ? (
+                            <Chip
+                                mode="outlined"
+                                onPress={() => inputActionHandler('phoneNumber', phoneNumberSuggestion)}
+                            >
+                                {localized('useAccountPhoneNumber')}
+                            </Chip>
+                        ) : null}
                     </ScreenWrapper.Section>
                 ) : null}
                 {showEmail ? (
