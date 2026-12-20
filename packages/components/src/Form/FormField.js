@@ -1,8 +1,9 @@
-import React, { createContext, useCallback, useContext } from 'react';
+import React, { createContext, useCallback, useContext, useId } from 'react';
 import { View } from 'react-native';
 
 import { HelperText, TextInput } from 'react-native-paper';
 
+import { isWeb } from '../accessibility';
 import { localized } from '../Localization/Localization';
 import { useAppTheme } from '../Theme/appTheme';
 
@@ -64,14 +65,32 @@ export const fieldErrorTextOf = (error) => {
     return text && text !== key ? text : localized('auth/invalid-argument');
 };
 
+/** The ids of a field's error lines on the web (`<nativeID>-<index>`), the ones its input is described by. */
+const errorLineIdsOf = (nativeID, errors, field) =>
+    nativeID ? errorsOf(errors, field).map((error, index) => `${nativeID}-${index}`) : [];
+
 /** One error line per server error of `field`. The host resolves the text
- *  (`message`; `fieldErrorTextOf` otherwise). The form never validates anything by itself here (K-32). */
-export const FieldErrorText = ({ field, errors }) =>
-    errorsOf(errors, field).map((error, index) => (
-        <HelperText key={`${error.code}.${index}`} type="error" padding="none" visible={true} testID={`error.${field}`}>
+ *  (`message`; `fieldErrorTextOf` otherwise). The form never validates anything by itself here (K-32).
+ *
+ *  A line is announced as it appears (`role="alert"`, WCAG 2.2 SC 4.1.3 Status Messages; the app's own error lines do
+ *  the same: TNEmptyStateView, AutoCompleteInput). Given a `nativeID` (FormField's, on the web), each line gets
+ *  `<nativeID>-<index>` for its input's `aria-describedby` (WCAG 2.2 SC 1.3.1 and 3.3.1; daxir-qa #161). */
+export const FieldErrorText = ({ field, errors, nativeID }) => {
+    const ids = errorLineIdsOf(nativeID, errors, field);
+    return errorsOf(errors, field).map((error, index) => (
+        <HelperText
+            key={`${error.code}.${index}`}
+            type="error"
+            padding="none"
+            visible={true}
+            role="alert"
+            nativeID={ids[index]}
+            testID={`error.${field}`}
+        >
             {fieldErrorTextOf(error)}
         </HelperText>
     ));
+};
 
 /** Every server error of a list, one error line each (`fieldErrorTextOf`): the errors a form does not render (a field it has no input for, a
  *  form-level code), or a whole list shown outside a form. `exclude` leaves out
@@ -124,7 +143,12 @@ export const FieldErrorList = ({ errors, exclude, fieldLabel, testID = 'field-er
  *  Guidelines › Error): the error text replaces the supporting text (the
  *  «Changed» line), and a Paper input with no trailing icon of its own gets
  *  the error icon there («an error icon is strongly recommended»; colour alone
- *  is not a marker, WCAG 1.4.1). */
+ *  is not a marker, WCAG 1.4.1).
+ *
+ *  For assistive technology (WCAG 2.2 SC 4.1.2 Name, Role, Value; daxir-qa #227, #112): Paper draws the label as text
+ *  beside the input, not tied to it, so the input is named by its `label` unless the host names it otherwise
+ *  (`accessibilityLabel`), as the phone field is (FormPhoneNumber). On the web its error lines describe it
+ *  (`aria-describedby`, after any description of the host's own: a helper line it draws, NoteField). */
 const FormField = ({
     highlighted = false,
     readOnly = false,
@@ -133,6 +157,7 @@ const FormField = ({
     error,
     input: Input = TextInput,
     ref: hostRef,
+    'aria-describedby': hostDescribedBy,
     ...props
 }) => {
     const theme = useAppTheme();
@@ -140,10 +165,18 @@ const FormField = ({
     const hasServerError = errorsOf(errors, field).length > 0;
     const inError = Boolean(error) || hasServerError;
     const showsErrorIcon = inError && Input === TextInput && !props.right;
+    // The ids only the web reads (DecisionDialog's precedent: native renders as before).
+    const web = isWeb();
+    const errorLinesId = `form-field-${useId().replace(/[^A-Za-z0-9_-]/g, '')}-error`;
+    const describedBy = web
+        ? [hostDescribedBy, ...errorLineIdsOf(errorLinesId, errors, field)].filter(Boolean).join(' ')
+        : '';
     return (
         <>
             <Input
+                accessibilityLabel={typeof props.label === 'string' ? props.label : undefined}
                 {...props}
+                {...(describedBy && { 'aria-describedby': describedBy })}
                 ref={inputRef}
                 {...(readOnly && { editable: false, readOnly: true })}
                 {...(inError && { error: true })}
@@ -156,7 +189,7 @@ const FormField = ({
                 })}
             />
             <ChangedHelperText visible={highlighted && !inError} />
-            <FieldErrorText field={field} errors={errors} />
+            <FieldErrorText field={field} errors={errors} nativeID={web ? errorLinesId : undefined} />
         </>
     );
 };

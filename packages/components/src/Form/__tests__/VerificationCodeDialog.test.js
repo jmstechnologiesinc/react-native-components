@@ -3,6 +3,7 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
+import { Platform } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Provider } from 'react-native-paper';
@@ -94,6 +95,34 @@ describe('VerificationCodeDialog', () => {
         expect(nodeOf(tree, 'verification-code-field').props.value).toBe('');
         type(tree, '123456');
         expect(onComplete).toHaveBeenCalledTimes(2);
+    });
+
+    // daxir-qa #161: WCAG 2.2 SC 4.1.3 / 3.3.1 (owner decision 12-19: unmarked cards are
+    // errors) — on the web the refusal is announced (a live region, `role="alert"`, as the
+    // app's own HelperText does in Core/MapSelector/BottomActionSheetSelector.js) and tied
+    // to the code input (`aria-describedby` = the error line's id).
+    it('#161 announces the refusal and ties it to the code input on the web', () => {
+        jest.replaceProperty(Platform, 'OS', 'web');
+        const { tree } = render({ error: 'That code is not right' });
+        const line = tree.root.findAll(
+            (node) => node.props.testID === 'error.code' && node.props.children === 'That code is not right'
+        )[0];
+        expect(line.props.role ?? line.props.accessibilityRole).toBe('alert');
+        // The input itself (the drawn host), not the FormField that wraps it and carries the same testID.
+        const input = tree.root.findAll(
+            (node) => typeof node.type === 'string' && node.props.testID === 'verification-code-field'
+        )[0];
+        expect(input.props['aria-describedby']).toEqual(expect.any(String));
+        expect(input.props['aria-describedby']).toBe(line.props.nativeID ?? line.props.id);
+        jest.restoreAllMocks();
+    });
+
+    // daxir-qa #175: WCAG 2.2 SC 2.4.3 (Focus Order) and the WAI-ARIA APG modal dialog pattern («when a dialog opens,
+    // focus moves to an element inside the dialog»), owner decision 2026-12-19 (the card counts as an error): the
+    // dialog asks for one thing, so the focus goes to the code input as it opens.
+    it('#175: the code input takes the focus when the dialog opens', () => {
+        const { tree } = render();
+        expect(nodeOf(tree, 'verification-code-field', 'onChangeText').props.autoFocus).toBe(true);
     });
 
     it("says why the code was refused with the form's own error line, which exists only while there is one", () => {

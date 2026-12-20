@@ -91,6 +91,9 @@ const CodeField = ({ status, error, codeLength, codeLabel, onComplete, testID })
             maxLength={codeLength}
             textContentType="oneTimeCode"
             autoComplete="one-time-code"
+            // The dialog asks for this one thing: the focus goes into it as it opens (WAI-ARIA APG, Dialog (Modal):
+            // «When a dialog opens, focus moves to an element inside the dialog»; WCAG 2.2 SC 2.4.3; daxir-qa #175).
+            autoFocus
             accessibilityLabel={codeLabel ?? localized('enterTheVerificationCode')}
             testID={testID ? `${testID}-field` : undefined} />
     );

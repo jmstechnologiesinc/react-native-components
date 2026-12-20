@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { IconButton, Switch } from 'react-native-paper';
 import DraggableFlatList, { ScaleDecorator, NestableScrollContainer } from 'react-native-draggable-flatlist';
 import { appTheme } from '../Theme/appTheme';
@@ -47,26 +47,30 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
         const position = { index: index + 1, count: photos.length };
         return (
             <ScaleDecorator>
-                <TouchableOpacity
-                    activeOpacity={1}
-                    onPress={() => setSelectedIndex(index)}
-                    onLongPress={drag}
-                    disabled={isActive}
-                    style={[isActive ? JMSStyles.activeItem : null, { marginVertical: appTheme.spacing.x2 }]}
-                    accessibilityRole="button"
-                    accessibilityLabel={localized('global.photoOf', position)}
-                    accessibilityState={{ selected: isSelected }}
-                >
-                    {/* Room for the remove button's touch target on the photo (IMAGE_SIZE.editableThumbnail). A photo
-                        just picked (`{ uri }`) is shown as it is. */}
-                    <PhotoGalleryItem
-                        isActive={isSelected || isActive}
-                        size={IMAGE_SIZE.editableThumbnail}
-                        uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.editableThumbnail, kind)}
-                        lqipUri={
-                            item?.uri ? undefined : imageKitListImagelqip(item, IMAGE_SIZE.editableThumbnail, kind)
-                        }
-                    />
+                {/* The photo's button and its remove button side by side over the same box, the remove one drawn on
+                    the photo: neither holds the other (WHATWG HTML, the `button` element's content model, «no
+                    interactive content descendant»; daxir-qa #419). */}
+                <View style={[isActive ? JMSStyles.activeItem : null, { marginVertical: appTheme.spacing.x2 }]}>
+                    <TouchableOpacity
+                        activeOpacity={1}
+                        onPress={() => setSelectedIndex(index)}
+                        onLongPress={drag}
+                        disabled={isActive}
+                        accessibilityRole="button"
+                        accessibilityLabel={localized('global.photoOf', position)}
+                        accessibilityState={{ selected: isSelected }}
+                    >
+                        {/* Room for the remove button's touch target on the photo (IMAGE_SIZE.editableThumbnail). A
+                            photo just picked (`{ uri }`) is shown as it is. */}
+                        <PhotoGalleryItem
+                            isActive={isSelected || isActive}
+                            size={IMAGE_SIZE.editableThumbnail}
+                            uri={item?.uri ?? imageKitListImage(item, IMAGE_SIZE.editableThumbnail, kind)}
+                            lqipUri={
+                                item?.uri ? undefined : imageKitListImagelqip(item, IMAGE_SIZE.editableThumbnail, kind)
+                            }
+                        />
+                    </TouchableOpacity>
                     <IconButton
                         icon={MATERIAL_ICONS.remove}
                         mode="contained"
@@ -75,7 +79,7 @@ const DraggablePhotoGallery = ({ photos, onChange, isDisabled, kind = 'product' 
                         style={styles.iconPosition}
                         accessibilityLabel={localized('global.removePhotoOf', position)}
                     />
-                </TouchableOpacity>
+                </View>
             </ScaleDecorator>
         );
     };

@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { Chip } from 'react-native-paper';
+import { localized } from '../Localization/Localization';
 import * as Tabs from '../Tabs/Tabs';
 import { useAppTheme } from '../Theme/appTheme';
 
@@ -41,6 +42,11 @@ const ChipList = ({
                     compact={compact}
                     onPress={onPress ? () => onPress(index) : null}
                     onClose={onClose ? () => onClose(index) : null}
+                    // The × names what it does in the app's language, not by Paper's English «Close» (daxir-qa #173;
+                    // Material Web input chip: its remove button is labelled «Remove <label>»), as MenuFilterChip does.
+                    closeIconAccessibilityLabel={
+                        typeof item === 'string' ? localized('global.removeItem', { label: item }) : undefined
+                    }
                     style={[index !== 0 && { marginLeft: spacing.x2 }, chipStyle]}
                     disabled={isDisabled}
                 >

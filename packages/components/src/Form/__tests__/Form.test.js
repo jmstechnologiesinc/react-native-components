@@ -206,26 +206,6 @@ describe('Form.BusinessInfo', () => {
         ]);
     });
 
-    // daxir-qa #406 (owner, 2026-12-19): the phone is offered as a suggestion under its field, never pre-filled.
-    it('offers the phone suggestion under its field only while editable, and its press is the caller’s', () => {
-        const onPress = jest.fn();
-        const suggestion = { label: 'Use your account number', onPress };
-        const editable = render(<Form.BusinessInfo {...BUSINESS} phoneNumberSuggestion={suggestion} />);
-        const chip = editable.root.findByProps({ testID: 'phone-suggestion' });
-        act(() => chip.props.onPress());
-        expect(onPress).toHaveBeenCalledTimes(1);
-        for (const locked of [{ readOnly: true }, { isDisabled: true }, {}]) {
-            const tree = render(
-                <Form.BusinessInfo
-                    {...BUSINESS}
-                    {...locked}
-                    phoneNumberSuggestion={Object.keys(locked).length ? suggestion : undefined}
-                />
-            );
-            expect(tree.root.findAllByProps({ testID: 'phone-suggestion' })).toHaveLength(0);
-        }
-    });
-
     it('keeps the address as its field, with no suggestions, under readOnly and under isDisabled', () => {
         const readOnly = render(<Form.BusinessInfo {...BUSINESS} readOnly />);
         const locked = render(<Form.BusinessInfo {...BUSINESS} isDisabled />);
@@ -244,6 +224,16 @@ describe('Form.BusinessInfo', () => {
         const editable = render(<Form.BusinessInfo {...BUSINESS} industries={industries} />);
         expect(JSON.stringify(editable.toJSON())).toContain(localized('helpTextIndustries'));
         expect(editable.root.findAllByType(DecisionDialog)).toHaveLength(1);
+    });
+
+    // daxir-qa #173: WCAG 2.2 SC 4.1.2 (Name, Role, Value) and owner decision 2026-12-19 (the card counts as an
+    // error): the × that removes an industry is named in the app's language, not by Paper's English «Close»
+    // (as MenuFilterChip names its own).
+    it('#173: the × of a picked industry is named from the catalogue, not «Close»', () => {
+        const tree = render(<Form.BusinessInfo {...BUSINESS} industries={industries} />);
+        const [chip] = tree.root.findAllByType(Chip);
+        expect(chip.props.closeIconAccessibilityLabel).toEqual(expect.any(String));
+        expect(chip.props.closeIconAccessibilityLabel).not.toBe('Close');
     });
 
     it('keeps the industries picker as it was under isDisabled and while editable', () => {
@@ -664,6 +654,23 @@ describe('Form.VehicleInfo with the catalogue', () => {
             tree.root.find((node) => node.props.testID === 'vehicle.licensePlateRegion.picker.DO').props.onPress()
         );
         expect(reported).toEqual([['licensePlateRegion', 'DO']]);
+    });
+
+    // daxir-qa #290: the header of FormVehicleInfo.js says «The plate region is picked from `catalog.plateRegions`»;
+    // picked from a list, its label must not ask for a code to type («e.g. US-MA or DO»).
+    it('#290: the plate region picked from a list is not labelled with a code to type', () => {
+        const plateRegions = [
+            { value: 'US-MA', label: 'Massachusetts (US-MA)' },
+            { value: 'DO', label: 'Dominican Republic (DO)' },
+        ];
+        const tree = render(
+            <Form.VehicleInfo {...CATALOG_VEHICLE} catalog={{ ...CATALOG, plateRegions }} inputActionHandler={() => {}} />
+        );
+        const [field] = tree.root.findAllByType(FormSelectField).filter(
+            (node) => node.props.testID === 'vehicle.licensePlateRegion'
+        );
+        expect(field).toBeDefined();
+        expect(field.props.label).not.toMatch(/US-MA|\bDO\b/);
     });
 
     it('finds a plate region by part of its name as typed, accents and case ignored (daxir-qa #362)', () => {

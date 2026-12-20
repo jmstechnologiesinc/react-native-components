@@ -186,4 +186,48 @@ describe('DecisionDialog on the web', () => {
         expect(inner).toHaveBeenCalledTimes(1);
         expect(outer).not.toHaveBeenCalled();
     });
+
+    // daxir-qa #97: WCAG 1.3.1 / 4.1.2 (level A) and the WAI-ARIA APG «Radio Group» pattern: the radio rows
+    // stand in a `radiogroup` that has an accessible name.
+    it('#97 groups the reason rows in a named radiogroup', () => {
+        const options = [
+            { value: 'document_expired', label: 'Expired' },
+            { value: 'document_not_readable', label: 'Not readable' },
+        ];
+        const tree = renderWeb(<DecisionDialog {...base} description="Choose a reason" options={options} />);
+
+        const groups = hostsWith(
+            tree,
+            (props) => props.role === 'radiogroup' || props.accessibilityRole === 'radiogroup'
+        );
+        expect(groups).toHaveLength(1);
+        const [group] = groups;
+        expect(
+            group.props['aria-labelledby'] || group.props['aria-label'] || group.props.accessibilityLabel
+        ).toBeTruthy();
+    });
+
+    // daxir-qa #97: WCAG 1.3.1 / 3.3.1 / 4.1.3: the note is tied to its helper text, and its error is announced.
+    it('#97 ties the note to its error text and announces the error', () => {
+        const error = 'A note is required';
+        const note = { label: 'Note', value: '', onChangeText: () => {}, required: true, error };
+        const tree = renderWeb(<DecisionDialog {...base} note={note} />);
+
+        const [input] = hostsWith(tree, (props) => props.testID === 'decision-note');
+        const describedBy = input.props['aria-describedby'];
+        expect(describedBy).toBeTruthy();
+        expect(hostsWith(tree, (props) => props.nativeID === describedBy || props.id === describedBy)).not.toHaveLength(
+            0
+        );
+
+        const live = hostsWith(
+            tree,
+            (props) =>
+                props.role === 'alert' ||
+                ['polite', 'assertive'].includes(props['aria-live']) ||
+                ['polite', 'assertive'].includes(props.accessibilityLiveRegion)
+        );
+        // A live region's text, searched in its tree: another live host may hold elements, which JSON cannot print.
+        expect(live.some((node) => node.findAll((inner) => inner.props.children === error).length > 0)).toBe(true);
+    });
 });

@@ -496,4 +496,40 @@ describe('DocumentUpload', () => {
             conversionQuality: 1,
         });
     });
+
+    // daxir-qa #151: the server's photo warning names the side to take again; its «Retake» opens that side's sheet, and
+    // what is taken replaces that side alone.
+    it('#151 opens the sheet of the page the host names, and puts the photo taken on that page', () => {
+        const ref = React.createRef();
+        const onPagesChange = jest.fn();
+        const FRONT = { uri: 'file:///front.jpg' };
+        const BACK = { uri: 'file:///back-blurred.jpg' };
+        render(<DocumentUpload ref={ref} item={LICENCE} pages={[FRONT, BACK]} onPagesChange={onPagesChange} />);
+
+        act(() => ref.current.pick(1));
+        expect(mockPicker.shown).toBe(1);
+
+        take({ uri: 'file:///back.jpg' });
+        expect(onPagesChange).toHaveBeenLastCalledWith([FRONT, { uri: 'file:///back.jpg' }]);
+    });
+
+    // Review P6 of wave 3: the host's `pick` does only what a page's own button could: nothing while a send is on its
+    // way (the pages are disabled), nothing for a page the document does not have.
+    it('#151 opens nothing while sending, nor for a page the document does not have', () => {
+        const sending = React.createRef();
+        render(<DocumentUpload ref={sending} item={LICENCE} isSending onPagesChange={jest.fn()} />);
+        act(() => sending.current.pick(0));
+        expect(mockPicker.shown).toBe(0);
+
+        const single = React.createRef();
+        render(<DocumentUpload ref={single} item={INSPECTION} onPagesChange={jest.fn()} />);
+        act(() => {
+            single.current.pick(1);
+            single.current.pick(-1);
+            single.current.pick(undefined);
+        });
+        expect(mockPicker.shown).toBe(0);
+        act(() => single.current.pick(0));
+        expect(mockPicker.shown).toBe(1);
+    });
 });

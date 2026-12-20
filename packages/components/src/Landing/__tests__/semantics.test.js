@@ -12,6 +12,7 @@ import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import ClosingInvitation from '../ClosingInvitation';
 import FaqAccordion from '../FaqAccordion';
+import IconCards from '../IconCards';
 import LandingHero from '../LandingHero';
 import Photo from '../Photo';
 import SectionHeading from '../SectionHeading';
@@ -116,6 +117,26 @@ describe('Landing semantics', () => {
             'Step 1 of 2, Create an account, With your phone.'
         );
         expect(hostOf(tree, 'steps-pay').props.accessibilityLabel).toBe('Step 2 of 2, Pay, With your card.');
+    });
+
+    // daxir-qa #396 (owner 2026-12-19: a prop on IconCards): the step cards are read as StepList reads its rows.
+    it('#396 IconCards `ordered`: a list, each card one element read «Step n of m, title, text»', () => {
+        const cards = STEPS.map(({ description, ...step }) => ({ ...step, text: description }));
+        const tree = render(<IconCards items={cards} ordered testID="cards" />);
+
+        expect(hostOf(tree, 'cards').props.accessibilityRole).toBe('list');
+        const account = hostOf(tree, 'cards-account-step');
+        expect(account.props.accessible).toBe(true);
+        expect(account.props.accessibilityLabel).toBe('Step 1 of 2, Create an account, With your phone.');
+        expect(hostOf(tree, 'cards-pay-step').props.accessibilityLabel).toBe('Step 2 of 2, Pay, With your card.');
+    });
+
+    it('#396 IconCards without `ordered`: points, not a list, as before', () => {
+        const cards = STEPS.map(({ description, ...step }) => ({ ...step, text: description }));
+        const tree = render(<IconCards items={cards} testID="cards" />);
+
+        expect(hostOf(tree, 'cards').props.accessibilityRole).toBeUndefined();
+        expect(hostOf(tree, 'cards-account-step')).toBeUndefined();
     });
 
     it('Photo: the image is left out of the accessibility tree', () => {

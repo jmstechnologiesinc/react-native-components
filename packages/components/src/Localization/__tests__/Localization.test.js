@@ -207,3 +207,14 @@ describe('format.js — the locale is the app\'s, read from the active twin', ()
         expect(formatDateTime('not a date')).toBeNull();
     });
 });
+
+describe('the catalogue says the rule as it is', () => {
+    // daxir-qa #127: owner 2026-11-16 (REG-STORE-025, «Tu contraseña debe tener al menos seis caracteres.»): the weak
+    // password text names the one rule there is, six characters; letters and numbers are asked by no one.
+    it('#127: the weak password text asks for no letters and numbers', () => {
+        useLocale('es');
+        expect(localized('auth/weak-password')).not.toMatch(/letras y números/);
+        useLocale('en');
+        expect(localized('auth/weak-password')).not.toMatch(/letters and numbers/);
+    });
+});

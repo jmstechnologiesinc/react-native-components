@@ -169,3 +169,19 @@ describe('ListDivider', () => {
         expect(style).toMatchObject({ marginLeft: 16, marginRight: 24 });
     });
 });
+
+// daxir-qa #119: WCAG 2.2 SC 1.3.1 (Info and Relationships) — a group's title that looks like a heading is exposed as
+// one, so a screen reader can jump between the groups (the partner hub's sections).
+describe("daxir-qa #119: a list group's title is a heading", () => {
+    const headingsOf = (tree) =>
+        tree.root.findAll(
+            (node) =>
+                typeof node.type === 'string' &&
+                (node.props.accessibilityRole === 'header' || node.props.role === 'heading')
+        );
+
+    it('#119: ListSubheader and a titled ListSection expose their title as a heading', () => {
+        expect(headingsOf(render(<ListSubheader>Help</ListSubheader>))).not.toHaveLength(0);
+        expect(headingsOf(render(<ListSection title="Account" />))).not.toHaveLength(0);
+    });
+});

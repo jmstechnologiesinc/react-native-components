@@ -4,7 +4,7 @@ import { TextInput } from 'react-native-paper';
 
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
-import { handleDateOfBirhtChange } from './utils';
+import { calendarDateText } from './utils';
 import SecretInputText, { maskedAutoComplete } from './SecretInputText';
 import FormField, { isHighlighted } from './FormField';
 
@@ -74,9 +74,11 @@ const FormDriverInfo = ({
                     {...(readOnly ? null : { placeholder: localized('driverDateFormat') })}
                     value={readOnly && initialDateOfBirth !== undefined ? initialDateOfBirth : dateOfBirth}
                     {...(readOnly ? null : { keyboardType: 'numeric', maxLength: 10 })}
-                    onChangeText={(text) =>
-                        handleDateOfBirhtChange(text, inputActionHandler, setDateOfBirth, dateOfBirth)
-                    }
+                    onChangeText={(text) => {
+                        const date = calendarDateText(text);
+                        setDateOfBirth(date);
+                        inputActionHandler('dateofBirth', date);
+                    }}
                     {...locked}
                 />
             </ScreenWrapper.Section>

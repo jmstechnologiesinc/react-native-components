@@ -85,7 +85,8 @@ describe('FormSelectField', () => {
     it('opens it from the dropdown icon too, which is no second control inside the field (daxir-qa #368)', () => {
         const tree = select();
         const [icon] = dropdownIcons(tree);
-        expect(icon.props).toMatchObject({ focusable: false, 'aria-hidden': true });
+        // Review C3 of wave 3: out of the tab order on the web too (react-native-web 0.21 lets a set `tabIndex` win).
+        expect(icon.props).toMatchObject({ focusable: false, tabIndex: -1, 'aria-hidden': true });
         expect(buttons(tree)[0].props.accessibilityLabel).toBe('Color');
 
         act(() => icon.props.onPress());
@@ -185,5 +186,19 @@ describe('FormSelectField', () => {
     it('under readOnly shows a stored value the options no longer list by its name', () => {
         const tree = select({ readOnly: true, value: 'dx:retired', displayValue: 'Champagne' });
         expect(drawnInput(tree, 'Champagne').editable).toBe(false);
+    });
+
+    // daxir-qa #419: WHATWG HTML, the `button` element's content model: «there must be no interactive content
+    // descendant». On the web every host with the button role is a control; none may hold another.
+    it('#419: no control with the button role sits inside another', () => {
+        const tree = select();
+        const nested = buttons(tree).filter(
+            (outer) =>
+                outer.findAll(
+                    (node) =>
+                        node !== outer && typeof node.type === 'string' && node.props.accessibilityRole === 'button'
+                ).length > 0
+        );
+        expect(nested.map((node) => node.props.testID)).toEqual([]);
     });
 });
