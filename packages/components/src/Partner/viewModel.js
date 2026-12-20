@@ -425,6 +425,9 @@ export const requirementTitle = (item) => ruleText(item?.label) ?? requirementLa
 // `expires_at` is a calendar day (`YYYY-MM-DD`), which `Date` reads as that day at 00:00 UTC: formatted in UTC it is
 // the same day for every reader, where the reader's zone would move it to the day before west of Greenwich.
 const CALENDAR_DAY = Object.freeze({ dateStyle: 'medium', timeZone: 'UTC' });
+// The causes the server sends for a version whose day is gone: its day reads «Expired …», not «Expires …» (daxir-qa
+// #153; owner, ola-3 G6 «Venció el…»).
+const EXPIRED_CAUSES = Object.freeze([REQUIREMENT_CAUSE.EXPIRED_IN_GRACE, REQUIREMENT_CAUSE.EXPIRED_PAST_GRACE]);
 
 /**
  * One document version as the server sends it, as a list row `{ key, title, description }`, in the shape of a
@@ -443,7 +446,9 @@ export const documentVersionRow = (version) => {
             scan && scan !== SCAN_STATUS.CLEAN ? labelOf(GROUP.scan, scan) : null,
             detailsCodeLabel(version.verification?.details_code),
             version.expires_at
-                ? localized('documentExpiresOn', { date: formatDateTime(version.expires_at, CALENDAR_DAY) })
+                ? localized(EXPIRED_CAUSES.includes(version.cause) ? 'documentExpiredOn' : 'documentExpiresOn', {
+                      date: formatDateTime(version.expires_at, CALENDAR_DAY),
+                  })
                 : null,
         ]),
     };

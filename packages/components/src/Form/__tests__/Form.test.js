@@ -206,6 +206,35 @@ describe('Form.BusinessInfo', () => {
         ]);
     });
 
+    // daxir-qa #406 (owner, 2026-12-19 and 2026-12-20): the phone is offered as a suggestion below its field, never
+    // pre-filled.
+    it('offers the phone suggestion below its field only while editable, and its press is the caller’s', () => {
+        const onPress = jest.fn();
+        const suggestion = { label: 'Use your account number', onPress };
+        const editable = render(<Form.BusinessInfo {...BUSINESS} phoneNumberSuggestion={suggestion} />);
+        const chip = editable.root.findByProps({ testID: 'phone-suggestion' });
+        const section = editable.root
+            .findAllByType(ScreenWrapper.Section)
+            .find((s) => s.findAll((n) => n === chip).length);
+        const children = React.Children.toArray(section.props.children).filter(Boolean);
+        const fieldAt = children.findIndex((child) => child.props.field === 'phoneNumber');
+        const chipAt = children.findIndex((child) => child.props.testID === 'phone-suggestion');
+        expect(fieldAt).toBeGreaterThanOrEqual(0);
+        expect(chipAt).toBeGreaterThan(fieldAt);
+        act(() => chip.props.onPress());
+        expect(onPress).toHaveBeenCalledTimes(1);
+        for (const locked of [{ readOnly: true }, { isDisabled: true }, {}]) {
+            const tree = render(
+                <Form.BusinessInfo
+                    {...BUSINESS}
+                    {...locked}
+                    phoneNumberSuggestion={Object.keys(locked).length ? suggestion : undefined}
+                />
+            );
+            expect(tree.root.findAllByProps({ testID: 'phone-suggestion' })).toHaveLength(0);
+        }
+    });
+
     it('keeps the address as its field, with no suggestions, under readOnly and under isDisabled', () => {
         const readOnly = render(<Form.BusinessInfo {...BUSINESS} readOnly />);
         const locked = render(<Form.BusinessInfo {...BUSINESS} isDisabled />);

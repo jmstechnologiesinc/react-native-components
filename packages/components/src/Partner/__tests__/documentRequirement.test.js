@@ -532,4 +532,14 @@ describe('DocumentUpload', () => {
         act(() => single.current.pick(0));
         expect(mockPicker.shown).toBe(1);
     });
+
+    // daxir-qa #150: on the web the partner picks a file, often on a computer: the photo advice does not
+    // tell them to hold a phone (as LocationRefused.js already words the web's case apart, `…Browser`).
+    it('#150 on the web, gives photo advice that does not speak of holding a phone', () => {
+        jest.replaceProperty(Platform, 'OS', 'web');
+        const tree = render(<DocumentUpload item={INSPECTION} onPagesChange={jest.fn()} />);
+        expect(propsOf(tree, 'document-requirement-quality').description).not.toMatch(/phone/i);
+        // The owner's text (TEXTOS-PENDIENTES-DUENO-2026-12-20 T68), not the phone's.
+        expect(propsOf(tree, 'document-requirement-quality').description).toMatch(/^Choose a photo or scan/);
+    });
 });

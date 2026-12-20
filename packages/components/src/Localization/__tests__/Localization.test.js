@@ -217,4 +217,21 @@ describe('the catalogue says the rule as it is', () => {
         useLocale('en');
         expect(localized('auth/weak-password')).not.toMatch(/letters and numbers/);
     });
+
+    // daxir-qa #395: FCRA 15 U.S.C. §1681b(b)(2)(A)(i) asks a «clear and conspicuous» disclosure, and owner decision
+    // 2026-12-19 counts the card as an error: «granting someone access», not «granting someone to access».
+    it('#395: the English background check notice is worded «granting new drivers access»', () => {
+        useLocale('en');
+        expect(localized('grantingNewDriverAccess')).not.toMatch(/granting new drivers to access/);
+        // The owner's text (TEXTOS-PENDIENTES-DUENO-2026-12-20 T91).
+        expect(localized('grantingNewDriverAccess')).toBe('Before granting new drivers access to the platform,');
+    });
+
+    // daxir-qa #17: the reset answer is the same whether or not the account exists (owner's text, T24).
+    it('#17: the reset link text does not say whether the account exists', () => {
+        useLocale('es');
+        expect(localized('resetLinkSent')).toMatch(/^Si hay una cuenta con ese correo/);
+        useLocale('en');
+        expect(localized('resetLinkSent')).toMatch(/^If there's an account with that email/);
+    });
 });
