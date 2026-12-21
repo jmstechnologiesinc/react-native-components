@@ -172,6 +172,47 @@ describe('the message center', () => {
         expect(snackbarsOf(tree)).toHaveLength(0);
     });
 
+    // daxir-qa #100 (owner B22/D14): «You're offline» stays until the network returns, then leaves by the key it was
+    // shown with; nothing else in the queue moves.
+    const OFFLINE = { message: 'You are offline', key: 'offline', action: { label: 'Retry', onPress: () => {} } };
+
+    it('#100: a snackbar shown with a key leaves when its screen withdraws that key', () => {
+        let messages;
+        const tree = render(<Screen snackbars={[OFFLINE]} onMessages={(given) => (messages = given)} />);
+        expect(textOf(tree)).toEqual(['You are offline']);
+
+        act(() => messages.withdrawSnackbar('offline'));
+
+        expect(snackbarsOf(tree)).toHaveLength(0);
+    });
+
+    it('#100: withdrawing a key not shown, or no key, changes nothing', () => {
+        let messages;
+        const tree = render(<Screen snackbars={[OFFLINE]} onMessages={(given) => (messages = given)} />);
+
+        act(() => messages.withdrawSnackbar('refresh'));
+        act(() => messages.withdrawSnackbar(undefined));
+
+        expect(textOf(tree)).toEqual(['You are offline']);
+    });
+
+    it('#100: withdrawing a key leaves the other snackbars, and the same key of another screen, as they are', () => {
+        let messages;
+        const tree = render(
+            <>
+                <Screen snackbars={[{ ...OFFLINE, message: 'Another screen' }]} />
+                <Screen snackbars={[OFFLINE, { message: 'Saved' }]} onMessages={(given) => (messages = given)} />
+            </>
+        );
+        expect(textOf(tree)).toEqual(['Another screen']);
+
+        act(() => messages.withdrawSnackbar('offline'));
+        expect(textOf(tree)).toEqual(['Another screen']);
+
+        act(() => snackbarProps(tree).onDismiss());
+        expect(textOf(tree)).toEqual(['Saved']);
+    });
+
     it('shows a screen’s snackbar only while that screen is in front', () => {
         const focus = createFocus(false);
         const tree = render(<Screen snackbars={[{ message: 'Behind' }]} />, focus.useScreenFocus);
