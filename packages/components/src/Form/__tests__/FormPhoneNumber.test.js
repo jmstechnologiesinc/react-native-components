@@ -3,7 +3,11 @@
 jest.mock('react-native-localize', () => ({
     findBestLanguageTag: jest.fn(() => ({ languageTag: 'en', isRTL: false })),
 }));
-jest.mock('@jmstechnologiesinc/react-native-phone-input', () => ({ PhoneInput: 'PhoneInput' }));
+// The input is a stand-in; its countries' data is the package's own (the module its `PhoneNumber` export is).
+jest.mock('@jmstechnologiesinc/react-native-phone-input', () => ({
+    PhoneInput: 'PhoneInput',
+    PhoneNumber: jest.requireActual('@jmstechnologiesinc/react-native-phone-input/dist/PhoneNumber').default,
+}));
 jest.mock('../CountryPicker', () => 'CountryPicker');
 // The section frame alone: the package's ScreenWrapper entry also loads the camera's native modules.
 jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 'ScreenWrapper.Section' } }));
@@ -60,5 +64,28 @@ describe('Form.PhoneNumber', () => {
         // The catalogue is not loaded under jest: localized() gives the key.
         expect(texts.map((node) => node.props.children)).toContain('phoneVerificationCodeAgreement');
         act(() => tree.unmount());
+    });
+
+    // daxir-qa #426: the input reports its dial code alone ('+1') once the number is erased (`dialCode + number`). A
+    // dial code alone is no E.164 number, so the form is told the field is empty, or an erased field reads as an edit
+    // (owner rule 2026-12-19: a field back to how it opened is not a change).
+    it('#426: an erased number reaches the form as empty, not as its dial code', () => {
+        const onChangeText = jest.fn();
+        const phoneInput = phoneInputOf({ value: '', onChangeText });
+
+        act(() => phoneInput.onChangePhoneNumber('+1', 'us'));
+        expect(onChangeText.mock.calls.at(-1)[0]).toBe('');
+
+        act(() => phoneInput.onChangePhoneNumber('+507', 'pa'));
+        expect(onChangeText.mock.calls.at(-1)[0]).toBe('');
+    });
+
+    it('#426: a typed number reaches the form whole', () => {
+        const onChangeText = jest.fn();
+        const phoneInput = phoneInputOf({ value: '', onChangeText });
+
+        act(() => phoneInput.onChangePhoneNumber('+15555550100', 'us'));
+
+        expect(onChangeText.mock.calls.at(-1)[0]).toBe('+15555550100');
     });
 });
