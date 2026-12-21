@@ -77,6 +77,10 @@ const FormPhoneNumber = ({
                             initialValue={value}
                             disabled={readOnly}
                             onChangePhoneNumber={(displayValue, iso2) => onChangeText?.(numberOf(displayValue, iso2))}
+                            // daxir-qa #167: choosing a country empties the field the package shows, and it says so
+                            // through `onSelectCountry` alone, not `onChangePhoneNumber`: the form is told the field
+                            // is empty, or the code would go to the number no longer on screen.
+                            onSelectCountry={() => onChangeText?.('')}
                             onPressFlag={readOnly ? undefined : onFlagPress}
                         />
                         {/* The input's own helper text (owner, 2026-11-29): what typing the number agrees to. */}
