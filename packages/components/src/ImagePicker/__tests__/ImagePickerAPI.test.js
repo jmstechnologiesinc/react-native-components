@@ -3,7 +3,7 @@ import { Alert, Linking } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { PERMISSIONS, RESULTS, request } from 'react-native-permissions';
 
-import ImagePickerAPI from '../ImagePickerAPI';
+import ImagePickerAPI, { PHOTO_MAX_BYTES, isPhotoSmallEnough } from '../ImagePickerAPI';
 
 // Both are native modules. The permissions library publishes its own jest mock (every request granted unless a test
 // says otherwise); the picker publishes none, so its two launchers are stand-ins that answer what a test gives them.
@@ -182,5 +182,33 @@ describe('ImagePickerAPI.choosePdf', () => {
         ]);
         await expect(picker().choosePdf()).resolves.toBeNull();
         expect(Alert.alert).toHaveBeenCalledWith(LABELS.titleFailure, LABELS.descriptionFailure, expect.any(Array));
+    });
+});
+
+describe('isPhotoSmallEnough', () => {
+    // The web picker's asset: the file as a base64 data URL, no `fileSize` (react-native-image-picker web.ts readFile).
+    const webAsset = (bytes) => ({
+        uri: `data:image/png;base64,${Buffer.alloc(bytes).toString('base64')}`,
+        width: 1200,
+        height: 1200,
+    });
+
+    it('#154: refuses a photo of 10 MiB, the size storage.rules refuses, and takes one byte less', () => {
+        expect(PHOTO_MAX_BYTES).toBe(10 * 1024 * 1024);
+        expect(isPhotoSmallEnough({ ...ASSET, fileSize: PHOTO_MAX_BYTES })).toBe(false);
+        expect(isPhotoSmallEnough({ ...ASSET, fileSize: PHOTO_MAX_BYTES - 1 })).toBe(true);
+    });
+
+    it('#154: on the web, tells the size from the data URL the picker hands, every padding included', () => {
+        expect(isPhotoSmallEnough(webAsset(PHOTO_MAX_BYTES))).toBe(false);
+        expect(isPhotoSmallEnough(webAsset(PHOTO_MAX_BYTES - 1))).toBe(true);
+        expect(isPhotoSmallEnough(webAsset(PHOTO_MAX_BYTES - 2))).toBe(true);
+        expect(isPhotoSmallEnough(webAsset(PHOTO_MAX_BYTES + 1))).toBe(false);
+    });
+
+    it('#154: leaves to the server a photo whose size the picker did not report', () => {
+        expect(isPhotoSmallEnough(ASSET)).toBe(true);
+        expect(isPhotoSmallEnough({ uri: 'blob:https://stg.daxir.com/1' })).toBe(true);
+        expect(isPhotoSmallEnough(undefined)).toBe(true);
     });
 });

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { Chip, HelperText } from 'react-native-paper';
 
+import { FIELD_MAX_LENGTH } from '@jmstechnologiesinc/commons';
 import { VENDOR_INDUSTRIES_MAPPING, VENDOR_INDUSTRIES } from '@jmstechnologiesinc/vendor';
 
 import ScreenWrapper from '../ScreenWrapper';
@@ -130,6 +131,9 @@ const FormBusinessInfo = ({
                         label={localized('storeName')}
                         value={storeTitle}
                         autoCapitalize="words"
+                        // The store's title is its Stripe company name: it stops at the length the server takes
+                        // (commons FIELD_MAX_LENGTH; daxir-qa #180) while it is typed, and is shown whole read-only.
+                        {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.STORE_NAME })}
                         onChangeText={(text) => inputActionHandler('title', text)}
                     />
                 </ScreenWrapper.Section>

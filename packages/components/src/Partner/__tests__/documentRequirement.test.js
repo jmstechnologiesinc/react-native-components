@@ -2,7 +2,14 @@ import React, { useState } from 'react';
 import { Dimensions, Platform, ScrollView, StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { EN, ES } from '@jmstechnologiesinc/partner';
+import {
+    EN,
+    ES,
+    REQUIREMENT_BUCKET,
+    REQUIREMENT_CAUSE,
+    REQUIREMENT_GROUP,
+    REQUIREMENT_KEYS,
+} from '@jmstechnologiesinc/partner';
 import { Card, Provider } from 'react-native-paper';
 
 import { LayoutContext, NO_LAYOUT } from '../../Layout/LayoutContext';
@@ -13,7 +20,7 @@ import DocumentUpload from '../DocumentUpload';
 import { isCaptureComplete, pagesWith, pagesWithout } from '../documentCapture';
 import DocumentRequirementCard from '../DocumentRequirementCard';
 import DocumentVersionList from '../DocumentVersionList';
-import { requirementTitle } from '../viewModel';
+import { checklistRows, requirementTitle } from '../viewModel';
 
 // The photo sheet is the native picker; here it is a stand-in that records being opened and the capture options it was
 // given, and hands back the photo a test gives it, through the same ref and `onChange` the card uses.
@@ -141,6 +148,68 @@ describe('requirementTitle', () => {
         expect(requirementTitle({ requirementKey: 'car1.vehicle_insurance' })).toBe(
             EN['partner.requirement.vehicle_insurance']
         );
+    });
+});
+
+// daxir-qa #353 (owner 2026-12-21, sheet B3): the store's phone and its legal entity, which the server puts in one
+// group, as the hub lists them. `urgencyOf` stands for the caller's order of its rows, the most urgent first (the
+// app's RequirementsChecklistView BUCKET_ORDER).
+describe('checklistRows', () => {
+    const URGENCY = [
+        REQUIREMENT_BUCKET.PAST_DUE,
+        REQUIREMENT_BUCKET.CURRENTLY_DUE,
+        REQUIREMENT_BUCKET.PENDING_VERIFICATION,
+        REQUIREMENT_BUCKET.EVENTUALLY_DUE,
+    ];
+    const urgencyOf = (bucket) => (URGENCY.includes(bucket) ? URGENCY.indexOf(bucket) : URGENCY.length);
+    const itemOf = (requirementKey, bucket, cause, group) => ({
+        id: requirementKey,
+        requirementKey,
+        bucket,
+        cause,
+        ...(group ? { group } : {}),
+    });
+    const PHONE = itemOf(
+        REQUIREMENT_KEYS.BUSINESS_PHONE,
+        REQUIREMENT_BUCKET.PENDING_VERIFICATION,
+        REQUIREMENT_CAUSE.PENDING_REVIEW,
+        REQUIREMENT_GROUP.BUSINESS_INFO
+    );
+    const ENTITY = itemOf(
+        REQUIREMENT_KEYS.LEGAL_ENTITY,
+        REQUIREMENT_BUCKET.CURRENTLY_DUE,
+        REQUIREMENT_CAUSE.MISSING,
+        REQUIREMENT_GROUP.BUSINESS_INFO
+    );
+    const STORE_LICENSE = itemOf(
+        REQUIREMENT_KEYS.BUSINESS_LICENSE,
+        REQUIREMENT_BUCKET.CURRENTLY_DUE,
+        REQUIREMENT_CAUSE.MISSING
+    );
+
+    it("#353: two items of one group are one row, named by the group, with the most urgent one's state", () => {
+        const rows = checklistRows([PHONE, STORE_LICENSE, ENTITY], urgencyOf);
+
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toEqual({ ...ENTITY, members: [PHONE, ENTITY] });
+        expect(rows[1]).toBe(STORE_LICENSE);
+        expect(requirementTitle(rows[0])).toBe(EN['partner.requirement_group.business_info']);
+        expect(rows.map(requirementTitle)).not.toContain(EN['partner.requirement.business_phone']);
+    });
+
+    it('#353: on a tie the first of the group stands; one item of a group alone is still its row', () => {
+        const dueEntity = { ...ENTITY, bucket: PHONE.bucket };
+        expect(checklistRows([PHONE, dueEntity], urgencyOf)).toEqual([{ ...PHONE, members: [PHONE, dueEntity] }]);
+
+        const [row] = checklistRows([ENTITY], urgencyOf);
+        expect(row).toEqual({ ...ENTITY, members: [ENTITY] });
+        expect(requirementTitle(row)).toBe(EN['partner.requirement_group.business_info']);
+    });
+
+    it('#353: an item with no group, and an item named outside the rows, keep their own names', () => {
+        expect(checklistRows([STORE_LICENSE, LICENCE], urgencyOf)).toEqual([STORE_LICENSE, LICENCE]);
+        expect(requirementTitle(PHONE)).toBe(EN['partner.requirement.business_phone']);
+        expect(checklistRows(undefined, urgencyOf)).toEqual([]);
     });
 });
 

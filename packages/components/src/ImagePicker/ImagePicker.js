@@ -3,7 +3,9 @@ export {
     default as ImagePickerAPI,
     PHOTO_CAPTURE_OPTIONS,
     PHOTO_MIN_SIDE,
+    PHOTO_MAX_BYTES,
     isPhotoLargeEnough,
+    isPhotoSmallEnough,
 } from './ImagePickerAPI';
 export { default as PhotoGallery } from './PhotoGallery';
 export { checkAndAskForPermissionMediaLibrary, checkAndAskForPermissionCamara, isPdfAsset } from './utils';

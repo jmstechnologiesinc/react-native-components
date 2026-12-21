@@ -3,12 +3,17 @@ import { View } from 'react-native';
 
 import { Button, HelperText } from 'react-native-paper';
 
-import { PhoneInput } from '@jmstechnologiesinc/react-native-phone-input';
+import { PhoneInput, PhoneNumber } from '@jmstechnologiesinc/react-native-phone-input';
 
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
 import ScreenWrapper from '../ScreenWrapper';
 import CountryPicker from './CountryPicker';
+
+// daxir-qa #426: the input reports `dialCode + number`, so an erased number arrives as its country's dial code alone
+// ('+1'). A dial code alone is no number: the form is told the field is empty, and an erased field is not an edit.
+const numberOf = (displayValue, iso2) =>
+    displayValue === `+${PhoneNumber.getCountryDataByCode(iso2)?.dialCode}` ? '' : displayValue;
 
 const FormPhoneNumber = ({
     mode,
@@ -71,7 +76,11 @@ const FormPhoneNumber = ({
                             initialCountry="us"
                             initialValue={value}
                             disabled={readOnly}
-                            onChangePhoneNumber={onChangeText}
+                            onChangePhoneNumber={(displayValue, iso2) => onChangeText?.(numberOf(displayValue, iso2))}
+                            // daxir-qa #167: choosing a country empties the field the package shows, and it says so
+                            // through `onSelectCountry` alone, not `onChangePhoneNumber`: the form is told the field
+                            // is empty, or the code would go to the number no longer on screen.
+                            onSelectCountry={() => onChangeText?.('')}
                             onPressFlag={readOnly ? undefined : onFlagPress}
                         />
                         {/* The input's own helper text (owner, 2026-11-29): what typing the number agrees to. */}

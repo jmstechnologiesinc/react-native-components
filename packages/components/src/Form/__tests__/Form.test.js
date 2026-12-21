@@ -148,6 +148,13 @@ describe('Form.PersonInfo', () => {
         expect(changedCount(tree)).toBe(0);
         expect(inputWithValue(tree, 'Jose').props.editable).toBe(true);
     });
+
+    // Owner 2026-12-21 (B21, D30): 100 characters for each name, Stripe's documented maximum the server applies.
+    it('#180: the first and the last name take at most 100 characters, and a read-only form shows them whole', () => {
+        const maxLengths = (tree) => ['Jose', 'Santos'].map((value) => inputWithValue(tree, value).props.maxLength);
+        expect(maxLengths(render(<Form.PersonInfo {...PERSON} />))).toEqual([100, 100]);
+        expect(maxLengths(render(<Form.PersonInfo {...PERSON} readOnly />))).toEqual([undefined, undefined]);
+    });
 });
 
 describe('Form.VehicleInfo', () => {
@@ -188,6 +195,13 @@ describe('Form.BusinessInfo', () => {
 
     it('greys out every field under isDisabled, as before', () => {
         expect(drawnAs(render(<Form.BusinessInfo {...BUSINESS} isDisabled />), values)).toEqual(disabledLines(values));
+    });
+
+    // The store's title is its Stripe company name, at most 200 characters (commons FIELD_MAX_LENGTH.STORE_NAME).
+    it('#180: the store name takes at most 200 characters, and a read-only form shows it whole', () => {
+        const maxLengthOf = (tree) => inputWithValue(tree, 'Casa Nostra').props.maxLength;
+        expect(maxLengthOf(render(<Form.BusinessInfo {...BUSINESS} />))).toBe(200);
+        expect(maxLengthOf(render(<Form.BusinessInfo {...BUSINESS} readOnly />))).toBeUndefined();
     });
 
     // Owner, 2026-11-07: the store address is picked from Google's suggestions, as the driver's is.
@@ -580,6 +594,61 @@ describe('Form.VehicleInfo with the catalogue', () => {
             );
             expect(lockedOf(tree, 'make')).toHaveLength(0);
             expect(lockedOf(tree, 'model')).toHaveLength(0);
+        });
+
+        // The save refuses a make or model off a published catalogue (`not_in_catalog`, Firebase submitChange #361).
+        it('#285: locks make and model when the published catalogue does not list the vehicle, with the host’s text under make', () => {
+            const unlisted = (props) =>
+                render(
+                    <Form.VehicleInfo
+                        {...CATALOG_VEHICLE}
+                        makeId={undefined}
+                        modelId={undefined}
+                        make="Tes"
+                        model=""
+                        catalog={{ ...CATALOG, years: YEARS, makes: [], models: [], published: true }}
+                        inputActionHandler={() => {}}
+                        {...props}
+                    />
+                );
+            const notListedOf = (tree, field) =>
+                tree.root
+                    .findAll((node) => node.props.testID === `vehicle.${field}.notListed`)
+                    .map((node) => node.props);
+            const tree = unlisted();
+            expect(
+                ['make', 'model'].map((field) => notListedOf(tree, field).some((props) => props.disabled === true))
+            ).toEqual([true, true]);
+            expect(inputWithValue(tree, 'Tes').props.editable).toBe(false);
+            expect(tree.root.findAllByType(FormSelectField).map((node) => node.props.testID)).not.toContain(
+                'vehicle.make'
+            );
+            // The text sits under make only, as supporting text, not as an error.
+            expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make.hint')[0].props.type).toBe('info');
+            expect(tree.root.findAll((node) => node.props.testID === 'vehicle.model.hint')).toHaveLength(0);
+            expect(JSON.stringify(tree.toJSON())).toContain(localized('vehicleNotInCatalog'));
+            // A read-only view shows what is stored, as before.
+            const shown = unlisted({ readOnly: true });
+            expect(notListedOf(shown, 'make')).toHaveLength(0);
+            expect(JSON.stringify(shown.toJSON())).not.toContain(localized('vehicleNotInCatalog'));
+        });
+
+        it('#285: locks a model the published catalogue does not list for a stored make, and keeps the make to pick', () => {
+            const tree = render(
+                <Form.VehicleInfo
+                    {...CATALOG_VEHICLE}
+                    makeId="dx:retired"
+                    make="Retired Make"
+                    modelId={undefined}
+                    model="Old"
+                    catalog={{ ...CATALOG, years: YEARS, models: [], published: true }}
+                    inputActionHandler={() => {}}
+                />
+            );
+            expect(inputWithValue(tree, 'Old').props.editable).toBe(false);
+            const model = tree.root.findAll((node) => node.props.testID === 'vehicle.model.notListed');
+            expect(model.length).toBeGreaterThan(0);
+            expect(tree.root.findAllByType(FormSelectField).map((node) => node.props.testID)).toContain('vehicle.make');
         });
 
         it('draws the wait of the year’s list in the field itself, as make and model do, and only while it is read', () => {

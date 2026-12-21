@@ -47,6 +47,7 @@ export const SNACKBAR_OBSTACLE = Object.freeze({
 
 const SHOW_SNACKBAR = 'showSnackbar';
 const DISMISS_SNACKBAR = 'dismissSnackbar';
+const WITHDRAW_SNACKBAR = 'withdrawSnackbar';
 const SET_OWNER = 'setOwner';
 const REMOVE_OWNER = 'removeOwner';
 const SHOW_DIALOG = 'showDialog';
@@ -78,6 +79,14 @@ const reducer = (state, action) => {
         }
         case DISMISS_SNACKBAR:
             return { ...state, snackbars: state.snackbars.filter((item) => item.id !== action.id) };
+        case WITHDRAW_SNACKBAR: {
+            // The snackbar a screen gave this `key`, as SHOW_SNACKBAR finds the one a new one replaces.
+            if (action.key == null) return state;
+            const snackbars = state.snackbars.filter(
+                (item) => !(item.key === action.key && item.owner === action.owner)
+            );
+            return snackbars.length === state.snackbars.length ? state : { ...state, snackbars };
+        }
         case SET_OWNER:
             if (state.owners[action.owner] === action.focused) return state;
             return { ...state, owners: { ...state.owners, [action.owner]: action.focused } };
@@ -142,6 +151,7 @@ export const MessagesProvider = ({ useScreenFocus = useAlwaysInFront, children }
                 dispatch({ type: SHOW_SNACKBAR, item: { id: nextMessageId(), owner, message, action, key } });
             },
             dismissSnackbar: (id) => dispatch({ type: DISMISS_SNACKBAR, id }),
+            withdrawSnackbar: (owner, key) => dispatch({ type: WITHDRAW_SNACKBAR, owner, key }),
             setOwner: (owner, focused) => dispatch({ type: SET_OWNER, owner, focused }),
             removeOwner: (owner) => dispatch({ type: REMOVE_OWNER, owner }),
             showDialog: (dialog) => {
@@ -185,6 +195,9 @@ export const visibleSnackbarOf = ({ snackbars, owners }) =>
  * What a screen tells the user through the message center:
  * - `showSnackbar({message, action?, key?})`: low priority, feedback on a process (MD3 Snackbar). With an `action`
  *   (`{label, onPress}`: Undo, Retry) it stays until acted on or closed; without one it leaves by itself.
+ * - `withdrawSnackbar(key)`: the snackbar this screen showed with that `key` leaves, shown or queued, once what it
+ *   says no longer holds (daxir-qa #100: «You're offline» when the network returns), as a snackbar with updated
+ *   information replaces an outdated one (MD3 Snackbar). Nothing happens for a key it has not shown, or no key.
  * - `showDialog(dialog)`: high priority, a decision or critical information (MD3 Dialogs), the `MessageDialogHost`'s
  *   contract: `{icon?, title?, description?, choices?, choiceRequired?, confirm?: {label, onPress, tone?},
  *   dismiss?: {label?, onPress?}, dismissable?}`; without `confirm` it is an acknowledgement, its one button `dismiss`.
@@ -206,6 +219,7 @@ export const useMessages = () => {
     return useMemo(
         () => ({
             showSnackbar: (snackbar) => api.showSnackbar(owner, snackbar),
+            withdrawSnackbar: (key) => api.withdrawSnackbar(owner, key),
             showDialog: api.showDialog,
         }),
         [api, owner]

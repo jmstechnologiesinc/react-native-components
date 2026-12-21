@@ -1,6 +1,8 @@
 import React from 'react';
 import { HelperText } from 'react-native-paper';
 
+import { FIELD_MAX_LENGTH } from '@jmstechnologiesinc/commons';
+
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 
@@ -40,6 +42,10 @@ const FormPersonInfo = ({
                     label={localized('firstName')}
                     value={firstName}
                     autoCapitalize="words"
+                    // A name stops at the length the server takes (commons FIELD_MAX_LENGTH, Stripe's documented
+                    // maximum; daxir-qa #180) while it is typed; a stored one is shown whole, as FormDriverInfo's
+                    // date of birth is.
+                    {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.FIRST_NAME })}
                     onChangeText={(text) => inputActionHandler('firstName', text)}
                 />
             </ScreenWrapper.Section>
@@ -54,6 +60,7 @@ const FormPersonInfo = ({
                     label={localized('lastName')}
                     value={lastName}
                     autoCapitalize="words"
+                    {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.LAST_NAME })}
                     onChangeText={(text) => inputActionHandler('lastName', text)}
                 />
                 {lastNameHelperText ? (

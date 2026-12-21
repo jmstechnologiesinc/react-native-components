@@ -23,6 +23,8 @@ const LAYOUT_EXPORTS = [
     'PaneFooter',
     'PaneHeader',
     'PaneLayout',
+    // b7fd032: the provider of a pane's surface color, for what paints its own (ScreenWrapper, SectionCard).
+    'PaneSurfaceProvider',
     'Panes',
     'SIZE_CLASS',
     'SIZE_CLASS_BREAKPOINTS',
