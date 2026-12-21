@@ -18,6 +18,7 @@ import {
     REQUIREMENT_BUCKET,
     REQUIREMENT_CAUSE,
     REQUIREMENT_EVIDENCE,
+    REQUIREMENT_GROUP,
     REQUIREMENT_KEYS,
     REVIEW_QUEUE,
     REVIEW_TASK_STATUS,
@@ -90,6 +91,7 @@ export const STATUS_KIND_GROUP = Object.freeze(
 
 const GROUP = Object.freeze({
     requirement: groupOf(REQUIREMENT_KEYS),
+    requirementGroup: groupOf(REQUIREMENT_GROUP),
     detailsCode: groupOf(DETAILS_CODE),
     disabledReason: groupOf(DISABLED_REASON),
     intent: groupOf(STAFF_INTENT),
@@ -419,8 +421,39 @@ export const ruleText = (text) => (text ? text[currentLocale().split('-')[0]] ??
 /**
  * Contract request #117: a requirement's name — the composed rule's own for the partner's market (`label`, #97) when
  * it has one, else the catalogue's — so the hub, the lists and the document screen name one requirement one way.
+ * daxir-qa #353: a row of one group (`checklistRows`) is named by its group, `partner.requirement_group.<group>`.
  */
-export const requirementTitle = (item) => ruleText(item?.label) ?? requirementLabel(item?.requirementKey);
+export const requirementTitle = (item) =>
+    item?.members
+        ? labelOf(GROUP.requirementGroup, item.group)
+        : ruleText(item?.label) ?? requirementLabel(item?.requirementKey);
+
+/**
+ * daxir-qa #353 (owner 2026-12-21, sheet B3: «una fila, declarada por el servidor»): the checklist as its rows. The
+ * items the server puts in one `group` (partner.api.v1 `checklistItem.group`, a REQUIREMENT_GROUP) are met in one
+ * place, so they are ONE row, where the first of them stands: the most urgent of them, by the caller's `urgencyOf`
+ * (a bucket -> its rank, the most urgent lowest: the order the caller already lists its rows in), the first of them on
+ * a tie, with its `members` (the group's items, in the server's order). The row is that item as the server sent it
+ * (its key, bucket, cause: what it opens and what its line says), and `requirementTitle` names it by its group. A
+ * vehicle's items are grouped within that vehicle. An item with no group is its own row, as it is.
+ */
+export const checklistRows = (checklist, urgencyOf) => {
+    const items = Array.isArray(checklist) ? checklist : [];
+    const isGrouped = (item) => !isAbsent(item.group);
+    const groupKeyOf = (item) => (item.vehicleId ? `${item.vehicleId}.${item.group}` : item.group);
+    const membersOf = new Map();
+    items.filter(isGrouped).forEach((item) => {
+        const key = groupKeyOf(item);
+        membersOf.set(key, [...(membersOf.get(key) ?? []), item]);
+    });
+    const mostUrgentOf = (members) =>
+        members.reduce((worst, item) => (urgencyOf(item.bucket) < urgencyOf(worst.bucket) ? item : worst));
+    return items.flatMap((item) => {
+        if (!isGrouped(item)) return [item];
+        const members = membersOf.get(groupKeyOf(item));
+        return members[0] === item ? [{ ...mostUrgentOf(members), members }] : [];
+    });
+};
 
 // `expires_at` is a calendar day (`YYYY-MM-DD`), which `Date` reads as that day at 00:00 UTC: formatted in UTC it is
 // the same day for every reader, where the reader's zone would move it to the day before west of Greenwich.
