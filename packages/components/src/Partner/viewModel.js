@@ -378,6 +378,14 @@ export const RULE_CLAUSE_PRESENTATION = Object.freeze([
         kind: CLAUSE_VALUE_KIND.MONTHS,
         valueOf: (rule) => rule.recheckEveryMonths,
     },
+    // daxir-qa #113 (owner 2026-12-21, B5: MA rides at most every 183 days): the same clause, «Asked again every»,
+    // when the rule counts it in days (`recheckEveryDays`). A rule names months or days, never both (partner-admin
+    // schema), so the clause reads one row, in its own unit.
+    {
+        clause: RULE_CLAUSE.RECHECK_EVERY_MONTHS,
+        kind: CLAUSE_VALUE_KIND.DAYS,
+        valueOf: (rule) => rule.recheckEveryDays,
+    },
     {
         clause: RULE_CLAUSE.SCREENING_PACKAGE,
         kind: CLAUSE_VALUE_KIND.LABEL,
