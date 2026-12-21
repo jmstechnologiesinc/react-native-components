@@ -38,6 +38,34 @@ export const PHOTO_MIN_SIDE = Object.freeze({ photo: 800, avatar: 320 });
 export const isPhotoLargeEnough = (asset, minSide) =>
     !(asset?.width > 0 && asset?.height > 0) || Math.min(asset.width, asset.height) >= minSide;
 
+/**
+ * The bytes a photo must stay under, which the server enforces: Firebase `storage.rules` takes an upload under
+ * `uploads/{uid}` only while `request.resource.size < 10 * 1024 * 1024`, and `functions/storage.js` `MAX_PHOTO_BYTES`
+ * checks it again. Above it the upload is refused as `storage/unauthorized`, which says nothing about the size
+ * (daxir-qa #154); the app's photo requirement texts already say «up to 10 MB».
+ */
+export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+
+// The bytes a base64 data URL holds: three per four characters, less its `=` padding (RFC 4648 §4).
+const dataUrlBytes = (uri) => {
+    const comma = typeof uri === 'string' && uri.startsWith('data:') ? uri.indexOf(',') : -1;
+    if (comma < 0 || !uri.slice(0, comma).endsWith(';base64')) return undefined;
+    const base64 = uri.slice(comma + 1);
+    const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+    return (base64.length * 3) / 4 - padding;
+};
+
+/**
+ * Whether a picked asset is under PHOTO_MAX_BYTES (daxir-qa #154), so the host can say why before the upload instead
+ * of after the server's refusal. Its size is react-native-image-picker's `fileSize` on iOS and Android; on the web
+ * the picker reports none and hands the file as a base64 data URL (its `platforms/web.ts` `readFile`), whose bytes are
+ * the ones the upload sends. An asset whose size cannot be told is left to the server, as `isPhotoLargeEnough` does.
+ */
+export const isPhotoSmallEnough = (asset) => {
+    const bytes = asset?.fileSize > 0 ? asset.fileSize : dataUrlBytes(asset?.uri);
+    return bytes === undefined || bytes < PHOTO_MAX_BYTES;
+};
+
 // react-native-image-picker's `errorCode` for a pick its platform refused for want of a permission; its other codes
 // (`camera_unavailable`, `others`) are failures a setting cannot fix.
 const PERMISSION_ERROR = 'permission';

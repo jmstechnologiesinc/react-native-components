@@ -55,8 +55,12 @@ const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLa
  * With `catalog` (C-22, additive) it is the market schema (canon §7.11), in the order of canon §9.15: type → year →
  * make → model, then color, plate, plate region and the VIN. The host hands the options: the vehicle types
  * and colors labelled from the partner package, the makes and models of the catalogue slice of the vehicle's type
- * and year. A type or year the catalogue has no slice for leaves make and model as typed text, as the server accepts
- * them then (it records the catalogue match, §9.8.6). A pick reports its value under the market name (`vehicleType`,
+ * and year. Without a catalogue published, make and model are typed text, as the server accepts them then (it records
+ * the catalogue match as unknown, §9.8.6). `catalog.published` (daxir-qa #285; the host read a published catalogue
+ * version) says the save checks them against it: a make or a model the catalogue does not list for the type and year
+ * (no slice, or no models for the make) is locked, not typed, since the save refuses it (`not_in_catalog`, §9.8.6
+ * step 1), and under make the host's `vehicleNotInCatalog` says how to ask for it. A read-only view shows what is
+ * stored, as before. A pick reports its value under the market name (`vehicleType`,
  * `color`, `licensePlateRegion`); a make or a model reports its id and its name (`makeId` + `make`, `modelId` +
  * `model`), because the server keeps both. The plate region is picked from `catalog.plateRegions` (the regions that
  * issue plates, contract request #62) when the host hands them, typed as an ISO code otherwise.
@@ -192,8 +196,9 @@ const FormVehicleInfo = ({
         </>
     );
     // A field that waits for the one it depends on (type → year → make → model): locked, with what to pick first as its
-    // supporting text, so it is never a box to type into that the catalogue would not match (daxir-qa #285).
-    const awaitingField = (field, name, hint) => (
+    // supporting text, so it is never a box to type into that the catalogue would not match (daxir-qa #285). A make
+    // or a model the published catalogue does not list is locked the same way (`state` 'notListed').
+    const awaitingField = (field, name, hint, state = 'awaiting') => (
         <>
             <FormField
                 mode="outlined"
@@ -203,7 +208,7 @@ const FormVehicleInfo = ({
                 label={localized(field)}
                 value={name}
                 {...WORDS}
-                testID={`vehicle.${field}.awaiting`}
+                testID={`vehicle.${field}.${state}`}
             />
             {hint ? (
                 <HelperText type="info" padding="none" visible={true} testID={`vehicle.${field}.hint`}>
@@ -224,25 +229,30 @@ const FormVehicleInfo = ({
             displayValue: year,
         });
     };
-    // A make or a model: picked from the slice when it lists any, typed otherwise.
+    // A make or a model: picked from the slice when it lists any; otherwise locked when the catalogue is published
+    // (the host's text under make), typed when none is.
     const namedField = (field, idField, id, name, options, awaited) => {
         if (catalogError) return unreadField(field, name);
         // Before the wait: a field whose parent is not picked has nothing being read for it.
         if (awaited) return awaitingField(field, name, awaited);
         if (loading) return waitingField(field, name);
-        return options?.length
-            ? selectField(
-                  field,
-                  id,
-                  options,
-                  (option) => {
-                      inputActionHandler(idField, option.value);
-                      inputActionHandler(field, option.label);
-                  },
-                  // A catalogue lists makes and models by the hundred: the focused search narrows them (daxir-qa #362).
-                  { displayValue: name }
-              )
-            : textField(field, field, name, WORDS);
+        if (options?.length) {
+            return selectField(
+                field,
+                id,
+                options,
+                (option) => {
+                    inputActionHandler(idField, option.value);
+                    inputActionHandler(field, option.label);
+                },
+                // A catalogue lists makes and models by the hundred: the focused search narrows them (daxir-qa #362).
+                { displayValue: name }
+            );
+        }
+        if (catalog.published && !readOnly) {
+            return awaitingField(field, name, field === 'make' ? 'vehicleNotInCatalog' : undefined, 'notListed');
+        }
+        return textField(field, field, name, WORDS);
     };
 
     const fields = catalog
@@ -253,8 +263,8 @@ const FormVehicleInfo = ({
               yearField(),
               // Make waits for the year, picked or typed: without one the catalogue slice is not even asked for, and
               // a make typed meanwhile would never match it. A model waits for its make whenever the catalogue lists
-              // makes. Without a slice for the type and year both stay typed (canon §9.8.6). A read-only view shows
-              // what is stored and waits for nothing.
+              // makes. Without a slice for the type and year both stay typed (canon §9.8.6), or locked when the
+              // catalogue is published (daxir-qa #285). A read-only view shows what is stored and waits for nothing.
               namedField(
                   'make',
                   'makeId',
