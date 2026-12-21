@@ -85,7 +85,21 @@ describe('every staff intent has a presentation', () => {
 describe('#105: every clause of a requirement\'s rule is placed, once', () => {
     it('the presentation lists exactly the package\'s clauses', () => {
         const placed = RULE_CLAUSE_PRESENTATION.map((entry) => entry.clause);
-        expect([...placed].sort()).toEqual(Object.values(RULE_CLAUSE).sort());
+        expect([...new Set(placed)].sort()).toEqual(Object.values(RULE_CLAUSE).sort());
+    });
+
+    // daxir-qa #113: a clause the rule may count in more than one unit (the re-check, in months or in days) is placed
+    // once per unit, each entry read in its own: never the same reading twice.
+    it('#113: a clause placed more than once is read in a different unit each time', () => {
+        const kindsOf = new Map();
+        RULE_CLAUSE_PRESENTATION.forEach(({ clause, kind }) =>
+            kindsOf.set(clause, [...(kindsOf.get(clause) ?? []), kind])
+        );
+        kindsOf.forEach((kinds) => expect(new Set(kinds).size).toBe(kinds.length));
+        expect(kindsOf.get(RULE_CLAUSE.RECHECK_EVERY_MONTHS)).toEqual([
+            CLAUSE_VALUE_KIND.MONTHS,
+            CLAUSE_VALUE_KIND.DAYS,
+        ]);
     });
 
     it.each(RULE_CLAUSE_PRESENTATION.map((entry) => [entry.clause, entry]))('%s', (clause, entry) => {

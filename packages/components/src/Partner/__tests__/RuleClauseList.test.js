@@ -110,6 +110,22 @@ describe('ruleClauseRows', () => {
         expect(byKey).not.toHaveProperty('legal_basis.0');
     });
 
+    // daxir-qa #113 (owner 2026-12-21, B5): MA rides are asked again at most every 183 days, a limit whole months can
+    // overrun, so the rule counts it in days (`recheckEveryDays`), never beside months.
+    it('#113: a re-check counted in days reads in days, under the same clause', () => {
+        const rows = ruleClauseRows({ ...RULE, recheckEveryDays: 183, legalBasis: [], references: [] });
+        const recheck = rows.filter((row) => row.key === 'recheck_every');
+        expect(recheck).toEqual([
+            { key: 'recheck_every', title: ES['partner.rule_clause.recheck_every'], description: '183 días' },
+        ]);
+    });
+
+    it('#113: a re-check counted in months still reads in months, and a rule with neither has no re-check row', () => {
+        const months = ruleClauseRows({ ...RULE, recheckEveryMonths: 6, recheckEveryDays: null });
+        expect(months.filter((row) => row.key === 'recheck_every').map((row) => row.description)).toEqual(['6 meses']);
+        expect(ruleClauseRows(RULE).some((row) => row.key === 'recheck_every')).toBe(false);
+    });
+
     it('a rule the server did not send (a partner evaluated before #105) has no rows', () => {
         expect(ruleClauseRows(null)).toEqual([]);
     });
