@@ -18,10 +18,17 @@ const TRACK_HEIGHT = appTheme.spacing.x1;
  * indicator › Usage: «Instant (under 200ms) No indicator»), through Paper's own `visible`, so its box keeps its place
  * meanwhile. A determinate one shows its progress at once.
  *
+ * A determinate one carries its value as ARIA props too (daxir-qa #119). Paper states it only as RN's
+ * `accessibilityValue` object, which react-native-web 0.21 does not translate to the DOM, so on the web the bar was a
+ * `progressbar` with no value: Chrome exposed it as indeterminate («busy»). `aria-valuemin/max/now`, with Paper's own
+ * values (0, 100, the rounded percent of `progress`, 0 by default), reach the DOM through the `rest` Paper spreads on its
+ * view, and React Native takes the same props. An indeterminate one carries none (WAI-ARIA 1.2 `progressbar`: «If the
+ * progressbar is indeterminate, the author SHOULD omit the aria-valuenow attribute»).
+ *
  * @param {object} props Paper ProgressBar's (`progress`, `indeterminate`, `visible`, `color`, `accessibilityLabel`,
  *     `testID`, …); `style` lays out the indicator (its margins, its position) and goes on the box
  */
-const LinearProgress = ({ style, indeterminate, visible = true, ...rest }) => {
+const LinearProgress = ({ style, indeterminate, visible = true, progress, ...rest }) => {
     const isPastInstant = useInstantWait(indeterminate && visible);
     const shown = visible && (!indeterminate || isPastInstant);
     // Hidden, its box keeps its place but it is no progress bar to assistive technology: Paper's own stays in the tree
@@ -34,7 +41,15 @@ const LinearProgress = ({ style, indeterminate, visible = true, ...rest }) => {
             accessibilityElementsHidden={!shown}
             importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
         >
-            <ProgressBar {...rest} indeterminate={indeterminate} visible={shown} />
+            <ProgressBar
+                {...rest}
+                {...(indeterminate
+                    ? {}
+                    : { 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round((progress ?? 0) * 100) })}
+                progress={progress}
+                indeterminate={indeterminate}
+                visible={shown}
+            />
         </View>
     );
 };

@@ -56,4 +56,29 @@ describe('LinearProgress', () => {
         expect(waiting.root.findByType(ProgressBar).props.visible).toBe(true);
         act(() => waiting.unmount());
     });
+
+    // daxir-qa #119: react-native-web 0.21 does not translate Paper's `accessibilityValue`; the ARIA props reach the
+    // DOM, through the view Paper spreads its other props on.
+    it('#119: a determinate bar carries its value (aria-valuemin 0, aria-valuemax 100, aria-valuenow its percent)', () => {
+        const tree = render(<LinearProgress progress={0.114} accessibilityLabel="1 of 9" />);
+        const view = tree.root.findByProps({ accessibilityRole: 'progressbar' });
+        expect(view.props).toMatchObject({ 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 11 });
+        // The same values Paper states for native.
+        expect(view.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 11 });
+        act(() => tree.unmount());
+
+        const empty = render(<LinearProgress />);
+        expect(empty.root.findByProps({ accessibilityRole: 'progressbar' }).props['aria-valuenow']).toBe(0);
+        act(() => empty.unmount());
+    });
+
+    it('#119: an indeterminate one carries none', () => {
+        const tree = render(<LinearProgress indeterminate />);
+        act(() => jest.runAllTimers());
+        const { props } = tree.root.findByProps({ accessibilityRole: 'progressbar' });
+        expect(props).not.toHaveProperty('aria-valuenow');
+        expect(props).not.toHaveProperty('aria-valuemin');
+        expect(props).not.toHaveProperty('aria-valuemax');
+        act(() => tree.unmount());
+    });
 });
