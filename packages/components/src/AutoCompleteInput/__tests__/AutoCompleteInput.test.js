@@ -2,6 +2,7 @@
 // the input's blur (the shopping address screen) must not hand it a new list, or a click on a suggestion on the web
 // lands on a list that is already gone (daxir-qa #336).
 import React from 'react';
+import { Platform, TextInput as NativeTextInput } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Provider, Searchbar, TextInput } from 'react-native-paper';
@@ -166,5 +167,34 @@ describe('AutoCompleteInput', () => {
         expect(searchAccessibilityLabel).not.toBe('search');
         expect(clearAccessibilityLabel).toEqual(expect.any(String));
         expect(clearAccessibilityLabel).not.toBe('clear');
+    });
+
+    // daxir-qa #238: choosing a suggestion, the places library blurs its own input; on the web the focus would fall to
+    // the page's body, so it goes back to the field (WAI-ARIA APG Combobox). What is watched is the focus reaching the
+    // field's own input, through the library's public `focus()` and Paper's Searchbar.
+    const focusAfterChoosingOn = (os) => {
+        const chosen = jest.fn();
+        const place = { description: 'Boston, MA, USA', place_id: 'boston' };
+        const os0 = Platform.OS;
+        Platform.OS = os;
+        try {
+            const tree = render(<AutoCompleteInput title="address" predefinedPlaces={false} onPress={chosen} />);
+            // React Native's jest mock of TextInput shares one `focus` mock across inputs: counted from here.
+            const focus = jest.spyOn(tree.root.findByType(NativeTextInput).instance, 'focus');
+            focus.mockClear();
+            act(() => tree.root.findByType(GooglePlacesAutocomplete).props.onPress(place, place));
+            expect(chosen).toHaveBeenCalledWith(place, place);
+            return focus;
+        } finally {
+            Platform.OS = os0;
+        }
+    };
+
+    it('#238: on the web the search bar keeps the focus after a suggestion is chosen', () => {
+        expect(focusAfterChoosingOn('web')).toHaveBeenCalledTimes(1);
+    });
+
+    it('#238: on a phone the choice leaves the focus where the platform puts it', () => {
+        expect(focusAfterChoosingOn('ios')).not.toHaveBeenCalled();
     });
 });

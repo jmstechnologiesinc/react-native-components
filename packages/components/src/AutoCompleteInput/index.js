@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useImperativeHandle, useMemo } from 'react';
+import { Platform } from 'react-native';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
 import { CountryList } from '@jmstechnologiesinc/react-native-phone-input';
 import { HelperText, TextInput } from 'react-native-paper';
@@ -65,6 +66,15 @@ const AutoCompleteInput = ({
         ref.current.setAddressText(value);
     }, [value]);
 
+    // daxir-qa #238: choosing a suggestion, the places library blurs its own input (`_onPress` → `_onBlur` →
+    // `inputRef.current.blur()`), and on the web the focus falls to the page's body. The focus goes back to the field
+    // through the library's public `focus()` (WAI-ARIA APG Combobox: DOM focus stays on the combobox). Only the web: on
+    // a phone, focusing the field would raise the keyboard the choice just put away.
+    const onSuggestionPress = (data, details) => {
+        onPress?.(data, details);
+        if (Platform.OS === 'web') ref.current?.focus();
+    };
+
     const onTextChange = (text) => {
         if (!isFocusedRef.current || text === value) return;
         typedRef.current = text;
@@ -110,7 +120,7 @@ const AutoCompleteInput = ({
                 predefinedPlacesAlwaysVisible
                 icon={icon}
                 placeholder={placeholder}
-                onPress={onPress}
+                onPress={onSuggestionPress}
                 onClear={onClear}
                 textInputProps={{
                     autoCapitalize: 'none',
