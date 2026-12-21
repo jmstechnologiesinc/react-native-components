@@ -1,9 +1,10 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Provider } from 'react-native-paper';
+import { HelperText, Provider } from 'react-native-paper';
 
 import { appTheme } from '../../Theme/appTheme';
+import { PHOTO_MAX_BYTES } from '../ImagePickerAPI';
 import PhotoGallery from '../PhotoGallery';
 
 // The picker and the draggable thumbnails are native; stand-ins keep what the gallery hands them.
@@ -44,5 +45,39 @@ describe('ImagePicker.PhotoGallery', () => {
 
     it('adds any other photo as it is', () => {
         expect(pick({ kind: 'store' })).toEqual([PICKED]);
+    });
+
+    // daxir-qa #154 (sheet B26): the server takes a photo under PHOTO_MAX_BYTES only; above it the upload is refused
+    // as `storage/unauthorized`, which says nothing of the size. The gallery says it first, with its requirement.
+    const pickOf = (photo, props) => {
+        const onChange = jest.fn();
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <PhotoGallery photos={[]} onChange={onChange} {...props} />
+                </Provider>
+            );
+        });
+        act(() => tree.root.findByType(ImagePickerAvatar).props.onChange(photo));
+        const helperType = tree.root.findByType(HelperText).props.type;
+        act(() => tree.unmount());
+        return { onChange, helperType };
+    };
+
+    it.each(['product', 'store'])(
+        '#154: a %s photo of 10 MiB or more is not added, its requirement shown as the error',
+        (kind) => {
+            const { onChange, helperType } = pickOf({ ...PICKED, fileSize: PHOTO_MAX_BYTES }, { kind });
+            expect(onChange).not.toHaveBeenCalled();
+            expect(helperType).toBe('error');
+        }
+    );
+
+    it('#154: a photo under 10 MiB, or of a size the picker does not tell, is added', () => {
+        expect(pickOf({ ...PICKED, fileSize: PHOTO_MAX_BYTES - 1 }).onChange).toHaveBeenCalled();
+        const unknown = pickOf(PICKED, { kind: 'store' });
+        expect(unknown.onChange).toHaveBeenCalledWith([PICKED]);
+        expect(unknown.helperType).toBe('info');
     });
 });

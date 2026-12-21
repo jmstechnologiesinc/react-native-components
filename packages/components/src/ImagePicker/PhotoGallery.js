@@ -4,11 +4,12 @@ import { localized } from '../Localization/Localization';
 import DraggablePhotoGallery, { withPhotoOptions } from '../PhotoGallery/DraggablePhotoGallery';
 import ScreenWrapper from '../ScreenWrapper';
 import { HelperText } from 'react-native-paper';
-import { PHOTO_CAPTURE_OPTIONS, PHOTO_MIN_SIDE, isPhotoLargeEnough } from './ImagePickerAPI';
+import { PHOTO_CAPTURE_OPTIONS, PHOTO_MIN_SIDE, isPhotoLargeEnough, isPhotoSmallEnough } from './ImagePickerAPI';
 
 /**
- * An editable photo gallery with a button to add photos. A photo smaller than the server takes (PHOTO_MIN_SIDE) is not
- * added: the requirement shows as an error instead, before anything is uploaded.
+ * An editable photo gallery with a button to add photos. A photo the server would refuse is not added: smaller than it
+ * takes (PHOTO_MIN_SIDE), or heavier (PHOTO_MAX_BYTES, daxir-qa #154). The requirement, which says both («up to 10 MB,
+ * at least 800 pixels»), shows as an error instead, before anything is uploaded.
  *
  * A product photo is added with its options already set, as the product save requires them (`{ kind,
  * removeBackground }`): `defaultPhotoKind` until the partner changes it (food for a restaurant, owner 2026-12-03), its
@@ -18,7 +19,7 @@ import { PHOTO_CAPTURE_OPTIONS, PHOTO_MIN_SIDE, isPhotoLargeEnough } from './Ima
  *     kind?: 'product'|'store'|'vehicle', defaultPhotoKind?: 'item'|'food'}} props
  */
 const PhotoGallery = ({ photos, onChange, isDisabled, kind = 'product', defaultPhotoKind = 'item' }) => {
-    const [isTooSmall, setIsTooSmall] = useState(false);
+    const [isRefused, setIsRefused] = useState(false);
 
     return (
         <ScreenWrapper.Section title={localized('photos')}>
@@ -30,17 +31,17 @@ const PhotoGallery = ({ photos, onChange, isDisabled, kind = 'product', defaultP
                 withPaddingHorizontal={false}
                 captureOptions={PHOTO_CAPTURE_OPTIONS}
                 onChange={(photo) => {
-                    const isLargeEnough = isPhotoLargeEnough(photo, PHOTO_MIN_SIDE.photo);
-                    setIsTooSmall(!isLargeEnough);
-                    if (!isLargeEnough) return;
+                    const isAccepted = isPhotoLargeEnough(photo, PHOTO_MIN_SIDE.photo) && isPhotoSmallEnough(photo);
+                    setIsRefused(!isAccepted);
+                    if (!isAccepted) return;
                     const added = kind === 'product' ? withPhotoOptions(photo, { kind: defaultPhotoKind }) : photo;
                     onChange(photos ? [...photos, added] : [added]);
                 }}
             />
 
             {/* One supporting text for the gallery (MD3 text field: one supporting text under a control): what a
-                photo must be, then how to reorder, as one paragraph; an error when the photo picked was too small. */}
-            <HelperText padding="none" type={isTooSmall ? 'error' : 'info'}>
+                photo must be, then how to reorder, as one paragraph; an error when the photo picked was refused. */}
+            <HelperText padding="none" type={isRefused ? 'error' : 'info'}>
                 {`${localized('itemPhotoRequirements')} ${localized('photoGalleryRearrange')}`}
             </HelperText>
         </ScreenWrapper.Section>
