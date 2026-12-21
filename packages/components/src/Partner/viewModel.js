@@ -1,4 +1,4 @@
-import { interpunct, MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
+import { FIELD_MAX_LENGTH, interpunct, MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 import {
     CHECKR_REPORT_ADJUDICATION,
     CHECKR_REPORT_RESULT,
@@ -202,12 +202,25 @@ const has = (table, key) => Object.prototype.hasOwnProperty.call(table, key);
 
 const isAbsent = (value) => value === null || value === undefined || value === '';
 
-/** The registered catalogue's text of `partner.<group>.<value>`, or null when
- *  the package does not know the value or the catalogue lacks the key. */
+// daxir-qa #180: the values of a label's placeholders where the package leaves them to the caller («Their labels take
+// `%{max}`, the caller's value from commons», partner FIELD_ERROR_CODE): the limits the forms stop at and the server
+// applies, so the words follow the limit and a placeholder never reaches a screen.
+const LABEL_VALUES = Object.freeze({
+    [STATUS_KIND_GROUP.field_error]: Object.freeze({
+        [FIELD_ERROR_CODE.STORE_NAME_TOO_LONG]: Object.freeze({ max: FIELD_MAX_LENGTH.STORE_NAME }),
+        [FIELD_ERROR_CODE.DRIVER_LICENSE_NUMBER_TOO_LONG]: Object.freeze({
+            max: FIELD_MAX_LENGTH.DRIVER_LICENSE_NUMBER,
+        }),
+    }),
+});
+
+/** The registered catalogue's text of `partner.<group>.<value>`, its placeholders filled (`LABEL_VALUES`), or null
+ *  when the package does not know the value or the catalogue lacks the key. */
 const catalogText = (group, value) => {
     const key = typeof group === 'string' ? statusLabelKey(group, String(value)) : null;
     if (!key) return null;
-    const text = localized(key);
+    const values = has(LABEL_VALUES, group) && has(LABEL_VALUES[group], value) ? LABEL_VALUES[group][value] : undefined;
+    const text = localized(key, values);
     return text === key ? null : text;
 };
 

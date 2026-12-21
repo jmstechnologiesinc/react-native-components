@@ -6,12 +6,15 @@ jest.mock('react-native-localize', () => ({
     findBestLanguageTag: jest.fn(() => ({ languageTag: 'es', isRTL: false })),
 }));
 
+import { FIELD_MAX_LENGTH } from '@jmstechnologiesinc/commons';
+
 import { setI18nConfig, registerFlatCatalog } from '../../Localization/Localization';
 import {
     STATUS_KIND_GROUP,
     detailsCodeLabel,
     factLabel,
     fieldErrorLabel,
+    fieldErrorText,
     intentAction,
     reasonLabel,
     requirementLabel,
@@ -31,6 +34,8 @@ beforeAll(() => {
             'partner.intent.verify': 'Verify',
             'partner.fact.document_verified': 'Document verified',
             'partner.field_error_code.vin_check_digit': 'The VIN check digit does not match',
+            'partner.field_error_code.store_name_too_long': 'Use %{max} characters at most',
+            'partner.field_error_code.driver_license_number_too_long': 'Use %{max} characters at most',
             'partner.rule_error_code.golden_mismatch': 'A test case gave a different result',
             'partner.refusal.effective_at_too_soon': 'The effective date is too soon',
         },
@@ -43,6 +48,8 @@ beforeAll(() => {
             'partner.intent.verify': 'Verificar',
             'partner.fact.document_verified': 'Documento verificado',
             'partner.field_error_code.vin_check_digit': 'El dígito de control del VIN no coincide',
+            'partner.field_error_code.store_name_too_long': 'Usa como máximo %{max} caracteres',
+            'partner.field_error_code.driver_license_number_too_long': 'Usa como máximo %{max} caracteres',
             'partner.rule_error_code.golden_mismatch': 'Un caso de prueba dio un resultado distinto',
             'partner.refusal.effective_at_too_soon': 'La fecha de entrada en vigor es demasiado cercana',
         },
@@ -191,6 +198,14 @@ describe('facts and field errors (partner 0.1.1, requests #14 and #20)', () => {
         expect(fieldErrorLabel('vin_check_digit')).toBe('El dígito de control del VIN no coincide');
         expect(fieldErrorLabel('golden_mismatch')).toBe('Un caso de prueba dio un resultado distinto');
         expect(fieldErrorLabel('effective_at_too_soon')).toBe('La fecha de entrada en vigor es demasiado cercana');
+    });
+
+    // daxir-qa #180: the package leaves `%{max}` to the caller, the limit the forms and the server apply.
+    it("#180: a too-long field error says commons' limit, never a bare placeholder", () => {
+        expect(fieldErrorText('store_name_too_long')).toBe(`Usa como máximo ${FIELD_MAX_LENGTH.STORE_NAME} caracteres`);
+        expect(fieldErrorLabel('driver_license_number_too_long')).toBe(
+            `Usa como máximo ${FIELD_MAX_LENGTH.DRIVER_LICENSE_NUMBER} caracteres`
+        );
     });
 
     it('leaves a ZEN diagnostic and an unknown code raw, for the host to word', () => {

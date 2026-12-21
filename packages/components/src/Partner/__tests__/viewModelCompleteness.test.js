@@ -102,13 +102,26 @@ describe('with the package catalogue registered, every kind value is text', () =
         registerFlatCatalog({ en: EN, es: ES });
     });
 
+    // A TEMPLATE (`vehicle_check`'s `%{actual}` / `%{expected}`, the consent texts' `%{platform}`, a field error's
+    // `%{max}`, daxir-qa #180) is reached too, but its values are the caller's: a label call passes none, or the view
+    // model fills them (`%{max}`), and i18n-js 3 marks a missing placeholder in a way that nests when it repeats. So a
+    // template is checked up to its first placeholder: the catalogue's text, never the bare value.
+    const TEMPLATE = /%\{\w+\}/;
+    const expectCatalogueText = (label, text) => {
+        if (TEMPLATE.test(text)) {
+            expect(label.startsWith(text.split(TEMPLATE)[0])).toBe(true);
+        } else {
+            expect(label).toBe(text);
+        }
+    };
+
     const cases = Object.entries(STATUS_KIND_GROUP).flatMap(([kind, group]) =>
         valuesOfGroup(group).map((value) => [kind, value, ES[statusLabelKey(group, value)]])
     );
 
     it.each(cases)('%s / %s -> %s', (kind, value, label) => {
         expect(label).toEqual(expect.any(String));
-        expect(statusLabel(kind, value)).toBe(label);
+        expectCatalogueText(statusLabel(kind, value), label);
     });
 
     // Every group the package labels, the ones partner 0.1.1 added included (`fact`, `field_error_code`,
@@ -123,20 +136,11 @@ describe('with the package catalogue registered, every kind value is text', () =
         );
     });
 
-    // A TEMPLATE (`vehicle_check`'s `%{actual}` / `%{expected}`, the consent texts' `%{platform}`) is reached too,
-    // but a label call passes no values, and i18n-js 3 marks a missing placeholder in a way that nests when it
-    // repeats. So a template is checked up to its first placeholder: the catalogue's text, never the bare value.
-    const TEMPLATE = /%\{\w+\}/;
-
     it.each(groupCases)('%s / %s is text in en and es', (group, value) => {
         const key = statusLabelKey(group, value);
         expect(EN[key]).toEqual(expect.any(String));
         expect(ES[key]).toEqual(expect.any(String));
-        if (TEMPLATE.test(ES[key])) {
-            expect(statusLabel(group, value).startsWith(ES[key].split(TEMPLATE)[0])).toBe(true);
-        } else {
-            expect(statusLabel(group, value)).toBe(ES[key]);
-        }
+        expectCatalogueText(statusLabel(group, value), ES[key]);
     });
 
     it.each(Object.values(STAFF_INTENT))('intent %s is titled by the catalogue', (intent) => {
