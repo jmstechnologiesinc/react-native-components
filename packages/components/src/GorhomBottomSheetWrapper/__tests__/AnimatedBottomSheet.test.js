@@ -76,7 +76,8 @@ describe('AnimatedBottomSheet', () => {
             );
         });
         expect(surface).toBe('rgb(1, 2, 3)');
-        expect(layout).toEqual({ width: 412, inBody: false, inPane: true, paneSlot: false });
+        // Every field of the layout is set (useLayoutValue); `unpaintedPane` (b7fd032) is the parent's, kept.
+        expect(layout).toEqual({ width: 412, inBody: false, inPane: true, unpaintedPane: false, paneSlot: false });
         expect(Object.isFrozen(layout)).toBe(true);
         expect(tree.root.findByType(BottomSheet).props.footerComponent).toBe(footerComponent);
         act(() => tree.unmount());
