@@ -95,7 +95,8 @@ const FormPhoneNumber = ({
             {showSubmitButton ? (
                 <ScreenWrapper.Section>
                     <Button mode="contained" onPress={onPress} loading={isPastInstant} disabled={isLoading}>
-                        {localized('logIn')}
+                        {/* What pressing it does: the sign-in ends in the code's dialog (owner, 2026-12-22). */}
+                        {localized('sendCode')}
                     </Button>
                 </ScreenWrapper.Section>
             ) : null}

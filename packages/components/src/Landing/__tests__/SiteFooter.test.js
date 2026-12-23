@@ -115,24 +115,29 @@ describe('SiteFooter', () => {
         expect(tree.root.findByType(Image).props.accessible).toBe(false);
     });
 
-    it('lines a badge file that carries its own clear space up with the title: the link stands that space to the start', () => {
+    // Google Play's two files, measured: each keeps its own space around its badge (owner, 2026-12-22: the Spanish
+    // badge was drawn 31 dp tall beside the App Store's 40).
+    it.each([
+        ['English', { top: 41 / 250, left: 41 / 250, height: 168 / 250 }],
+        ['Spanish', { top: 29 / 250, left: 0, height: 192 / 250 }],
+    ])('draws Google Play’s %s badge as tall as the others, in line with the title', (_, artwork) => {
         const PLAY = {
             key: 'play',
             label: 'Get it on Google Play',
             href: 'https://play.google.com',
-            image: { source: { uri: 'play' }, aspectRatio: 646 / 250, includesClearSpace: true },
+            image: { source: { uri: 'play' }, aspectRatio: 646 / 250, artwork },
         };
         const tree = render({ sections: [{ key: 'apps', title: 'Get the app', links: [SECTIONS[2].links[0], PLAY] }] });
         const clearSpace = spacing.x10 / 4;
 
-        expect(style(linkNamed(tree, 'Get it on Google Play'))).toMatchObject({
-            marginLeft: -clearSpace,
-            marginTop: 0,
-        });
-        expect(style(linkNamed(tree, 'Download on the App Store'))).toMatchObject({
-            marginLeft: 0,
-            marginTop: clearSpace,
-        });
+        const [appStore, play] = tree.root.findAllByType(Image).map(style);
+        expect(appStore.height).toBe(spacing.x10);
+        expect(play.height * artwork.height).toBeCloseTo(spacing.x10);
+        expect(play.width / play.height).toBeCloseTo(646 / 250);
+        const link = style(linkNamed(tree, 'Get it on Google Play'));
+        expect(link.marginLeft + play.height * artwork.left).toBeCloseTo(0);
+        expect(link.marginTop + play.height * artwork.top).toBeCloseTo(clearSpace);
+        expect(style(linkNamed(tree, 'Download on the App Store')).marginTop).toBe(clearSpace);
     });
 
     it("makes each profile Paper's icon button, the link itself, its icon in line with the title", () => {

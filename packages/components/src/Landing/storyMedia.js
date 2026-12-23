@@ -43,7 +43,7 @@ export const MEDIA = Object.freeze({
     serviceStores: cover(require('./assets/service-stores.webp')),
     serviceRides: cover(require('./assets/service-rides.webp')),
     // The stores' badges as their owners publish them, copied from the CustomerApp footer (Core/siteFooter/assets).
-    // Apple's SVG viewBox is 119.66407 × 40, Google's PNGs 646 × 250; Google's English file carries its clear space.
+    // Apple's SVG viewBox is 119.66407 × 40, Google's PNGs 646 × 250, each with its own space around the badge.
     badges: Object.freeze({
         appStore: Object.freeze({
             en: { source: require('./assets/app-store-badge-en.svg'), aspectRatio: 119.66407 / 40 },
@@ -53,9 +53,13 @@ export const MEDIA = Object.freeze({
             en: {
                 source: require('./assets/google-play-badge-en.png'),
                 aspectRatio: 646 / 250,
-                includesClearSpace: true,
+                artwork: { top: 41 / 250, left: 41 / 250, height: 168 / 250 },
             },
-            es: { source: require('./assets/google-play-badge-es.png'), aspectRatio: 646 / 250 },
+            es: {
+                source: require('./assets/google-play-badge-es.png'),
+                aspectRatio: 646 / 250,
+                artwork: { top: 29 / 250, left: 0, height: 192 / 250 },
+            },
         }),
     }),
 });
@@ -338,22 +342,21 @@ export const WithServices = ({ platform: initialPlatform = LOGISTICS_PLATFORMS.r
 // pieces.
 export const SignIn = () => {
     return (
-        <>
-            <EmailOrPhoneSwitcher
-                signUpTitle="createAccount"
-                email=""
-                password=""
-                showConfirmPasswordInput={false}
-                showResetPassword
-                onPhoneNumberLoginPress={noop}
-                onEmailPasswordLoginPress={noop}
-                onSignupPress={noop}
-                onForgotPasswordPress={noop}
-                onFailure={noop}
-                inputActionHandler={noop}
-            />
+        <EmailOrPhoneSwitcher
+            signUpTitle="createAccount"
+            email=""
+            password=""
+            showConfirmPasswordInput={false}
+            showResetPassword
+            onPhoneNumberLoginPress={noop}
+            onEmailPasswordLoginPress={noop}
+            onSignupPress={noop}
+            onForgotPasswordPress={noop}
+            onFailure={noop}
+            inputActionHandler={noop}
+        >
             <SocialAuthentication onApplePress={noop} onGooglePress={noop} />
-        </>
+        </EmailOrPhoneSwitcher>
     );
 };
 

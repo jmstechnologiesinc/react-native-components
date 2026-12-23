@@ -39,24 +39,27 @@ const IconLink = ({ link, LinkComponent }) => {
     );
 };
 
+// Where a badge is in its file: the space over it and before it, and its height, each as a part of the file's height.
+const WHOLE_FILE = Object.freeze({ top: 0, left: 0, height: 1 });
+
 /**
- * A store badge (`image {source, aspectRatio, includesClearSpace?}`), as its owner publishes it, as CustomerApp's footer
- * sizes it: 40 dp tall, the least Apple allows, with a clear space of a quarter of its height (Apple's and Google's
- * rule: no text or other badge inside it) above every badge, the first one's from the section's title too; with the
- * link's own room, a badge stands as far under the title as a text link's words. A file that already carries that clear
- * space around its artwork (`includesClearSpace`: Google Play's English file) is drawn with it, so its artwork is as
- * tall as the others (Google: no smaller than the other badges); the link stands its clear space to the start, so the
- * artwork lines up with the section's title and the other badges, as on top it stands level with them. The link around
- * it is at least Material's 48 dp target.
+ * A store badge (`image {source, aspectRatio, artwork?}`), as its owner publishes it, as CustomerApp's footer sizes it:
+ * 40 dp tall, the least Apple allows, with a clear space of a quarter of its height (Apple's and Google's rule: no text
+ * or other badge inside it) above every badge, the first one's from the section's title too; with the link's own room,
+ * a badge stands as far under the title as a text link's words. A file with empty space around its badge says where the
+ * badge is (`artwork`, WHOLE_FILE's shape: Google Play's files, each with its own space), so that the badge itself is as
+ * tall as the others (Google: no smaller than the other badges) and lines up with the section's title and with them,
+ * the file's own space counting toward the clear space. The link around it is at least Material's 48 dp target.
  */
 const ImageLink = ({ link, LinkComponent }) => {
     const { spacing } = useAppTheme();
     const { image } = link;
+    const artwork = image.artwork ?? WHOLE_FILE;
     const badgeHeight = spacing.x10;
     const clearSpace = badgeHeight / 4;
-    const height = image.includesClearSpace ? badgeHeight + 2 * clearSpace : badgeHeight;
-    const marginTop = image.includesClearSpace ? 0 : clearSpace;
-    const marginLeft = image.includesClearSpace ? -clearSpace : 0;
+    const height = badgeHeight / artwork.height;
+    const marginTop = clearSpace - artwork.top * height;
+    const marginLeft = -artwork.left * height;
     return (
         <LinkElement link={link} LinkComponent={LinkComponent}>
             {(props) => (
@@ -140,7 +143,7 @@ const FooterSection = ({ section, LinkComponent }) => {
  *   a phone a link that opens its address.
  *
  * A link is `{key, label, href?, hrefAttrs?, onPress?, lang?}` plus, for a profile, its `icon` (`label` read aloud) or,
- * for a store, its badge `image {source, aspectRatio, includesClearSpace?}` (`label` its alternative text). On the web
+ * for a store, its badge `image {source, aspectRatio, artwork?}` (`label` its alternative text). On the web
  * a link needs its `href` to be a real link a keyboard follows. A link to a place in the host's app may give its `to`
  * instead: the host's `LinkComponent` (`{link, children}`) gives it its press and address, calling `children(props)`
  * with them, as its router's link does.

@@ -5,6 +5,7 @@ export { default as BusinessInfo } from './FormBusinessInfo';
 export { default as VehicleInfo } from './FormVehicleInfo';
 export { default as PhoneNumber } from './FormPhoneNumber';
 export { default as EmailOrPhoneSwitcher, LOGIN_OPTIONS } from './FormEmailOrPhoneSwitcher';
+export { default as AccountPrompt } from './AccountPrompt';
 // daxir-qa #391: «Tus datos» (the app's DriverDetailsScreen) types its dates as the sign-up's birth date does.
 export { calendarDateText } from './utils';
 export {

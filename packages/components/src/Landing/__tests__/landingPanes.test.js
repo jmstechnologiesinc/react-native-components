@@ -158,7 +158,7 @@ describe('LandingHero', () => {
     );
     const formBox = (tree) => hostParent(hostOf(tree, 'form'));
     const headline = (tree) =>
-        tree.root.findAll((node) => node.props.accessibilityRole === 'header' && node.props.variant)[0].props.variant;
+        tree.root.findAll((node) => node.props.children === 'Headline' && node.props.variant)[0].props.variant;
 
     it.each([
         [840, false],

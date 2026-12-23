@@ -36,6 +36,7 @@ const TNEmptyStateView = ({
     style,
     textStyle,
     isLoading,
+    children,
 }) => {
     const { colors } = useAppTheme();
     // The action's wait is drawn only past MD3's instant wait (m3.material.io, Loading indicator › Usage: «Instant
@@ -77,6 +78,9 @@ const TNEmptyStateView = ({
                     {emptyStateConfig.buttonName}
                 </Button>
             )}
+
+            {/* The host's own button, in the action's place (EmptyState's `children`). */}
+            {children ? <View style={{ marginTop: appTheme.spacing.x12 }}>{children}</View> : null}
 
             {/* What the action met (a refusal): Paper's error helper text, announced at once (`alert`). */}
             {emptyStateConfig.error ? (
