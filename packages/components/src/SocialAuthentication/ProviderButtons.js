@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image } from 'react-native';
+import { Image, Platform } from 'react-native';
 
 import { Button } from 'react-native-paper';
 
@@ -20,6 +20,11 @@ const APPLE_COLORS = Object.freeze({ fill: '#FFFFFF', stroke: '#000000', text: '
 // Google's «G», 20 dp, from its download bundle (signin-assets.zip, Android + Web, Light, 4x), as its guidelines ask
 // of a custom button: never another colour or an outdated logo.
 const GOOGLE_LOGO = Object.freeze({ source: require('./assets/google-g.png'), size: 20 });
+// The same guidelines › Padding: from the «G» to the title, 10 on Android and the web, 12 on iOS (owner, 2026-12-23).
+// Paper's button takes 16 of its title's start margin for the icon before it, so the margin is that and the gap.
+const GOOGLE_LOGO_GAP = Platform.select({ ios: 12, default: 10 });
+const PAPER_ICON_OVERLAP = 16;
+const GOOGLE_TITLE_STYLE = Object.freeze({ marginLeft: PAPER_ICON_OVERLAP + GOOGLE_LOGO_GAP });
 // Apple's logo for a 40 pt button (appleid.cdn-apple.com/appleid/button/logo, 4x; «Incorporating Sign in with Apple
 // into other platforms»). The file is as tall as the button and is not cropped (HIG): its own padding places the logo.
 const APPLE_LOGO = Object.freeze({ source: require('./assets/apple-logo.png'), size: 40 });
@@ -60,7 +65,7 @@ const ProviderButton = ({ colors, logo, titleStyle, isLoading = false, onPress, 
 
 /** @param {{isLoading?: boolean, onPress: () => void}} props */
 export const GoogleButton = (props) => (
-    <ProviderButton colors={GOOGLE_COLORS} logo={GoogleLogo} {...props}>
+    <ProviderButton colors={GOOGLE_COLORS} logo={GoogleLogo} titleStyle={GOOGLE_TITLE_STYLE} {...props}>
         {localized('continueGoogle')}
     </ProviderButton>
 );
