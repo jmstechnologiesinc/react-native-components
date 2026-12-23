@@ -47,6 +47,15 @@ describe('the providers’ sign-in buttons', () => {
         act(() => tree.unmount());
     });
 
+    // Google's guidelines › Padding: 12 from the «G» to the title on iOS, the platform these tests run as.
+    it('Google: its logo stands off its title as Google asks', () => {
+        const tree = rendered(<GoogleButton onPress={() => {}} />);
+        const { marginRight } = styleOf(tree.root.findByProps({ testID: 'button-icon-container' }));
+        const { marginLeft } = styleOf(tree.root.findByType(Text));
+        expect(marginLeft + marginRight).toBe(12);
+        act(() => tree.unmount());
+    });
+
     it('on its way, takes no other press and keeps its brand’s fill', () => {
         const tree = rendered(<GoogleButton isLoading onPress={() => {}} />);
         const button = tree.root.findByType(Button);
