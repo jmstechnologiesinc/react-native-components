@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from 'react-native-paper';
 
+import AccountPrompt from './AccountPrompt';
 import FormPhoneNumber from './FormPhoneNumber';
 import EmailPassword from './FormEmailPassword';
+import OrDivider from './OrDivider';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 
@@ -11,6 +13,11 @@ export const LOGIN_OPTIONS = {
     EMAIL: 'EMAIL',
 };
 
+/**
+ * A sign-in: the phone's form or the e-mail's, the way to the sign-up under it and, past «or», the other ways in: the
+ * host's (`children`, the providers' buttons), then the other form. The order is FirebaseUI's, owner 2026-12-22; one
+ * filled button, the form's own.
+ */
 const EmailOrPhoneSwitcher = ({
     signUpTitle,
     email,
@@ -20,13 +27,13 @@ const EmailOrPhoneSwitcher = ({
     initialLoginOption = LOGIN_OPTIONS.PHONE,
     showResetPassword,
     showConfirmPasswordInput,
-    isSignupEmphasized,
     onEmailPasswordLoginPress,
     onPhoneNumberLoginPress,
     onSignupPress,
     onForgotPasswordPress,
     inputActionHandler,
     onFailure,
+    children,
 }) => {
     const [selectedLogin, setSelectedLogin] = useState(initialLoginOption);
 
@@ -37,37 +44,34 @@ const EmailOrPhoneSwitcher = ({
     return (
         <>
             {selectedLogin === LOGIN_OPTIONS.PHONE ? (
-                <>
-                    <FormPhoneNumber
-                        isLoading={isLoading}
-                        onPhoneNumberLoginPress={onPhoneNumberLoginPress}
-                        onFailure={onFailure}
-                    />
-                    {/* The sign-up under the sign-in, as the e-mail's form has it (owner, 2026-12-22). */}
-                    <ScreenWrapper.Section>
-                        <Button mode="outlined" onPress={onSignupPress}>
-                            {localized(signUpTitle)}
-                        </Button>
-                    </ScreenWrapper.Section>
-                </>
+                <FormPhoneNumber
+                    isLoading={isLoading}
+                    onPhoneNumberLoginPress={onPhoneNumberLoginPress}
+                    onFailure={onFailure}
+                />
             ) : (
                 <EmailPassword
                     loginTitle={localized('logIn')}
-                    signUpTitle={signUpTitle}
                     isLoading={isLoading}
                     email={email}
                     password={password}
                     showLoginButton
-                    showSignupButton
-                    isSignupEmphasized={isSignupEmphasized}
                     showConfirmPasswordInput={showConfirmPasswordInput}
                     showResetPassword={showResetPassword}
                     onLoginPress={onEmailPasswordLoginPress}
-                    onSignupPress={onSignupPress}
                     onPasswordReset={onForgotPasswordPress}
                     inputActionHandler={inputActionHandler}
                 />
             )}
+
+            <AccountPrompt
+                question={localized('noAccountQuestion')}
+                actionLabel={localized(signUpTitle)}
+                onPress={onSignupPress}
+            />
+
+            {children || isSwitcherEnable ? <OrDivider /> : null}
+            {children}
 
             {isSwitcherEnable ? (
                 <ScreenWrapper.Section>

@@ -12,7 +12,6 @@ import SecretInputText from './SecretInputText';
 const FormEmailPassword = ({
     title,
     loginTitle,
-    signUpTitle,
     email,
     password,
     passwordConfirm,
@@ -26,16 +25,12 @@ const FormEmailPassword = ({
     showPasswordInput = true,
     showResetPassword = false,
     showLoginButton = false,
-    showSignupButton = false,
-    // The host's page is after sign-ups: its button takes MD3's highest emphasis (filled) and the sign-in's the next.
-    isSignupEmphasized = false,
     mode,
     // C-25 as on the other forms: the server's field errors (`{field, code, message?}`), each under its input
     // (`email`, `password`, `passwordConfirm`); without them the inputs are drawn as before.
     errors,
     resetPasswordStyle,
     onLoginPress,
-    onSignupPress,
     onPasswordReset,
     inputActionHandler,
 }) => {
@@ -103,27 +98,7 @@ const FormEmailPassword = ({
                 </ScreenWrapper.Section>
             )}
 
-            {showLoginButton ? (
-                <ScreenWrapper.Section>
-                    <Button
-                        mode={isSignupEmphasized ? 'outlined' : 'contained'}
-                        loading={isLoginPastInstant}
-                        disabled={isLoading}
-                        onPress={onLoginPress}
-                    >
-                        {localized(loginTitle)}
-                    </Button>
-                </ScreenWrapper.Section>
-            ) : null}
-
-            {showSignupButton ? (
-                <ScreenWrapper.Section>
-                    <Button mode={isSignupEmphasized ? 'contained' : 'outlined'} onPress={onSignupPress}>
-                        {localized(signUpTitle)}
-                    </Button>
-                </ScreenWrapper.Section>
-            ) : null}
-
+            {/* The reset stands by the password it is for, before the form's action (FirebaseUI; owner, 2026-12-22). */}
             {showResetPassword && (
                 <ScreenWrapper.Section>
                     <Button
@@ -137,6 +112,14 @@ const FormEmailPassword = ({
                     </Button>
                 </ScreenWrapper.Section>
             )}
+
+            {showLoginButton ? (
+                <ScreenWrapper.Section>
+                    <Button mode="contained" loading={isLoginPastInstant} disabled={isLoading} onPress={onLoginPress}>
+                        {localized(loginTitle)}
+                    </Button>
+                </ScreenWrapper.Section>
+            ) : null}
         </>
     );
 };

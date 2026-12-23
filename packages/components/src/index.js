@@ -79,6 +79,7 @@ export {
 } from './utils';
 
 export { default as SocialAuthentication } from './SocialAuthentication/SocialAuthentication';
+export { AppleButton, GoogleButton } from './SocialAuthentication/ProviderButtons';
 
 export { default as AutoCompleteInput } from './AutoCompleteInput';
 export { default as TNActivityIndicator } from './truly-native/TNActivityIndicator';

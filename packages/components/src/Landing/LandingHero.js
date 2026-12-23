@@ -56,18 +56,24 @@ const Logo = ({ children }) => {
  * panes stand side by side, displaySmall stacked. In one column under the host's centred logo it is centred too, so
  * the logo, the words and the form share one axis (owner, 2026-12-13); otherwise it keeps the leading edge.
  *
- * @param {{title: string, text?: string}} props
+ * `ref` is the title's, the page's heading, which takes the focus from script when the host changes what the page is
+ * for (WCAG 2.2 SC 2.4.3; owner, 2026-12-22). The heading is the view around the words: Paper's Text gives its host no
+ * element to focus.
+ *
+ * @param {{title: string, text?: string, ref?: React.Ref<View>}} props
  */
-const Headline = ({ title, text }) => {
+const Headline = ({ title, text, ref }) => {
     const { sideBySide, withLogo } = useContext(HeroContext);
     const layout = useLandingLayout();
     const centred = withLogo && !sideBySide;
     const textStyle = centred ? styles.textCentred : null;
     return (
         <View style={[{ gap: layout.heroGap, maxWidth: layout.textWidth }, centred ? styles.center : null]}>
-            <Text variant={sideBySide ? 'displayMedium' : 'displaySmall'} accessibilityRole="header" style={textStyle}>
-                {title}
-            </Text>
+            <View ref={ref} tabIndex={-1} accessible accessibilityRole="header">
+                <Text variant={sideBySide ? 'displayMedium' : 'displaySmall'} style={textStyle}>
+                    {title}
+                </Text>
+            </View>
             {text ? (
                 <Text variant="bodyLarge" style={textStyle}>
                     {text}

@@ -15,10 +15,12 @@ import TNEmptyStateView from '../truly-native/TNEmptyStateView';
  * Nothing to show, with the next thing to do: a title, a description and, with `onAction`, an outlined button. With
  * `icon` (a Material icon name) the icon stands alone, the title kept as its accessible name (see TNEmptyStateView).
  * `busy`: the action is on its way, its wait drawn in its button, which is disabled meanwhile (one order at a time);
- * `error`: what the action met, under it (messaging program C7, owner 2026-12-11).
+ * `error`: what the action met, under it (messaging program C7, owner 2026-12-11). `children`: the host's own button in
+ * the action's place, for one whose look is not the library's to choose (a sign-in provider's; owner, 2026-12-22).
  *
  * @param {{title: string, description?: string, icon?: string, actionLabel?: string, actionIcon?: string,
- *     onAction?: () => void, busy?: boolean, error?: string, testID?: string}} props testID default `empty-state`
+ *     onAction?: () => void, busy?: boolean, error?: string, testID?: string,
+ *     children?: React.ReactNode}} props testID default `empty-state`
  */
 export const EmptyState = ({
     title,
@@ -30,6 +32,7 @@ export const EmptyState = ({
     busy = false,
     error = null,
     testID = 'empty-state',
+    children,
 }) => {
     const { spacing } = useAppTheme();
     return (
@@ -50,7 +53,9 @@ export const EmptyState = ({
                     onPress: onAction,
                     error,
                 }}
-            />
+            >
+                {children}
+            </TNEmptyStateView>
         </View>
     );
 };
