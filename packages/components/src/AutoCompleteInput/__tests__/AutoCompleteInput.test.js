@@ -2,10 +2,10 @@
 // the input's blur (the shopping address screen) must not hand it a new list, or a click on a suggestion on the web
 // lands on a list that is already gone (daxir-qa #336).
 import React from 'react';
-import { Platform, TextInput as NativeTextInput } from 'react-native';
+import { FlatList, Platform, TextInput as NativeTextInput } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Provider, Searchbar, TextInput } from 'react-native-paper';
+import { Provider, Searchbar, TextInput, TouchableRipple } from 'react-native-paper';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
 import { CountryList } from '@jmstechnologiesinc/react-native-phone-input';
 
@@ -169,32 +169,54 @@ describe('AutoCompleteInput', () => {
         expect(clearAccessibilityLabel).not.toBe('clear');
     });
 
-    // daxir-qa #238: choosing a suggestion, the places library blurs its own input; on the web the focus would fall to
-    // the page's body, so it goes back to the field (WAI-ARIA APG Combobox). What is watched is the focus reaching the
-    // field's own input, through the library's public `focus()` and Paper's Searchbar.
-    const focusAfterChoosingOn = (os) => {
-        const chosen = jest.fn();
-        const place = { description: 'Boston, MA, USA', place_id: 'boston' };
-        const os0 = Platform.OS;
-        Platform.OS = os;
-        try {
-            const tree = render(<AutoCompleteInput title="address" predefinedPlaces={false} onPress={chosen} />);
-            // React Native's jest mock of TextInput shares one `focus` mock across inputs: counted from here.
-            const focus = jest.spyOn(tree.root.findByType(NativeTextInput).instance, 'focus');
+    // The places library's own list and rows (3.0.1), its GPS place being the row at hand: choosing one closes the list
+    // and, on the web, keeps the focus in the field (WAI-ARIA APG Combobox; daxir-qa #238); typing opens it again.
+    describe('choosing a suggestion', () => {
+        const os = Platform.OS;
+        afterEach(() => {
+            Platform.OS = os;
+        });
+
+        const searchbarOf = (tree) => tree.root.findByType(Searchbar).props;
+        const isListOpen = (tree) => tree.root.findAllByType(FlatList).length > 0;
+        const chooseOn = (platform) => {
+            Platform.OS = platform;
+            const chosen = jest.fn();
+            const tree = render(<AutoCompleteInput title="address" onPress={chosen} />);
+            // React Native's jest mock of TextInput shares one `focus` mock across inputs: counted from here. It tells
+            // the field its focus, as the browser does.
+            const focus = jest
+                .spyOn(tree.root.findByType(NativeTextInput).instance, 'focus')
+                .mockImplementation(() => searchbarOf(tree).onFocus());
             focus.mockClear();
-            act(() => tree.root.findByType(GooglePlacesAutocomplete).props.onPress(place, place));
-            expect(chosen).toHaveBeenCalledWith(place, place);
-            return focus;
-        } finally {
-            Platform.OS = os0;
-        }
-    };
+            act(() => searchbarOf(tree).onFocus());
+            expect(isListOpen(tree)).toBe(true);
 
-    it('#238: on the web the search bar keeps the focus after a suggestion is chosen', () => {
-        expect(focusAfterChoosingOn('web')).toHaveBeenCalledTimes(1);
-    });
+            const row = tree.root.findByType(FlatList).findAllByType(TouchableRipple)[0];
+            act(() => row.props.onPress());
+            expect(chosen).toHaveBeenCalledTimes(1);
+            return { tree, focus };
+        };
 
-    it('#238: on a phone the choice leaves the focus where the platform puts it', () => {
-        expect(focusAfterChoosingOn('ios')).not.toHaveBeenCalled();
+        it('on the web closes the list and keeps the focus in the field', () => {
+            const { tree, focus } = chooseOn('web');
+            expect(focus).toHaveBeenCalledTimes(1);
+            expect(isListOpen(tree)).toBe(false);
+        });
+
+        it('on a phone closes the list and does not focus the field, which would raise the keyboard', () => {
+            const { tree, focus } = chooseOn('ios');
+            expect(focus).not.toHaveBeenCalled();
+            expect(isListOpen(tree)).toBe(false);
+        });
+
+        it('on the web, a place shown by the host leaves the list closed, and typing opens it again', () => {
+            const { tree } = chooseOn('web');
+            update(tree, <AutoCompleteInput title="address" value="Boston, MA" />);
+            expect(isListOpen(tree)).toBe(false);
+
+            act(() => searchbarOf(tree).onChangeText('Aus'));
+            expect(isListOpen(tree)).toBe(true);
+        });
     });
 });
