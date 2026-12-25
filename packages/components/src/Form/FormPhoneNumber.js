@@ -10,10 +10,20 @@ import { useInstantWait } from '../useInstantWait';
 import ScreenWrapper from '../ScreenWrapper';
 import CountryPicker from './CountryPicker';
 
+// The input reports `dialCode + what was typed`, so a number typed or autofilled with its national prefix carries both
+// ('+1' + '16175550101'). libphonenumber takes it for valid and the code reaches the phone, but Firebase Auth holds
+// the E.164 number, and the server refuses the other spelling as a different one. A valid number is handed over in
+// E.164, the prefix removed by the library (Italy's leading zero is part of the number); one still being typed, as it is.
+const e164Of = (number, iso2) => {
+    if (!PhoneNumber.isValidNumber(number, iso2)) return number;
+    const international = PhoneNumber.internationalNumber(number);
+    return international ? international.dialCode + international.nationalNumber : number;
+};
+
 // daxir-qa #426: the input reports `dialCode + number`, so an erased number arrives as its country's dial code alone
 // ('+1'). A dial code alone is no number: the form is told the field is empty, and an erased field is not an edit.
 const numberOf = (displayValue, iso2) =>
-    displayValue === `+${PhoneNumber.getCountryDataByCode(iso2)?.dialCode}` ? '' : displayValue;
+    displayValue === `+${PhoneNumber.getCountryDataByCode(iso2)?.dialCode}` ? '' : e164Of(displayValue, iso2);
 
 const FormPhoneNumber = ({
     mode,
@@ -54,7 +64,7 @@ const FormPhoneNumber = ({
 
     const onPress = () => {
         if (phoneRef.current.isValidNumber()) {
-            onPhoneNumberLoginPress(phoneRef.current.getValue());
+            onPhoneNumberLoginPress(e164Of(phoneRef.current.getValue(), phoneRef.current.getISOCode()));
         } else {
             onFailure({
                 title: 'pleaseTryagain',

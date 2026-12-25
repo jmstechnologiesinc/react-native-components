@@ -21,7 +21,7 @@ import React from 'react';
 import { TextInput } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Provider } from 'react-native-paper';
+import { Button, Provider } from 'react-native-paper';
 
 import { appTheme } from '../../Theme/appTheme';
 import FormPhoneNumber from '../FormPhoneNumber';
@@ -50,5 +50,65 @@ describe('Form.PhoneNumber with the package', () => {
 
         expect(onChangeText.mock.calls.at(-1)[0]).toBe('');
         act(() => tree.unmount());
+    });
+
+    // The server compares the form's number with the one Firebase Auth verified, which is E.164: a national prefix
+    // left in it («+1» + «1617…») was refused as another number (PHONE_VERIFICATION_MISMATCH).
+    describe('E.164', () => {
+        const mount = (props) => {
+            let tree;
+            act(() => {
+                tree = renderer.create(
+                    <Provider theme={appTheme}>
+                        <FormPhoneNumber value="" {...props} />
+                    </Provider>
+                );
+            });
+            return tree;
+        };
+        const type = (tree, text) => act(() => tree.root.findByType(TextInput).props.onChangeText(text));
+
+        it.each([
+            ['with no prefix', 'us', '6175550101', '+16175550101'],
+            ['formatted', 'us', '(617) 555-0101', '+16175550101'],
+            ['with the national prefix', 'us', '16175550101', '+16175550101'],
+            ['whole, as pasted', 'us', '+1 617 555 0101', '+16175550101'],
+            ['with the national prefix, in another +1 country', 'do', '1 809 234 5678', '+18092345678'],
+            ['in a country with no national prefix', 'pa', '6123-4567', '+50761234567'],
+            // Not in the field's list, but a whole number pasted brings its own country.
+            ['whole, its leading zero part of it', 'us', '+39 02 1234 5678', '+390212345678'],
+        ])('hands the form a number typed %s in E.164', (_case, iso2, typed, expected) => {
+            const onChangeText = jest.fn();
+            const tree = mount({ showSubmitButton: false, onChangeText });
+            act(() => tree.root.findByType('CountryPicker').props.onSelect({ iso2 }));
+
+            type(tree, typed);
+
+            expect(onChangeText.mock.calls.at(-1)[0]).toBe(expected);
+            act(() => tree.unmount());
+        });
+
+        it('leaves a number still being typed as it is, on screen and in the form', () => {
+            const onChangeText = jest.fn();
+            const tree = mount({ showSubmitButton: false, onChangeText });
+
+            type(tree, '1617');
+
+            expect(onChangeText.mock.calls.at(-1)[0]).toBe('+11617');
+            expect(tree.root.findByType(TextInput).props.value).toBe('1617');
+            act(() => tree.unmount());
+        });
+
+        it('signs in with the number in E.164, and the field keeps what was typed', () => {
+            const onPhoneNumberLoginPress = jest.fn();
+            const tree = mount({ onPhoneNumberLoginPress });
+            type(tree, '16175550101');
+
+            act(() => tree.root.findByType(Button).props.onPress());
+
+            expect(onPhoneNumberLoginPress).toHaveBeenCalledWith('+16175550101');
+            expect(tree.root.findByType(TextInput).props.value).toBe('16175550101');
+            act(() => tree.unmount());
+        });
     });
 });
