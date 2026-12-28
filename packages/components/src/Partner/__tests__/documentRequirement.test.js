@@ -10,7 +10,7 @@ import {
     REQUIREMENT_GROUP,
     REQUIREMENT_KEYS,
 } from '@jmstechnologiesinc/partner';
-import { Card, Provider } from 'react-native-paper';
+import { Button, Card, Provider, Text } from 'react-native-paper';
 
 import { LayoutContext, NO_LAYOUT } from '../../Layout/LayoutContext';
 import { paneMetrics } from '../../Layout/metrics';
@@ -426,38 +426,75 @@ describe('documentCapture', () => {
 
 describe('DocumentUpload', () => {
     it('is plain text and its pages, with no card or title of its own (owner, 2026-12-01)', () => {
-        const tree = render(<DocumentUpload item={INSPECTION} subtitle="Honda Accord" onPagesChange={jest.fn()} />);
+        const tree = render(
+            <DocumentUpload
+                item={INSPECTION}
+                subtitle="Honda Accord"
+                status="Due now"
+                icon="car-outline"
+                onPagesChange={jest.fn()}
+            />
+        );
         // The title is the screen's app bar's; the subtitle and the rule's explanation are the screen's text.
         expect(textsOf(tree)).not.toContain('Annual vehicle safety inspection');
         expect(textsOf(tree)).toEqual(
             expect.arrayContaining(['Honda Accord', 'The current Massachusetts safety inspection.'])
         );
+        // Body text, not a hint (owner, 2026-12-28).
+        const [explanation] = tree.root.findAllByProps({ testID: 'document-requirement-explanation' });
+        expect(explanation.props.variant).toBe('bodyMedium');
+        expect(explanation.type).toBe(Text);
         // One card: the page's own.
         expect(tree.root.findAllByType(Card)).toHaveLength(1);
-        // The description first, then the upload, then the advice (owner, 2026-12-01).
+        // The description first, then the files taken and the upload, then the advice.
         const texts = textsOf(tree);
-        const at = (text) => texts.findIndex((found) => found.startsWith(text));
-        expect(at('Honda Accord')).toBeLessThan(at('The current Massachusetts'));
-        expect(at('The current Massachusetts')).toBeLessThan(at('Upload document'));
-        expect(at('Upload document')).toBeLessThan(at('Hold your phone sideways'));
-        // How to take a good photo: a list item led by the info icon, its headline over the advice.
-        const quality = propsOf(tree, 'document-requirement-quality');
-        expect(quality.title).toBe('Photo tips');
-        expect(quality.description).toMatch(/^Hold your phone sideways/);
-        expect(quality.left({}).props.icon).toBe('information-outline');
-
+        const order = ['Honda Accord', 'The current Massachusetts', 'JPEG, PNG, or PDF', 'Upload file', 'Photo tips'];
+        const places = [...order, 'Hold your phone sideways'].map((text) =>
+            texts.findIndex((found) => found.startsWith(text))
+        );
+        expect(places).not.toContain(-1);
+        expect(places).toEqual([...places].sort((a, b) => a - b));
+        // How to take a good photo is open at first, and closes when pressed (owner, 2026-12-28).
+        press(tree, 'document-requirement-quality');
+        expect(textsOf(tree).some((text) => text.startsWith('Hold your phone sideways'))).toBe(false);
+        // Its vehicle over where it stands, one list item led by the icon (owner, 2026-12-28).
+        const status = propsOf(tree, 'document-requirement-status');
+        expect([status.title, status.description]).toEqual(['Honda Accord', 'Due now']);
+        expect(status.left({}).props.icon).toBe('car-outline');
         // A read-only session reads the host's note, and is offered no page and no advice.
         const readOnly = render(<DocumentUpload item={INSPECTION} readOnly note="Not available" />);
         expect(textsOf(readOnly)).toContain('Not available');
+        // Neither a vehicle nor a state given: no list item.
+        expect(hasTestID(readOnly, 'document-requirement-status')).toBe(false);
         expect(hasTestID(readOnly, PAGE(0))).toBe(false);
         expect(hasTestID(readOnly, 'document-requirement-quality')).toBe(false);
     });
 
+    it('says where it stands as the headline when there is no vehicle, and the vehicle alone without a state', () => {
+        const stateOnly = render(<DocumentUpload item={LICENCE} status="Due now" onPagesChange={jest.fn()} />);
+        const vehicleOnly = render(<DocumentUpload item={INSPECTION} subtitle="Honda" onPagesChange={jest.fn()} />);
+        const rowOf = (tree) => {
+            const { title, description } = propsOf(tree, 'document-requirement-status');
+            return [title, description];
+        };
+        expect(rowOf(stateOnly)).toEqual(['Due now', undefined]);
+        expect(rowOf(vehicleOnly)).toEqual(['Honda', undefined]);
+    });
+
+    // The modes of the first card's actions, in their order.
+    const modesOf = (tree) =>
+        tree.root
+            .findAllByType(Card.Actions)[0]
+            .findAllByType(Button)
+            .map(({ props }) => props.mode);
+
     it('offers one upload for a one-page document, and never sends by itself (owner, 2026-12-01)', () => {
         const tree = render(<Host item={INSPECTION} />);
-        // MD3 Baseline: what to upload, the files taken, and one contained button.
-        expect(textsOf(tree)).toEqual(expect.arrayContaining(['Upload document', 'JPEG, PNG, or PDF', 'Upload file']));
-        expect(propsOf(tree, `${PAGE(0)}-upload`).mode).toBe('contained');
+        // The page's name and the card's own action, a text button; the files taken are its subtitle (owner,
+        // 2026-12-28).
+        expect(textsOf(tree)).toEqual(expect.arrayContaining(['Document', 'JPEG, PNG, or PDF', 'Upload file']));
+        expect(modesOf(tree)).toEqual(['text']);
+        expect(propsOf(tree, `${PAGE(0)}-upload`).accessibilityLabel).toBe('Upload file, Document');
         // The send is the screen's submit button, at the bottom: the card has none.
         expect(textsOf(tree)).not.toContain('Submit for review');
         expect(hasTestID(tree, PAGE(1))).toBe(false);
@@ -467,8 +504,11 @@ describe('DocumentUpload', () => {
         take({ uri: 'file:///page.jpg' });
         expect(host.pages).toEqual([{ uri: 'file:///page.jpg' }]);
         expect(propsOf(tree, `${PAGE(0)}-cover-0`).accessibilityLabel).toBe('Document');
-        // Taken, the preview with «Replace» and «Remove»; no title of its own; the note says nothing is sent yet.
-        expect(textsOf(tree)).not.toContain('Upload document');
+        expect(modesOf(tree)).toEqual(['text', 'text']);
+        // Taken, the preview with «Remove» and «Replace», its name under it; the note, under them, says
+        // nothing is sent yet.
+        expect(textsOf(tree)).toContain('Document');
+        expect(textsOf(tree)).not.toContain('JPEG, PNG, or PDF');
         expect(propsOf(tree, `${PAGE(0)}-replace`).accessibilityLabel).toBe('Replace, Document');
         expect(propsOf(tree, `${PAGE(0)}-remove`).accessibilityLabel).toBe('Remove, Document');
         expect(textsOf(tree)).toContain(NOT_SENT);
@@ -488,9 +528,9 @@ describe('DocumentUpload', () => {
 
     it('offers the front and the back, each uploaded, replaced or removed on its own', () => {
         const tree = render(<Host item={LICENCE} />);
-        expect(textsOf(tree)).toEqual(
-            expect.arrayContaining(['Upload the front', 'Upload the back', 'JPEG or PNG', 'Upload file'])
-        );
+        expect(textsOf(tree)).toEqual(expect.arrayContaining(['Front', 'Back', 'Upload file']));
+        // Each card says the files it takes, as its subtitle (owner, 2026-12-28).
+        expect(textsOf(tree).filter((text) => text === 'JPEG or PNG')).toHaveLength(2);
 
         // The back first: it stays the back.
         takeFor(tree, 1, { uri: 'file:///back.jpg' });
@@ -508,7 +548,7 @@ describe('DocumentUpload', () => {
         expect(host.pages).toEqual([{ uri: 'file:///front-again.jpg' }, { uri: 'file:///back.jpg' }]);
         press(tree, `${PAGE(0)}-remove`);
         expect(host.pages).toEqual([null, { uri: 'file:///back.jpg' }]);
-        expect(textsOf(tree)).toContain('Upload the front');
+        expect(hasTestID(tree, `${PAGE(0)}-upload`)).toBe(true);
     });
 
     it('offers «Upload PDF» in the photo sheet only where the server says the document takes one (capture.pdf)', () => {
@@ -541,7 +581,7 @@ describe('DocumentUpload', () => {
         press(tree, `${PAGE(0)}-replace`);
         take({ uri: 'file:///front.jpg' });
         expect(host.pages).toEqual([{ uri: 'file:///front.jpg' }]);
-        expect(textsOf(tree)).toContain('Upload the back');
+        expect(hasTestID(tree, `${PAGE(1)}-upload`)).toBe(true);
     });
 
     it('while the host sends, disables every page and keeps the photos', () => {
@@ -607,8 +647,9 @@ describe('DocumentUpload', () => {
     it('#150 on the web, gives photo advice that does not speak of holding a phone', () => {
         jest.replaceProperty(Platform, 'OS', 'web');
         const tree = render(<DocumentUpload item={INSPECTION} onPagesChange={jest.fn()} />);
-        expect(propsOf(tree, 'document-requirement-quality').description).not.toMatch(/phone/i);
+        const advice = propsOf(tree, 'document-requirement-quality-advice').title;
+        expect(advice).not.toMatch(/phone/i);
         // The owner's text (TEXTOS-PENDIENTES-DUENO-2026-12-20 T68), not the phone's.
-        expect(propsOf(tree, 'document-requirement-quality').description).toMatch(/^Choose a photo or scan/);
+        expect(advice).toMatch(/^Choose a photo or scan/);
     });
 });
