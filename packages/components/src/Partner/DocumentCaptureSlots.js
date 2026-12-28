@@ -1,11 +1,12 @@
 import React, { useImperativeHandle, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Icon, Text } from 'react-native-paper';
+import { Button, Card, Icon } from 'react-native-paper';
 
 import { SIZE_CLASS } from '../Layout/metrics';
 import useWindowSizeClass from '../Layout/useWindowSizeClass';
 import ImagePickerAvatar from '../ImagePicker/ImagePickerAvatar';
+import { PDF_MIME_TYPE } from '../ImagePicker/utils';
 import { localized } from '../Localization/Localization';
 import { appTheme, useAppTheme } from '../Theme/appTheme';
 import DocumentCovers from './DocumentCovers';
@@ -30,49 +31,42 @@ export const DOCUMENT_CAPTURE_OPTIONS = Object.freeze({
     conversionQuality: 1,
 });
 
-// The upload icon's size (owner's spec, 2026-12-01): 32 dp, between MD3's 24 dp icon and its 40 dp avatar.
-const UPLOAD_ICON_SIZE = 32;
+// The page's icon: half of Paper's Card.Cover (195 dp; owner, 2026-12-28), over MD3's largest, 48 dp.
+const PAGE_ICON_SIZE = 195 / 2;
 
-// What each page of a capture is called, and what its upload asks: one page is the document; two are the front and
-// the back.
-const PAGE_WORDS = Object.freeze({
-    single: [{ name: 'global.document', prompt: 'documentUpload' }],
-    sides: [
-        { name: 'documentFront', prompt: 'documentUploadFront' },
-        { name: 'documentBack', prompt: 'documentUploadBack' },
-    ],
+// What each page of a capture is called: one page is the document; two are the front and the back.
+const PAGE_NAMES = Object.freeze({
+    single: ['global.document'],
+    sides: ['documentFront', 'documentBack'],
 });
 
 /**
- * One page of the document (owner, 2026-12-01, MD3 Baseline with Paper's own components and their defaults): an
- * outlined Paper Card whose Card.Content (Paper's 16 dp padding) holds, centred, the upload icon in the theme's
- * primary, what to upload (titleMedium), the files the server takes (bodySmall, onSurfaceVariant) and «Upload file»
- * (contained), 8 dp between the texts and 16 dp before the button; its height is its content's. Once taken, the card
- * shows the page (DocumentCovers: it opens full screen to check it), named by its side when there are two, and
- * Card.Actions with «Replace» and «Remove».
+ * One page of the document, as the zone it is uploaded to (owner, 2026-12-28): Paper's filled Card (`contained`) on a
+ * soft surface with a dashed outline, which MD3's cards do not have (Paper's `outlined` mode draws its own solid line
+ * and takes no other style); that and its icon's size are its deviations from MD3. It is laid out as Paper lays out a
+ * card (owner, 2026-12-28): its picture, its Card.Title under it, the page's name, and its Card.Actions. Empty, the
+ * picture is the document's `icon` in a Card.Content, with no frame or fill of its own, so the card is as tall as its content;
+ * the files taken are the subtitle, and the action is «Upload file». Once taken, the picture is the page
+ * (DocumentCovers: it opens full screen to check it) and the actions «Remove» and «Replace»; a PDF's cover already says
+ * its name. The actions are text buttons (owner, 2026-12-28), since «Send to review» is the screen's one filled button.
  */
-const PageCard = ({ name, prompt, formats, page, named, style, onUpload, onRemove, isDisabled, testID }) => {
+const PageCard = ({ name, formats, icon, page, style, onUpload, onRemove, isDisabled, testID }) => {
     const { colors } = useAppTheme();
+    // The scheme's quiet roles: at this size `primary` and the darker surfaces were too strong (owner, 2026-12-28).
+    const zone = [
+        styles.zone,
+        { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant },
+        style,
+    ];
     if (page) {
         return (
-            <Card mode="outlined" style={style} testID={testID}>
-                <Card.Content style={styles.textGap}>
-                    {named ? <Text variant="titleMedium">{name}</Text> : null}
-                    <DocumentCovers
-                        covers={[{ uri: page.uri, label: name, mimeType: page.type, name: page.fileName }]}
-                        testID={testID}
-                    />
-                </Card.Content>
-                <Card.Actions>
-                    <Button
-                        mode="text"
-                        onPress={onUpload}
-                        disabled={isDisabled}
-                        accessibilityLabel={`${localized('documentReplace')}, ${name}`}
-                        testID={`${testID}-replace`}
-                    >
-                        {localized('documentReplace')}
-                    </Button>
+            <Card mode="contained" style={zone} testID={testID}>
+                <DocumentCovers
+                    covers={[{ uri: page.uri, label: name, mimeType: page.type, name: page.fileName }]}
+                    testID={testID}
+                />
+                {page.type === PDF_MIME_TYPE ? null : <Card.Title title={name} />}
+                <Card.Actions style={styles.takenActions}>
                     <Button
                         mode="text"
                         onPress={onRemove}
@@ -82,31 +76,36 @@ const PageCard = ({ name, prompt, formats, page, named, style, onUpload, onRemov
                     >
                         {localized('remove')}
                     </Button>
+                    <Button
+                        mode="text"
+                        onPress={onUpload}
+                        disabled={isDisabled}
+                        accessibilityLabel={`${localized('documentReplace')}, ${name}`}
+                        testID={`${testID}-replace`}
+                    >
+                        {localized('documentReplace')}
+                    </Button>
                 </Card.Actions>
             </Card>
         );
     }
     return (
-        <Card mode="outlined" style={style} testID={testID}>
-            <Card.Content style={styles.centered}>
-                <View style={[styles.centered, styles.textGap]}>
-                    <Icon source="file-upload-outline" size={UPLOAD_ICON_SIZE} color={colors.primary} />
-                    <Text variant="titleMedium">{prompt}</Text>
-                    <Text variant="bodySmall" style={styles.formats}>
-                        {formats}
-                    </Text>
-                </View>
+        <Card mode="contained" style={zone} contentStyle={styles.empty} testID={testID}>
+            <Card.Content style={styles.picture}>
+                <Icon source={icon} size={PAGE_ICON_SIZE} color={colors.outline} />
+            </Card.Content>
+            <Card.Title title={name} subtitle={formats} />
+            <Card.Actions>
                 <Button
-                    mode="contained"
+                    mode="text"
                     onPress={onUpload}
                     disabled={isDisabled}
-                    accessibilityLabel={`${localized('documentUploadFile')}, ${prompt}`}
-                    style={styles.action}
+                    accessibilityLabel={`${localized('documentUploadFile')}, ${name}`}
                     testID={`${testID}-upload`}
                 >
                     {localized('documentUploadFile')}
                 </Button>
-            </Card.Content>
+            </Card.Actions>
         </Card>
     );
 };
@@ -123,11 +122,12 @@ const PageCard = ({ name, prompt, formats, page, named, style, onUpload, onRemov
  * picker (ImagePickerAvatar `variant="sheet"`: camera, photos, and PDF where allowed), opened by the page that asks,
  * or by the host through `ref.current.pick(index)`.
  *
- * @param {{capture?: {pages?: number, pdf?: boolean}, pages?: Array<?object>, onPagesChange: (pages: Array<?object>)
- *     => void, isDisabled?: boolean, testID?: string}} props
+ * @param {{capture?: {pages?: number, pdf?: boolean}, icon?: string, pages?: Array<?object>,
+ *     onPagesChange: (pages: Array<?object>) => void, isDisabled?: boolean, testID?: string}} props
  */
 const DocumentCaptureSlots = ({
     capture,
+    icon = 'image-outline',
     pages = [],
     onPagesChange,
     isDisabled = false,
@@ -139,9 +139,8 @@ const DocumentCaptureSlots = ({
     // The page the sheet was opened for: what it hands back goes there.
     const target = useRef(0);
     const pdf = capture?.pdf === true;
-    const words = isPdfCapture(pages) || pageCountOf(capture) === 1 ? PAGE_WORDS.single : PAGE_WORDS.sides;
-    const formats = localized(pdf ? 'documentFormatsWithPdf' : 'documentFormats');
-    const sideBySide = sizeClass !== SIZE_CLASS.COMPACT;
+    const names = isPdfCapture(pages) || pageCountOf(capture) === 1 ? PAGE_NAMES.single : PAGE_NAMES.sides;
+    const isCompact = sizeClass === SIZE_CLASS.COMPACT;
 
     const open = (index) => {
         target.current = index;
@@ -154,24 +153,23 @@ const DocumentCaptureSlots = ({
         ref,
         () => ({
             pick: (index) => {
-                if (isDisabled || !Number.isInteger(index) || index < 0 || index >= words.length) return;
+                if (isDisabled || !Number.isInteger(index) || index < 0 || index >= names.length) return;
                 open(index);
             },
         }),
-        [isDisabled, words.length]
+        [isDisabled, names.length]
     );
 
     return (
-        <View style={[sideBySide ? styles.sideBySide : styles.stacked, styles.pageGap]}>
-            {words.map(({ name, prompt }, index) => (
+        <View style={[isCompact ? styles.stacked : styles.sideBySide, styles.pageGap]}>
+            {names.map((name, index) => (
                 <PageCard
                     key={name}
                     name={localized(name)}
-                    prompt={localized(prompt)}
-                    formats={formats}
+                    icon={icon}
+                    formats={localized(pdf ? 'documentFormatsWithPdf' : 'documentFormats')}
                     page={pages[index] ?? null}
-                    named={words.length > 1}
-                    style={sideBySide ? styles.shared : undefined}
+                    style={isCompact ? undefined : styles.shared}
                     onUpload={() => open(index)}
                     onRemove={() => onPagesChange(pagesWithout(pages, index))}
                     isDisabled={isDisabled}
@@ -193,31 +191,36 @@ const styles = StyleSheet.create({
     stacked: {
         flexDirection: 'column',
     },
-    // The sides share the width, each as tall as its content.
+    // The sides share the width, both as tall as the tallest: an empty one beside a photo keeps its zone.
     sideBySide: {
         flexDirection: 'row',
-        alignItems: 'flex-start',
     },
     // Side by side, the cards share the row.
     shared: {
         flex: 1,
     },
-    centered: {
-        alignItems: 'center',
-    },
-    // The owner's spec (2026-12-01), in the theme's spacing: 8 dp between the texts, 16 dp before the action and
-    // between the pages; the files taken in the theme's muted colour.
-    textGap: {
+    // 8 dp between the cards, MD3's most (m3.material.io, Cards › Specs: «Padding between cards: 8dp max»).
+    pageGap: {
         gap: appTheme.spacing.x2,
     },
-    action: {
-        marginTop: appTheme.spacing.x4,
+    zone: {
+        borderWidth: 1,
+        borderStyle: 'dashed',
     },
-    pageGap: {
-        gap: appTheme.spacing.x4,
+    // Beside a taller one, the empty card's picture takes the room, so their titles and actions stay in line.
+    empty: {
+        flexGrow: 1,
     },
-    formats: {
-        color: appTheme.colors.onSurfaceVariant,
+    picture: {
+        flexGrow: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    // In a pane beside a list the two sides can be narrower than their two actions: the second goes below, as
+    // DocumentRequirementCard's.
+    takenActions: {
+        flexWrap: 'wrap',
+        rowGap: appTheme.spacing.x2,
     },
 });
 
