@@ -6,10 +6,11 @@ import React from 'react';
 import { Dimensions, Image, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Provider } from 'react-native-paper';
+import { Button, Provider } from 'react-native-paper';
 
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
+import { INSTANT_WAIT_MS } from '../../useInstantWait';
 import ClosingInvitation from '../ClosingInvitation';
 import FaqAccordion from '../FaqAccordion';
 import IconCards from '../IconCards';
@@ -107,6 +108,22 @@ describe('Landing semantics', () => {
             <ClosingInvitation title="Ready?" text="Join today." action={{ label: 'Create', onPress: () => {} }} />
         );
         expect(headers(tree)).toEqual(['Ready?']);
+    });
+
+    it('ClosingInvitation: its action’s wait is drawn past MD3’s instant wait, the button disabled from the start', () => {
+        const action = { label: 'Create', onPress: () => {} };
+        const buttonOf = (props) =>
+            render(
+                <ClosingInvitation title="Ready?" text="Join today." action={{ ...action, ...props }} />
+            ).root.findByType(Button);
+
+        const waiting = buttonOf({ loading: true });
+        expect(waiting.props).toMatchObject({ loading: false, disabled: true });
+        act(() => jest.advanceTimersByTime(INSTANT_WAIT_MS));
+        expect(waiting.props).toMatchObject({ loading: true, disabled: true });
+
+        expect(buttonOf({ disabled: true }).props).toMatchObject({ loading: false, disabled: true });
+        expect(buttonOf({}).props.disabled).toBeFalsy();
     });
 
     it('StepList: a list, each row read «Step n of m, title, description», with its testID', () => {
