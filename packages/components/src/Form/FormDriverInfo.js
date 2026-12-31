@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 
 import { TextInput } from 'react-native-paper';
 
-import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { calendarDateText } from './utils';
 import SecretInputText, { maskedAutoComplete } from './SecretInputText';
 import FormField, { isHighlighted } from './FormField';
+import FormFields from './FormFields';
 
 // C-25 — `readOnly`, `highlightFields` and `errors` as on the other forms,
 // keyed by the names this form reports to `inputActionHandler`:
@@ -43,62 +43,58 @@ const FormDriverInfo = ({
     const locked = readOnly ? { readOnly: true } : null;
 
     return (
-        <>
-            <ScreenWrapper.Section>
+        <FormFields>
+            <FormField
+                input={SecretInputText}
+                field="licenseNumer"
+                errors={errors}
+                highlighted={isHighlighted(highlightFields, 'licenseNumer')}
+                mode="outlined"
+                label={localized('driverLicenseNumber')}
+                // Masked but not a credential: a browser would fill a saved password in, under a label that never
+                // floats (Paper never sees an autofilled value).
+                autoComplete={maskedAutoComplete()}
+                value={licenseNumer}
+                onChangeText={(text) => inputActionHandler('licenseNumer', text)}
+                {...(secureLicenseNumber ? null : { secureTextEntry: false })}
+                {...locked}
+            />
+
+            <FormField
+                input={TextInput}
+                field="dateofBirth"
+                errors={errors}
+                highlighted={isHighlighted(highlightFields, 'dateofBirth')}
+                mode="outlined"
+                // The format is in the label, as «Your details» has it: a placeholder disappears once typing
+                // starts (MD3, WCAG 3.3.2), and the server takes a four-digit year only (daxir-qa #366).
+                label={localized('driverDateOfBirth')}
+                {...(readOnly ? null : { placeholder: localized('driverDateFormat') })}
+                value={readOnly && initialDateOfBirth !== undefined ? initialDateOfBirth : dateOfBirth}
+                {...(readOnly ? null : { keyboardType: 'numeric', maxLength: 10 })}
+                onChangeText={(text) => {
+                    const date = calendarDateText(text);
+                    setDateOfBirth(date);
+                    inputActionHandler('dateofBirth', date);
+                }}
+                {...locked}
+            />
+
+            {showSsn ? (
                 <FormField
                     input={SecretInputText}
-                    field="licenseNumer"
+                    field="ssn"
                     errors={errors}
-                    highlighted={isHighlighted(highlightFields, 'licenseNumer')}
+                    highlighted={isHighlighted(highlightFields, 'ssn')}
                     mode="outlined"
-                    label={localized('driverLicenseNumber')}
-                    // Masked but not a credential: a browser would fill a saved password in, under a label that never
-                    // floats (Paper never sees an autofilled value).
+                    label={localized('socialSecurityNumber')}
                     autoComplete={maskedAutoComplete()}
-                    value={licenseNumer}
-                    onChangeText={(text) => inputActionHandler('licenseNumer', text)}
-                    {...(secureLicenseNumber ? null : { secureTextEntry: false })}
+                    value={ssn}
+                    onChangeText={(text) => inputActionHandler('ssn', text)}
                     {...locked}
                 />
-            </ScreenWrapper.Section>
-            <ScreenWrapper.Section>
-                <FormField
-                    input={TextInput}
-                    field="dateofBirth"
-                    errors={errors}
-                    highlighted={isHighlighted(highlightFields, 'dateofBirth')}
-                    mode="outlined"
-                    // The format is in the label, as «Your details» has it: a placeholder disappears once typing
-                    // starts (MD3, WCAG 3.3.2), and the server takes a four-digit year only (daxir-qa #366).
-                    label={localized('driverDateOfBirth')}
-                    {...(readOnly ? null : { placeholder: localized('driverDateFormat') })}
-                    value={readOnly && initialDateOfBirth !== undefined ? initialDateOfBirth : dateOfBirth}
-                    {...(readOnly ? null : { keyboardType: 'numeric', maxLength: 10 })}
-                    onChangeText={(text) => {
-                        const date = calendarDateText(text);
-                        setDateOfBirth(date);
-                        inputActionHandler('dateofBirth', date);
-                    }}
-                    {...locked}
-                />
-            </ScreenWrapper.Section>
-            {showSsn ? (
-                <ScreenWrapper.Section>
-                    <FormField
-                        input={SecretInputText}
-                        field="ssn"
-                        errors={errors}
-                        highlighted={isHighlighted(highlightFields, 'ssn')}
-                        mode="outlined"
-                        label={localized('socialSecurityNumber')}
-                        autoComplete={maskedAutoComplete()}
-                        value={ssn}
-                        onChangeText={(text) => inputActionHandler('ssn', text)}
-                        {...locked}
-                    />
-                </ScreenWrapper.Section>
             ) : null}
-        </>
+        </FormFields>
     );
 };
 

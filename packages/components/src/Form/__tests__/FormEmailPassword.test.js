@@ -7,7 +7,7 @@ jest.mock('react-native-localize', () => ({
 jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 'ScreenWrapper.Section' } }));
 
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Button, HelperText, Provider, TextInput } from 'react-native-paper';
@@ -15,7 +15,7 @@ import { Button, HelperText, Provider, TextInput } from 'react-native-paper';
 import { localized } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import FormEmailPassword from '../FormEmailPassword';
-import { FormFieldRefsContext } from '../FormField';
+import FormField, { FormFieldRefsContext } from '../FormField';
 
 // Paper's HelperText animates its entrance: its timers run inside the test, as the inputs' own suite runs them.
 jest.useFakeTimers();
@@ -79,11 +79,11 @@ describe('Form.EmailPassword', () => {
                 </Provider>
             );
         });
-        const sections = tree.root.findAllByType('ScreenWrapper.Section');
-        const linesOf = (section) => section.findAllByType(HelperText).map((helperText) => helperText.props.children);
-        const errorOf = (section) => section.findAllByType(TextInput)[0].props.error === true;
-        expect(sections.map(linesOf)).toEqual([['Write a valid email.'], [], ['They differ.']]);
-        expect(sections.map(errorOf)).toEqual([true, false, true]);
+        const fields = tree.root.findAllByType(FormField);
+        const linesOf = (field) => field.findAllByType(HelperText).map((helperText) => helperText.props.children);
+        const errorOf = (field) => field.findAllByType(TextInput)[0].props.error === true;
+        expect(fields.map(linesOf)).toEqual([['Write a valid email.'], [], ['They differ.']]);
+        expect(fields.map(errorOf)).toEqual([true, false, true]);
         act(() => {
             tree.unmount();
             jest.runOnlyPendingTimers();
@@ -113,8 +113,8 @@ describe('Form.EmailPassword', () => {
         expect(Object.keys(fieldRefs)).toEqual([]);
     });
 
-    // FirebaseUI's order (owner, 2026-12-22): the reset by its password, then the form's one filled button.
-    it('the reset, a text button, stands before the sign-in, the filled one', () => {
+    // Owner, 2026-12-31: the form's one filled button by its password, then the reset.
+    it('the reset, a text button, stands after the sign-in, the filled one', () => {
         let tree;
         act(() => {
             tree = renderer.create(
@@ -130,9 +130,34 @@ describe('Form.EmailPassword', () => {
             );
         });
         expect(tree.root.findAllByType(Button).map(({ props }) => [props.children, props.mode])).toEqual([
-            [localized('resetPassword'), 'text'],
             [localized('logIn'), 'contained'],
+            [localized('resetPassword'), 'text'],
         ]);
+        // As wide as the sign-in it stands under (owner, 2026-12-31).
+        const [, reset] = tree.root.findAllByType(Button);
+        expect(reset.props.style).toBeUndefined();
+        act(() => {
+            tree.unmount();
+            jest.runOnlyPendingTimers();
+        });
+    });
+
+    // The profile: no sign-in there, the reset stands under the password (owner, 2026-12-31).
+    it('with no sign-in button, the reset stands at the start of the line', () => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <FormEmailPassword
+                        showConfirmPasswordInput={false}
+                        showResetPassword
+                        inputActionHandler={() => {}}
+                    />
+                </Provider>
+            );
+        });
+        const reset = tree.root.findByType(Button);
+        expect(StyleSheet.flatten(reset.props.style).alignSelf).toBe('flex-start');
         act(() => {
             tree.unmount();
             jest.runOnlyPendingTimers();

@@ -227,14 +227,13 @@ describe('Form.BusinessInfo', () => {
         const suggestion = { label: 'Use your account number', onPress };
         const editable = render(<Form.BusinessInfo {...BUSINESS} phoneNumberSuggestion={suggestion} />);
         const chip = editable.root.findByProps({ testID: 'phone-suggestion' });
-        const section = editable.root
-            .findAllByType(ScreenWrapper.Section)
-            .find((s) => s.findAll((n) => n === chip).length);
-        const children = React.Children.toArray(section.props.children).filter(Boolean);
-        const fieldAt = children.findIndex((child) => child.props.field === 'phoneNumber');
-        const chipAt = children.findIndex((child) => child.props.testID === 'phone-suggestion');
-        expect(fieldAt).toBeGreaterThanOrEqual(0);
-        expect(chipAt).toBeGreaterThan(fieldAt);
+        // In the order drawn: after its own field and before the next one.
+        const drawn = editable.root.findAll(() => true);
+        const fieldAt = (field) => drawn.findIndex((node) => node.props.field === field);
+        const chipAt = drawn.indexOf(chip);
+        expect(fieldAt('phoneNumber')).toBeGreaterThanOrEqual(0);
+        expect(chipAt).toBeGreaterThan(fieldAt('phoneNumber'));
+        expect(chipAt).toBeLessThan(fieldAt('email'));
         act(() => chip.props.onPress());
         expect(onPress).toHaveBeenCalledTimes(1);
         for (const locked of [{ readOnly: true }, { isDisabled: true }, {}]) {
