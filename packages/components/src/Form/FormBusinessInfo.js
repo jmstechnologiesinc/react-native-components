@@ -11,6 +11,7 @@ import { localized } from '../Localization/Localization';
 import OptionPickerActionSheet from '../OptionPicker/OptionPickerActionSheet';
 
 import SecretInputText, { maskedAutoComplete } from './SecretInputText';
+import FormFields from './FormFields';
 import FormField, { ChangedHelperText, FieldErrorText, isHighlighted, useFormFieldRef } from './FormField';
 
 export const INDUSTRY_LIST = [
@@ -114,13 +115,15 @@ const FormBusinessInfo = ({
     // `readOnly` (the console) shows the values without letting them change; it is
     // not `isDisabled` (the app), which greys the fields out.
     const disabled = Boolean(isDisabled);
+    // The search has no read-only state: the console (readOnly) and a locked store (isDisabled) keep a field.
+    const isAddressLocked = readOnly || disabled;
     // The address search is no FormField: it registers here, or a refused address would not get the focus.
     const locationRef = useFormFieldRef('location');
 
     return (
         <>
             <ScreenWrapper.Container>
-                <ScreenWrapper.Section title={title}>
+                <FormFields title={title}>
                     <FormField
                         mode="outlined"
                         field="title"
@@ -136,8 +139,7 @@ const FormBusinessInfo = ({
                         {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.STORE_NAME })}
                         onChangeText={(text) => inputActionHandler('title', text)}
                     />
-                </ScreenWrapper.Section>
-                <ScreenWrapper.Section>
+
                     <FormField
                         mode="outlined"
                         field="description"
@@ -149,9 +151,8 @@ const FormBusinessInfo = ({
                         value={description}
                         onChangeText={(text) => inputActionHandler('description', text)}
                     />
-                </ScreenWrapper.Section>
-                {readOnly || disabled ? (
-                    <ScreenWrapper.Section>
+
+                    {isAddressLocked ? (
                         <FormField
                             mode="outlined"
                             field="location"
@@ -164,14 +165,13 @@ const FormBusinessInfo = ({
                             autoCapitalize="words"
                             onChangeText={(text) => inputActionHandler('location', text)}
                         />
-                    </ScreenWrapper.Section>
-                ) : (
+                    ) : null}
+                </FormFields>
+                {isAddressLocked ? null : (
                     <>
                         {/* Picked from Google's suggestions, as the driver's operating address is: the server places
                             it with the same geocoding and refuses one it cannot (owner, 2026-11-07), on the same
-                            search bar under its title (owner, 2026-12-13: the driver's search, reused). The
-                            suggestions have no read-only state, so the console (readOnly) and a locked store
-                            (isDisabled) keep the field. */}
+                            search bar under its title (owner, 2026-12-13: the driver's search, reused). */}
                         <AutoCompleteInput
                             ref={locationRef}
                             title="storeAddress"
@@ -185,7 +185,7 @@ const FormBusinessInfo = ({
                         <FieldErrorText field="location" errors={errors} />
                     </>
                 )}
-                <ScreenWrapper.Section>
+                <FormFields>
                     <FormField
                         mode="outlined"
                         field="line2"
@@ -199,72 +199,70 @@ const FormBusinessInfo = ({
                         autoCorrect={false}
                         onChangeText={(text) => inputActionHandler('line2', text)}
                     />
-                </ScreenWrapper.Section>
 
-                {showPhoneNumber ? (
-                    <ScreenWrapper.Section>
-                        <FormField
-                            mode="outlined"
-                            field="phoneNumber"
-                            errors={errors}
-                            highlighted={isHighlighted(highlightFields, 'phoneNumber')}
-                            disabled={disabled}
-                            readOnly={readOnly}
-                            label={localized('phoneNumber')}
-                            value={phoneNumber}
-                            keyboardType="numeric"
-                            onChangeText={(text) => inputActionHandler('phoneNumber', text)}
-                        />
-                        <HelperText>{localized('helpTextStorePhoneNumber')}</HelperText>
-                        {phoneNumberSuggestion && !readOnly && !disabled ? (
-                            <Chip mode="outlined" onPress={phoneNumberSuggestion.onPress} testID="phone-suggestion">
-                                {phoneNumberSuggestion.label}
-                            </Chip>
-                        ) : null}
-                    </ScreenWrapper.Section>
-                ) : null}
-                {showEmail ? (
-                    <ScreenWrapper.Section>
-                        <FormField
-                            mode="outlined"
-                            field="email"
-                            errors={errors}
-                            highlighted={isHighlighted(highlightFields, 'email')}
-                            disabled={disabled}
-                            readOnly={readOnly}
-                            label={localized('email')}
-                            value={email}
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            keyboardType="email-address"
-                            textContentType="emailAddress"
-                            onChangeText={(text) => inputActionHandler('email', text)}
-                        />
-                        <HelperText>{localized('helpTextStoreEmail')}</HelperText>
-                    </ScreenWrapper.Section>
-                ) : null}
-                {showWebsite ? (
-                    <ScreenWrapper.Section>
-                        <FormField
-                            mode="outlined"
-                            field="website"
-                            errors={errors}
-                            highlighted={isHighlighted(highlightFields, 'website')}
-                            disabled={disabled}
-                            readOnly={readOnly}
-                            label={localized('website')}
-                            value={website}
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            keyboardType="url"
-                            onChangeText={(text) => inputActionHandler('website', text)}
-                        />
-                        <HelperText>{localized('noWebsiteEnterSocialMedia')}</HelperText>
-                    </ScreenWrapper.Section>
-                ) : null}
-                {showTIN ? (
-                    <>
-                        <ScreenWrapper.Section>
+                    {showPhoneNumber ? (
+                        <>
+                            <FormField
+                                mode="outlined"
+                                field="phoneNumber"
+                                errors={errors}
+                                highlighted={isHighlighted(highlightFields, 'phoneNumber')}
+                                disabled={disabled}
+                                readOnly={readOnly}
+                                label={localized('phoneNumber')}
+                                value={phoneNumber}
+                                keyboardType="numeric"
+                                onChangeText={(text) => inputActionHandler('phoneNumber', text)}
+                            />
+                            <HelperText>{localized('helpTextStorePhoneNumber')}</HelperText>
+                            {phoneNumberSuggestion && !readOnly && !disabled ? (
+                                <Chip mode="outlined" onPress={phoneNumberSuggestion.onPress} testID="phone-suggestion">
+                                    {phoneNumberSuggestion.label}
+                                </Chip>
+                            ) : null}
+                        </>
+                    ) : null}
+                    {showEmail ? (
+                        <>
+                            <FormField
+                                mode="outlined"
+                                field="email"
+                                errors={errors}
+                                highlighted={isHighlighted(highlightFields, 'email')}
+                                disabled={disabled}
+                                readOnly={readOnly}
+                                label={localized('email')}
+                                value={email}
+                                autoCapitalize="none"
+                                autoCorrect={false}
+                                keyboardType="email-address"
+                                textContentType="emailAddress"
+                                onChangeText={(text) => inputActionHandler('email', text)}
+                            />
+                            <HelperText>{localized('helpTextStoreEmail')}</HelperText>
+                        </>
+                    ) : null}
+                    {showWebsite ? (
+                        <>
+                            <FormField
+                                mode="outlined"
+                                field="website"
+                                errors={errors}
+                                highlighted={isHighlighted(highlightFields, 'website')}
+                                disabled={disabled}
+                                readOnly={readOnly}
+                                label={localized('website')}
+                                value={website}
+                                autoCapitalize="none"
+                                autoCorrect={false}
+                                keyboardType="url"
+                                onChangeText={(text) => inputActionHandler('website', text)}
+                            />
+                            <HelperText>{localized('noWebsiteEnterSocialMedia')}</HelperText>
+                        </>
+                    ) : null}
+                    {showTIN ? (
+                        <>
                             <FormField
                                 mode="outlined"
                                 field="legalName"
@@ -280,8 +278,10 @@ const FormBusinessInfo = ({
                                 onChangeText={(text) => inputActionHandler('legalName', text)}
                             />
                             <HelperText>{localized('helpTextLegalBusinessName')}</HelperText>
-                        </ScreenWrapper.Section>
-                        <ScreenWrapper.Section>
+                        </>
+                    ) : null}
+                    {showTIN ? (
+                        <>
                             <FormField
                                 input={SecretInputText}
                                 mode="outlined"
@@ -305,8 +305,10 @@ const FormBusinessInfo = ({
                                     ? localized('helpTextTaxIdentificationNumberOnFile', { tin: tinOnFile })
                                     : localized('helpTextTaxIdentificationNumber')}
                             </HelperText>
-                        </ScreenWrapper.Section>
-                        <ScreenWrapper.Section>
+                        </>
+                    ) : null}
+                    {showTIN ? (
+                        <>
                             <FormField
                                 mode="outlined"
                                 field="taxAddress"
@@ -320,9 +322,9 @@ const FormBusinessInfo = ({
                                 onChangeText={(text) => inputActionHandler('taxAddress', text)}
                             />
                             <HelperText>{localized('helpTextTaxAddress')}</HelperText>
-                        </ScreenWrapper.Section>
-                    </>
-                ) : null}
+                        </>
+                    ) : null}
+                </FormFields>
             </ScreenWrapper.Container>
 
             <ScreenWrapper.Container>

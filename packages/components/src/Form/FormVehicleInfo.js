@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Fragment } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { ActivityIndicator, Button, HelperText, TextInput } from 'react-native-paper';
@@ -11,6 +11,7 @@ import CheckboxListField from '../CheckboxListField/CheckboxListField';
 import CheckRadio from '../List/CheckRadio';
 import ListSection from '../List/ListSection';
 import FormField, { FieldErrorText, isHighlighted } from './FormField';
+import FormFields from './FormFields';
 import FormSelectField from './FormSelectField';
 
 // Input hints for each kind of field; none of them validates anything (K-32).
@@ -323,13 +324,13 @@ const FormVehicleInfo = ({
     return (
         <>
             <ScreenWrapper.Container>
-                {shown.map((input, index) => (
-                    // The fields never reorder while mounted: the position is a stable key.
-                    // eslint-disable-next-line react/no-array-index-key
-                    <ScreenWrapper.Section key={index} title={index === 0 ? title : undefined}>
-                        {input}
-                    </ScreenWrapper.Section>
-                ))}
+                <FormFields title={title}>
+                    {shown.map((input, index) => (
+                        // The fields never reorder while mounted: the position is a stable key.
+                        // eslint-disable-next-line react/no-array-index-key
+                        <Fragment key={index}>{input}</Fragment>
+                    ))}
+                </FormFields>
             </ScreenWrapper.Container>
             {isFlagsSectionShown ? (
                 <>

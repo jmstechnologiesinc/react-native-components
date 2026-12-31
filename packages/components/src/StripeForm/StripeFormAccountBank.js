@@ -1,9 +1,9 @@
 import React from 'react';
 
 import { TextInput } from 'react-native-paper';
-import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { FieldErrorText, errorsOf } from '../Form/FormField';
+import FormFields from '../Form/FormFields';
 
 const StripeFormAccountBank = ({
     accountHolder,
@@ -18,8 +18,8 @@ const StripeFormAccountBank = ({
     const hasError = (field) => errorsOf(errors, field).length > 0;
 
     return (
-        <>
-            <ScreenWrapper.Section>
+        <FormFields>
+            <>
                 <TextInput
                     mode="outlined"
                     label={localized('accountHolder')}
@@ -29,8 +29,8 @@ const StripeFormAccountBank = ({
                     onChangeText={(text) => inputActionHandler('accountHolder', text)}
                 />
                 <FieldErrorText field="accountHolder" errors={errors} />
-            </ScreenWrapper.Section>
-            <ScreenWrapper.Section>
+            </>
+            <>
                 <TextInput
                     mode="outlined"
                     label={localized('routingNumber')}
@@ -42,8 +42,8 @@ const StripeFormAccountBank = ({
                     onChangeText={(text) => inputActionHandler('routingNumber', text)}
                 />
                 <FieldErrorText field="routingNumber" errors={errors} />
-            </ScreenWrapper.Section>
-            <ScreenWrapper.Section>
+            </>
+            <>
                 <TextInput
                     mode="outlined"
                     label={localized('bankAccountNumber')}
@@ -55,8 +55,8 @@ const StripeFormAccountBank = ({
                     onChangeText={(text) => inputActionHandler('bankAccountNumber', text)}
                 />
                 <FieldErrorText field="bankAccountNumber" errors={errors} />
-            </ScreenWrapper.Section>
-            <ScreenWrapper.Section>
+            </>
+            <>
                 <TextInput
                     mode="outlined"
                     label={localized('re-enterAccountNumber')}
@@ -68,8 +68,8 @@ const StripeFormAccountBank = ({
                     onChangeText={(text) => inputActionHandler('reenterAccountNumber', text)}
                 />
                 <FieldErrorText field="reenterAccountNumber" errors={errors} />
-            </ScreenWrapper.Section>
-        </>
+            </>
+        </FormFields>
     );
 };
 

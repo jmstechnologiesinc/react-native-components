@@ -3,10 +3,10 @@ import { HelperText } from 'react-native-paper';
 
 import { FIELD_MAX_LENGTH } from '@jmstechnologiesinc/commons';
 
-import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 
 import FormField, { isHighlighted } from './FormField';
+import FormFields from './FormFields';
 
 const FormPersonInfo = ({
     firstName,
@@ -30,26 +30,25 @@ const FormPersonInfo = ({
     const disabled = Boolean(isDisabled);
 
     return (
-        <>
-            <ScreenWrapper.Section title={localized('contactDetails')}>
-                <FormField
-                    mode="outlined"
-                    field="firstName"
-                    errors={errors}
-                    highlighted={isHighlighted(highlightFields, 'firstName')}
-                    disabled={disabled}
-                    readOnly={readOnly}
-                    label={localized('firstName')}
-                    value={firstName}
-                    autoCapitalize="words"
-                    // A name stops at the length the server takes (commons FIELD_MAX_LENGTH, Stripe's documented
-                    // maximum; daxir-qa #180) while it is typed; a stored one is shown whole, as FormDriverInfo's
-                    // date of birth is.
-                    {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.FIRST_NAME })}
-                    onChangeText={(text) => inputActionHandler('firstName', text)}
-                />
-            </ScreenWrapper.Section>
-            <ScreenWrapper.Section>
+        <FormFields title={localized('contactDetails')}>
+            <FormField
+                mode="outlined"
+                field="firstName"
+                errors={errors}
+                highlighted={isHighlighted(highlightFields, 'firstName')}
+                disabled={disabled}
+                readOnly={readOnly}
+                label={localized('firstName')}
+                value={firstName}
+                autoCapitalize="words"
+                // A name stops at the length the server takes (commons FIELD_MAX_LENGTH, Stripe's documented
+                // maximum; daxir-qa #180) while it is typed; a stored one is shown whole, as FormDriverInfo's
+                // date of birth is.
+                {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.FIRST_NAME })}
+                onChangeText={(text) => inputActionHandler('firstName', text)}
+            />
+
+            <>
                 <FormField
                     mode="outlined"
                     field="lastName"
@@ -68,46 +67,42 @@ const FormPersonInfo = ({
                         {lastNameHelperText}
                     </HelperText>
                 ) : null}
-            </ScreenWrapper.Section>
+            </>
 
             {showEmailInput ? (
-                <ScreenWrapper.Section>
-                    <FormField
-                        mode="outlined"
-                        field="email"
-                        errors={errors}
-                        highlighted={isHighlighted(highlightFields, 'email')}
-                        // The email has never followed `isDisabled`, and the app relies on
-                        // that; only `readOnly` locks it.
-                        readOnly={readOnly}
-                        label={localized('email')}
-                        value={email}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        keyboardType="email-address"
-                        textContentType="emailAddress"
-                        onChangeText={(email) => inputActionHandler('email', email)}
-                    />
-                </ScreenWrapper.Section>
+                <FormField
+                    mode="outlined"
+                    field="email"
+                    errors={errors}
+                    highlighted={isHighlighted(highlightFields, 'email')}
+                    // The email has never followed `isDisabled`, and the app relies on
+                    // that; only `readOnly` locks it.
+                    readOnly={readOnly}
+                    label={localized('email')}
+                    value={email}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="email-address"
+                    textContentType="emailAddress"
+                    onChangeText={(email) => inputActionHandler('email', email)}
+                />
             ) : null}
 
             {showPhoneInput ? (
-                <ScreenWrapper.Section>
-                    <FormField
-                        mode="outlined"
-                        field="phoneNumber"
-                        errors={errors}
-                        highlighted={isHighlighted(highlightFields, 'phoneNumber')}
-                        disabled={disabled}
-                        readOnly={readOnly}
-                        label={localized('phoneNumber')}
-                        value={phoneNumber}
-                        keyboardType="numeric"
-                        onChangeText={(text) => inputActionHandler('phoneNumber', text)}
-                    />
-                </ScreenWrapper.Section>
+                <FormField
+                    mode="outlined"
+                    field="phoneNumber"
+                    errors={errors}
+                    highlighted={isHighlighted(highlightFields, 'phoneNumber')}
+                    disabled={disabled}
+                    readOnly={readOnly}
+                    label={localized('phoneNumber')}
+                    value={phoneNumber}
+                    keyboardType="numeric"
+                    onChangeText={(text) => inputActionHandler('phoneNumber', text)}
+                />
             ) : null}
-        </>
+        </FormFields>
     );
 };
 
