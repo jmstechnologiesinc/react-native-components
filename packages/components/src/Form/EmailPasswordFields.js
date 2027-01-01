@@ -1,10 +1,10 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
-import { Button } from 'react-native-paper';
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
 
+import FormButton from './FormButton';
 import FormField from './FormField';
 import SecretInputText from './SecretInputText';
 
@@ -13,9 +13,9 @@ import SecretInputText from './SecretInputText';
 export const PasswordResetButton = ({ isLoading = false, style, onPress }) => {
     const isPastInstant = useInstantWait(isLoading);
     return (
-        <Button mode="text" style={style} disabled={isLoading} loading={isPastInstant} onPress={onPress}>
+        <FormButton style={style} disabled={isLoading} loading={isPastInstant} onPress={onPress}>
             {localized('resetPassword')}
-        </Button>
+        </FormButton>
     );
 };
 

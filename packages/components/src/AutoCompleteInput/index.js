@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useImperativeHandle, useMemo } from 'react';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
 import { CountryList } from '@jmstechnologiesinc/react-native-phone-input';
 import { TextInput } from 'react-native-paper';
-import { FieldSupportingText } from '../Form/FormField';
+import { FieldBlock, FieldSupportingText } from '../Form/FormField';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { Config } from '../Config';
@@ -37,10 +37,13 @@ const countryComponents = () => CountryList.map(({ iso2 }) => `country:${iso2}`)
  */
 const AutoCompleteInput = ({ title, mode, error, field, errors, highlighted = false, children, ...search }) => (
     <ScreenWrapper.Section title={mode === 'outlined' ? undefined : localized(title)}>
-        <PlaceSearch title={title} mode={mode} {...search} />
-        {field || error ? (
-            <FieldSupportingText field={field} errors={errors} error={error} highlighted={highlighted} />
-        ) : null}
+        {/* The search and its line are one field: its space is every field's (`FieldBlock`, Paper's example). */}
+        <FieldBlock>
+            <PlaceSearch title={title} mode={mode} {...search} />
+            {field || error ? (
+                <FieldSupportingText field={field} errors={errors} error={error} highlighted={highlighted} />
+            ) : null}
+        </FieldBlock>
         {children}
     </ScreenWrapper.Section>
 );

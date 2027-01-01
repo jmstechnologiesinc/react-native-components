@@ -1,9 +1,11 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 
 import ScreenWrapper from '../ScreenWrapper';
+
+import FormButton from './FormButton';
 
 /**
  * The way from a sign-in to the sign-up and back, under the form's own action: the question and, beside it, its answer
@@ -16,9 +18,7 @@ const AccountPrompt = ({ question, actionLabel, onPress }) => (
     <ScreenWrapper.Section>
         <View style={styles.row}>
             <Text variant="bodyMedium">{question}</Text>
-            <Button mode="text" onPress={onPress}>
-                {actionLabel}
-            </Button>
+            <FormButton onPress={onPress}>{actionLabel}</FormButton>
         </View>
     </ScreenWrapper.Section>
 );

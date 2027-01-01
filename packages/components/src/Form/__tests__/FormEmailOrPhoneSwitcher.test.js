@@ -63,6 +63,31 @@ describe('Form.EmailOrPhoneSwitcher', () => {
         act(() => tree.unmount());
     });
 
+    // The host's gap falls between its children, so each group reaches it as one (owner, 2027-01-01).
+    it.each([
+        ['every way in', { children: <Providers /> }, 2],
+        ['no other way in', { isSwitcherEnable: false }, 1],
+    ])('with %s, its groups reach the host as one child each', (_, props, groups) => {
+        const tree = rendered(props);
+
+        expect(tree.root.findByType(EmailOrPhoneSwitcher).children).toHaveLength(groups);
+        act(() => tree.unmount());
+    });
+
+    // m3.material.io: Buttons › Specs (40 dp) and Accessibility designing › Target sizes (48 dp).
+    it.each([
+        ['the way to the sign-up', 0, 0],
+        ['the other form’s button, its outline included,', 1, 1],
+    ])('%s is 40 dp tall and pressed in 48', (_, index, outline) => {
+        const tree = rendered();
+
+        const { contentStyle, hitSlop } = tree.root.findAllByType(Button)[index].props;
+        const height = contentStyle.height + 2 * outline;
+        expect(height).toBe(40);
+        expect(hitSlop.top + height + hitSlop.bottom).toBe(48);
+        act(() => tree.unmount());
+    });
+
     it('with no other way in, no «or»', () => {
         const tree = rendered({ isSwitcherEnable: false });
 
