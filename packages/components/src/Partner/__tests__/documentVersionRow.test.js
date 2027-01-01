@@ -75,6 +75,20 @@ describe('documentVersionRows', () => {
         expect(row).toEqual({ key: 'v2', title: formatDateTime(AT), description: '' });
     });
 
+    // daxir-qa #481: a store that moved to another state withdrew it, and nothing replaced it.
+    it('#481 a withdrawn version is no longer valid: never «Superseded», nor the state it had', () => {
+        const { description } = documentVersionRow({
+            versionId: 'v1',
+            cause: 'satisfied',
+            verification: { status: 'verified' },
+            scan: { status: 'clean' },
+            supersededBy: null,
+            supersededTime: AT,
+            submittedTime: AT,
+        });
+        expect(description).toBe('No longer valid');
+    });
+
     it('says the scan of a version while it is not clean, by its catalogue label', () => {
         const row = documentVersionRow({
             versionId: 'v4',

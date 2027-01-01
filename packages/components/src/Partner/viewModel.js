@@ -29,6 +29,8 @@ import {
     SCREENING_PACKAGE,
     STAFF_INTENT,
     VERIFICATION_STATUS,
+    isSuperseded,
+    isWithdrawn,
     statusLabelKey,
 } from '@jmstechnologiesinc/partner';
 
@@ -487,16 +489,18 @@ const EXPIRED_CAUSES = Object.freeze([REQUIREMENT_CAUSE.EXPIRED_IN_GRACE, REQUIR
  * One document version as the server sends it, as a list row `{ key, title, description }`, in the shape of a
  * requirement's row (owner, 2026-11-04): the title names it, by when it was sent (in the app's locale), and the
  * description opens with its state, in the words of a requirement's cause — «Superseded» once a newer one replaced it,
- * else the `cause` the server sends with it. Then its scan while it is not clean (being scanned, or quarantined), why it
- * was not accepted and until when it counts (that day, in the app's locale) — each only when the version says it.
+ * «No longer valid» once it was withdrawn with none in its place (a store that moved, daxir-qa #481), else the `cause`
+ * the server sends with it. Then its scan while it is not clean (being scanned, or quarantined), why it was not accepted
+ * and until when it counts (that day, in the app's locale) — each only when the version says it.
  */
 export const documentVersionRow = (version) => {
     const scan = version.scan?.status;
+    const history = isWithdrawn(version) ? 'documentWithdrawn' : 'documentSuperseded';
     return {
         key: version.versionId,
         title: formatDateTime(version.submittedTime),
         description: interpunct([
-            version.supersededBy ? localized('documentSuperseded') : statusLabel('requirement_cause', version.cause),
+            isSuperseded(version) ? localized(history) : statusLabel('requirement_cause', version.cause),
             scan && scan !== SCAN_STATUS.CLEAN ? labelOf(GROUP.scan, scan) : null,
             detailsCodeLabel(version.verification?.details_code),
             version.expires_at

@@ -877,6 +877,7 @@
     "documentFormats": "JPEG o PNG",
     "documentUploadFile": "Subir archivo",
     "documentSuperseded": "Sustituido",
+    "documentWithdrawn": "Ya no vale",
     "documentExpiryDate": "Fecha de vencimiento",
     "documentExpiryInvalid": "Ingresa una fecha válida y futura (MM/DD/AAAA).",
     "reactivate": "Reactivar",
