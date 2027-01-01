@@ -79,6 +79,20 @@ export const INDUSTRY_LIST = [
     },
 ];
 
+/**
+ * The server's field names (C-25) of the inputs the form draws by default for the store itself, in their order: a host
+ * that lists the errors no input shows leaves these out, from this one list (daxir-qa #524). The contact and tax fields
+ * are not here: each host decides whether they are drawn (`showPhoneNumber`, `showEmail`, `showTIN`).
+ */
+export const BUSINESS_INFO_FIELDS = Object.freeze([
+    'title',
+    'description',
+    'website',
+    'industries',
+    'location',
+    'line2',
+]);
+
 const FormBusinessInfo = ({
     isDisabled,
     readOnly = false,

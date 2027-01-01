@@ -4,7 +4,7 @@ export { default as EmailPassword } from './FormEmailPassword';
 export { default as EmailPasswordFields } from './EmailPasswordFields';
 export { default as PersonInfo } from './FormPersonInfo';
 export { default as DriverInfo } from './FormDriverInfo';
-export { default as BusinessInfo } from './FormBusinessInfo';
+export { default as BusinessInfo, BUSINESS_INFO_FIELDS } from './FormBusinessInfo';
 export { default as VehicleInfo } from './FormVehicleInfo';
 export { default as PhoneNumber } from './FormPhoneNumber';
 export { default as PhoneNumberField } from './PhoneNumberField';

@@ -19,7 +19,7 @@ import { appTheme } from '../../Theme/appTheme';
 // Each form by its own module: `Form.js` also carries `PhoneNumber`, whose
 // phone-input library imports this package's whole barrel back. (BusinessInfo
 // reaches it too since 0.5.5, through the address suggestions' library.)
-import BusinessInfo from '../FormBusinessInfo';
+import BusinessInfo, { BUSINESS_INFO_FIELDS } from '../FormBusinessInfo';
 import FormField, { FormFieldRefsContext } from '../FormField';
 import PersonInfo from '../FormPersonInfo';
 import FormSelectField from '../FormSelectField';
@@ -219,6 +219,15 @@ describe('Form.BusinessInfo', () => {
             ['location', '2 Elm St, Boston, MA, USA'],
             ['location', ''],
         ]);
+    });
+
+    // daxir-qa #524: a host's own copy of this list missed the website, so its error was told twice.
+    it('#524: BUSINESS_INFO_FIELDS names every field the form draws for the store, in their order', () => {
+        const tree = render(
+            <Form.BusinessInfo {...BUSINESS} showPhoneNumber={false} showEmail={false} showTIN={false} />
+        );
+        const drawn = tree.root.findAll(({ props }) => typeof props.field === 'string').map(({ props }) => props.field);
+        expect([...new Set(drawn)]).toEqual(BUSINESS_INFO_FIELDS);
     });
 
     // daxir-qa #475: the store was saved at the picked address while another one was on screen.
