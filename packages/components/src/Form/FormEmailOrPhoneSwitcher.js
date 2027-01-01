@@ -16,7 +16,7 @@ export const LOGIN_OPTIONS = {
 /**
  * A sign-in: the phone's form or the e-mail's, the way to the sign-up under it and, past «or», the other ways in: the
  * host's (`children`, the providers' buttons), then the other form. The order is FirebaseUI's, owner 2026-12-22; one
- * filled button, the form's own.
+ * filled button, the form's own. Its fields are outlined, as the sign-up's (owner, 2026-12-31).
  */
 const EmailOrPhoneSwitcher = ({
     signUpTitle,
@@ -45,12 +45,14 @@ const EmailOrPhoneSwitcher = ({
         <>
             {selectedLogin === LOGIN_OPTIONS.PHONE ? (
                 <FormPhoneNumber
+                    mode="outlined"
                     isLoading={isLoading}
                     onPhoneNumberLoginPress={onPhoneNumberLoginPress}
                     onFailure={onFailure}
                 />
             ) : (
                 <EmailPassword
+                    mode="outlined"
                     loginTitle={localized('logIn')}
                     isLoading={isLoading}
                     email={email}

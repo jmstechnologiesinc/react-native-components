@@ -1,10 +1,11 @@
 import React, { useId, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { Button, Dialog, HelperText, Portal, Text } from 'react-native-paper';
+import { Button, Dialog, Portal, Text } from 'react-native-paper';
 
 import { isWeb } from '../accessibility';
 import FormField from '../Form/FormField';
+import RequiredLabel from '../Form/RequiredLabel';
 import { PaneSurfaceProvider } from '../Layout/Pane';
 import { localized } from '../Localization/Localization';
 import NestedOptionPicker from '../OptionPicker/NestedOptionPicker';
@@ -138,9 +139,6 @@ const DecisionDialog = ({
 
     // MD3's headline is optional (Dialogs › Anatomy); without one the supporting text names the dialog.
     const descriptionId = `${titleId}-description`;
-    // The note's line under it (required, or its error) describes the note on the web (daxir-qa #97).
-    const noteLineId = `${titleId}-note-line`;
-    const noteLineShown = Boolean(note?.error || note?.required);
     // Above the rows, the description; below them, the rest. Both inside the dialog's 24 dp edge.
     // Something stands below the description only when there are rows, a note, a summary or children; when nothing does,
     // the space to the actions is the scroll area's own 24 dp (Paper), as MD3 draws it (supporting text to actions: 24).
@@ -161,32 +159,21 @@ const DecisionDialog = ({
     const footer = (
         <View style={{ paddingHorizontal: theme.spacing.x6 }}>
             {note ? (
-                <>
-                    {/* The form's common field: in error it gets MD3's error state and icon (messaging C5). */}
-                    <FormField
-                        mode="outlined"
-                        multiline
-                        label={note.label}
-                        value={note.value}
-                        onChangeText={note.onChangeText}
-                        error={Boolean(note.error)}
-                        disabled={busy}
-                        accessibilityLabel={note.label}
-                        {...(web && noteLineShown && { 'aria-describedby': noteLineId })}
-                        style={{ marginTop: theme.spacing.x2 }}
-                        testID={testID ? `${testID}-note` : undefined}
-                    />
-                    {/* Tied to the note and, in error, announced (WCAG 2.2 SC 1.3.1, 3.3.1, 4.1.3; daxir-qa #97). */}
-                    <HelperText
-                        type={note.error ? 'error' : 'info'}
-                        visible={noteLineShown}
-                        padding="none"
-                        nativeID={web && noteLineShown ? noteLineId : undefined}
-                        role={note.error ? 'alert' : undefined}
-                    >
-                        {note.error || localized('global.required')}
-                    </HelperText>
-                </>
+                // The form's common field: its error state and icon (messaging C5), and its line under it, tied to the
+                // note and, in error, announced (WCAG 2.2 SC 1.3.1, 3.3.1, 4.1.3; daxir-qa #97).
+                <FormField
+                    mode="outlined"
+                    multiline
+                    field="note"
+                    error={note.error}
+                    label={note.required ? <RequiredLabel>{note.label}</RequiredLabel> : note.label}
+                    value={note.value}
+                    onChangeText={note.onChangeText}
+                    disabled={busy}
+                    accessibilityLabel={note.label}
+                    {...(web && { 'aria-required': Boolean(note.required) })}
+                    testID={testID ? `${testID}-note` : undefined}
+                />
             ) : null}
 
             {typeof summary === 'string' ? <Text variant="bodyMedium">{summary}</Text> : summary}

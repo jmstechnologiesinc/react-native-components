@@ -69,6 +69,18 @@ describe('ScreenWrapperSection', () => {
         expect(sidePadding(render(<Body>{section}</Body>))).toEqual([undefined, undefined]);
     });
 
+    it("keeps the space above and below of Paper's List.Section, with a title and without one", () => {
+        // The section's own view: the last View drawn.
+        const styleOf = (section) =>
+            StyleSheet.flatten(
+                render(section)
+                    .root.findAll((node) => node.type === View)
+                    .pop().props.style
+            );
+        expect(styleOf(<ScreenWrapperSection />)).toMatchObject({ paddingTop: 8, paddingBottom: 8 });
+        expect(styleOf(<ScreenWrapperSection title="Payouts" />)).toMatchObject({ paddingTop: 8, paddingBottom: 8 });
+    });
+
     it('has no supporting text without a description', () => {
         const tree = render(<ScreenWrapperSection title="Payouts" />);
         expect(tree.root.findAllByType(MutedText)).toHaveLength(0);

@@ -1,8 +1,9 @@
 import React, { Fragment } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { ActivityIndicator, Button, HelperText, TextInput } from 'react-native-paper';
+import { ActivityIndicator, Button, TextInput } from 'react-native-paper';
 
+import { isWeb } from '../accessibility';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
@@ -11,13 +12,20 @@ import CheckboxListField from '../CheckboxListField/CheckboxListField';
 import CheckRadio from '../List/CheckRadio';
 import ListSection from '../List/ListSection';
 import FormField, { FieldErrorText, isHighlighted } from './FormField';
-import FormFields from './FormFields';
 import FormSelectField from './FormSelectField';
+import RequiredLabel from './RequiredLabel';
 
 // Input hints for each kind of field; none of them validates anything (K-32).
 const WORDS = Object.freeze({ autoCapitalize: 'words' });
 const CODE = Object.freeze({ autoCapitalize: 'characters', autoCorrect: false });
 const NUMERIC = Object.freeze({ keyboardType: 'numeric' });
+
+// The mark of a VIN the save needs, as NoteField marks its own: the label's asterisk and, in words, the input's name.
+const requiredVin = () => ({
+    label: <RequiredLabel>{localized('vin')}</RequiredLabel>,
+    accessibilityLabel: localized('vin'),
+    ...(isWeb() && { 'aria-required': true }),
+});
 
 /**
  * What applies to the vehicle (C-d): a list section from edge to edge, its title the subheader and each flag a
@@ -66,8 +74,12 @@ const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLa
  * `model`), because the server keeps both. The plate region is picked from `catalog.plateRegions` (the regions that
  * issue plates, contract request #62) when the host hands them, typed as an ISO code otherwise.
  *
- * With `catalog.vinRequired` the VIN is labelled like every field the save needs; without it, as optional. The server
- * says it per vehicle type, from the rules of the driver's jurisdiction (partner life cycle 31).
+ * Its fields are two sections (owner, 2026-12-31; MD3, Grids & spacing › Grouping): what the vehicle is, under its
+ * host's title, and what identifies it, the plate and the VIN, under a heading of its own.
+ *
+ * With `catalog.vinRequired` the VIN is marked required (`RequiredLabel`); without it, it carries no mark (owner,
+ * 2026-12-31: «Optional» under a field is redundant). The server says it per vehicle type, from the rules of the
+ * driver's jurisdiction (partner life cycle 31).
  *
  * With `catalog.flags` (C-d, contract request #77) the owner ticks what applies to the vehicle — a salvage or rebuilt
  * title, a rental, commercial branding — from the options the host labels from the partner package's VEHICLE_FLAG;
@@ -162,27 +174,20 @@ const FormVehicleInfo = ({
             right: isCatalogPastInstant ? <TextInput.Icon icon={CatalogWait} /> : undefined,
             testID: `vehicle.${field}.loading`,
         });
-    // A make or a model whose slice could not be read: locked, the host's text under make. That text is no server
-    // error (`errors` holds only those, `{field, code}` of §8.1), so make is put in error through FormField's own
-    // `error` and the text drawn as FieldErrorText draws one: MD3's error text under the field.
+    // A make or a model whose slice could not be read: locked, the host's text under make as its error text (MD3). It
+    // is no server error (`errors` holds only those, `{field, code}` of §8.1), so it is FormField's own `error`.
     const unreadField = (field, name) => (
         <>
             <FormField
                 mode="outlined"
                 {...marked(field)}
-                errors={errors}
-                error={field === 'make'}
+                error={field === 'make' ? catalogError : undefined}
                 disabled
                 label={localized(field)}
                 value={name}
                 {...WORDS}
                 testID={`vehicle.${field}.unread`}
             />
-            {field === 'make' ? (
-                <HelperText type="error" padding="none" visible={true} testID="error.make">
-                    {catalogError}
-                </HelperText>
-            ) : null}
             {field === 'make' && onCatalogRetry ? (
                 <Button
                     mode="text"
@@ -200,23 +205,17 @@ const FormVehicleInfo = ({
     // supporting text, so it is never a box to type into that the catalogue would not match (daxir-qa #285). A make
     // or a model the published catalogue does not list is locked the same way (`state` 'notListed').
     const awaitingField = (field, name, hint, state = 'awaiting') => (
-        <>
-            <FormField
-                mode="outlined"
-                {...marked(field)}
-                errors={errors}
-                disabled
-                label={localized(field)}
-                value={name}
-                {...WORDS}
-                testID={`vehicle.${field}.${state}`}
-            />
-            {hint ? (
-                <HelperText type="info" padding="none" visible={true} testID={`vehicle.${field}.hint`}>
-                    {localized(hint)}
-                </HelperText>
-            ) : null}
-        </>
+        <FormField
+            mode="outlined"
+            {...marked(field)}
+            errors={errors}
+            disabled
+            label={localized(field)}
+            value={name}
+            {...WORDS}
+            helper={hint ? localized(hint) : undefined}
+            testID={`vehicle.${field}.${state}`}
+        />
     );
     // The year: picked from the catalogue's years when the host hands them (`catalog.years`, newest first), typed
     // otherwise. An empty list is a year with nothing to pick yet: locked, naming the type when that is what is missing.
@@ -283,32 +282,6 @@ const FormVehicleInfo = ({
                   !readOnly && catalog.makes?.length && !makeId ? 'vehicleChooseMakeFirst' : undefined
               ),
               selectField('color', color, catalog.colors, (option) => inputActionHandler('color', option.value)),
-              textField('licensePlateNumber', 'licensePlateNumber', licensePlateNumber, CODE),
-              catalog.plateRegions?.length
-                  ? selectField('licensePlateRegion', licensePlateRegion, catalog.plateRegions, (option) =>
-                        inputActionHandler('licensePlateRegion', option.value)
-                    )
-                  : textField('licensePlateRegion', 'licensePlateRegion', licensePlateRegion, CODE),
-              textField('vin', catalog.vinRequired ? 'vin' : 'vinOptional', vin, CODE),
-              // Shown, not asked (the console): its rows as the other read-only choices draw them. Asked, the flags
-              // are a list section of their own, below the fields (`FlagsSection`).
-              ...(catalog.flags?.length && readOnly
-                  ? [
-                        <>
-                            <CheckboxListField
-                                label={localized('vehicleFlags')}
-                                controlPosition="trailing"
-                                options={catalog.flags}
-                                values={flags ?? []}
-                                onChange={(next) => inputActionHandler('flags', next)}
-                                disabled={disabled}
-                                readOnly={readOnly}
-                                testID="vehicle.flags"
-                            />
-                            <FieldErrorText field="flags" errors={errors} />
-                        </>,
-                    ]
-                  : []),
           ]
         : [
               textField('make', 'make', make, WORDS),
@@ -319,18 +292,50 @@ const FormVehicleInfo = ({
           ];
     // A vehicle declared by its type alone (#91): the type, the market form's first field, and nothing else.
     const shown = catalog?.typeOnly ? fields.slice(0, 1) : fields;
+    const plateAndVin =
+        catalog && !catalog.typeOnly ? (
+            <ScreenWrapper.Section title={localized('licensePlateAndVin')}>
+                {textField('licensePlateNumber', 'licensePlateNumber', licensePlateNumber, CODE)}
+                {catalog.plateRegions?.length
+                    ? selectField('licensePlateRegion', licensePlateRegion, catalog.plateRegions, (option) =>
+                          inputActionHandler('licensePlateRegion', option.value)
+                      )
+                    : textField('licensePlateRegion', 'licensePlateRegion', licensePlateRegion, CODE)}
+                {textField('vin', 'vin', vin, catalog.vinRequired && !readOnly ? { ...CODE, ...requiredVin() } : CODE)}
+            </ScreenWrapper.Section>
+        ) : null;
+    // Shown, not asked (the console): its rows as the other read-only choices draw them. Asked, the flags are a list
+    // section of their own, below the fields (`FlagsSection`).
+    const readOnlyFlags =
+        readOnly && catalog?.flags?.length && !catalog.typeOnly ? (
+            <ScreenWrapper.Section>
+                <CheckboxListField
+                    label={localized('vehicleFlags')}
+                    controlPosition="trailing"
+                    options={catalog.flags}
+                    values={flags ?? []}
+                    onChange={(next) => inputActionHandler('flags', next)}
+                    disabled={disabled}
+                    readOnly={readOnly}
+                    testID="vehicle.flags"
+                />
+                <FieldErrorText field="flags" errors={errors} />
+            </ScreenWrapper.Section>
+        ) : null;
     const isFlagsSectionShown = Boolean(catalog?.flags?.length) && !readOnly && !catalog.typeOnly;
 
     return (
         <>
             <ScreenWrapper.Container>
-                <FormFields title={title}>
+                <ScreenWrapper.Section title={title}>
                     {shown.map((input, index) => (
                         // The fields never reorder while mounted: the position is a stable key.
                         // eslint-disable-next-line react/no-array-index-key
                         <Fragment key={index}>{input}</Fragment>
                     ))}
-                </FormFields>
+                </ScreenWrapper.Section>
+                {plateAndVin}
+                {readOnlyFlags}
             </ScreenWrapper.Container>
             {isFlagsSectionShown ? (
                 <>

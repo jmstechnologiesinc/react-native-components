@@ -1,9 +1,8 @@
 import React from 'react';
 
-import { TextInput } from 'react-native-paper';
 import { localized } from '../Localization/Localization';
-import { FieldErrorText, errorsOf } from '../Form/FormField';
-import FormFields from '../Form/FormFields';
+import FormField from '../Form/FormField';
+import ScreenWrapper from '../ScreenWrapper';
 
 const StripeFormAccountBank = ({
     accountHolder,
@@ -14,63 +13,51 @@ const StripeFormAccountBank = ({
     // The host's errors (`{ field, code, message }`, as the package's forms take them), each under its input. The
     // form validates nothing by itself.
     errors,
-}) => {
-    const hasError = (field) => errorsOf(errors, field).length > 0;
-
-    return (
-        <FormFields>
-            <>
-                <TextInput
-                    mode="outlined"
-                    label={localized('accountHolder')}
-                    value={accountHolder}
-                    error={hasError('accountHolder')}
-                    autoCapitalize="words"
-                    onChangeText={(text) => inputActionHandler('accountHolder', text)}
-                />
-                <FieldErrorText field="accountHolder" errors={errors} />
-            </>
-            <>
-                <TextInput
-                    mode="outlined"
-                    label={localized('routingNumber')}
-                    value={routingNumber}
-                    error={hasError('routingNumber')}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="number-pad"
-                    onChangeText={(text) => inputActionHandler('routingNumber', text)}
-                />
-                <FieldErrorText field="routingNumber" errors={errors} />
-            </>
-            <>
-                <TextInput
-                    mode="outlined"
-                    label={localized('bankAccountNumber')}
-                    value={bankAccountNumber}
-                    error={hasError('bankAccountNumber')}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="number-pad"
-                    onChangeText={(text) => inputActionHandler('bankAccountNumber', text)}
-                />
-                <FieldErrorText field="bankAccountNumber" errors={errors} />
-            </>
-            <>
-                <TextInput
-                    mode="outlined"
-                    label={localized('re-enterAccountNumber')}
-                    value={reenterAccountNumber}
-                    error={hasError('reenterAccountNumber')}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="number-pad"
-                    onChangeText={(text) => inputActionHandler('reenterAccountNumber', text)}
-                />
-                <FieldErrorText field="reenterAccountNumber" errors={errors} />
-            </>
-        </FormFields>
-    );
-};
+}) => (
+    <ScreenWrapper.Section>
+        <FormField
+            mode="outlined"
+            field="accountHolder"
+            errors={errors}
+            label={localized('accountHolder')}
+            value={accountHolder}
+            autoCapitalize="words"
+            onChangeText={(text) => inputActionHandler('accountHolder', text)}
+        />
+        <FormField
+            mode="outlined"
+            field="routingNumber"
+            errors={errors}
+            label={localized('routingNumber')}
+            value={routingNumber}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="number-pad"
+            onChangeText={(text) => inputActionHandler('routingNumber', text)}
+        />
+        <FormField
+            mode="outlined"
+            field="bankAccountNumber"
+            errors={errors}
+            label={localized('bankAccountNumber')}
+            value={bankAccountNumber}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="number-pad"
+            onChangeText={(text) => inputActionHandler('bankAccountNumber', text)}
+        />
+        <FormField
+            mode="outlined"
+            field="reenterAccountNumber"
+            errors={errors}
+            label={localized('re-enterAccountNumber')}
+            value={reenterAccountNumber}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="number-pad"
+            onChangeText={(text) => inputActionHandler('reenterAccountNumber', text)}
+        />
+    </ScreenWrapper.Section>
+);
 
 export default StripeFormAccountBank;

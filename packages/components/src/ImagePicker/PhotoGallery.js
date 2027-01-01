@@ -3,7 +3,7 @@ import ImagePicker from './ImagePickerAvatar';
 import { localized } from '../Localization/Localization';
 import DraggablePhotoGallery, { withPhotoOptions } from '../PhotoGallery/DraggablePhotoGallery';
 import ScreenWrapper from '../ScreenWrapper';
-import { HelperText } from 'react-native-paper';
+import { FieldSupportingText } from '../Form/FormField';
 import { PHOTO_CAPTURE_OPTIONS, PHOTO_MIN_SIDE, isPhotoLargeEnough, isPhotoSmallEnough } from './ImagePickerAPI';
 
 /**
@@ -18,8 +18,16 @@ import { PHOTO_CAPTURE_OPTIONS, PHOTO_MIN_SIDE, isPhotoLargeEnough, isPhotoSmall
  * @param {{photos: Array<string|object>, onChange: Function, isDisabled?: boolean,
  *     kind?: 'product'|'store'|'vehicle', defaultPhotoKind?: 'item'|'food'}} props
  */
-const PhotoGallery = ({ photos, onChange, isDisabled, kind = 'product', defaultPhotoKind = 'item' }) => {
+const PhotoGallery = ({
+    photos,
+    onChange,
+    isDisabled,
+    kind = 'product',
+    defaultPhotoKind = 'item',
+    highlighted = false,
+}) => {
     const [isRefused, setIsRefused] = useState(false);
+    const requirements = `${localized('itemPhotoRequirements')}. ${localized('photoGalleryRearrange')}`;
 
     return (
         <ScreenWrapper.Section title={localized('photos')}>
@@ -40,10 +48,13 @@ const PhotoGallery = ({ photos, onChange, isDisabled, kind = 'product', defaultP
             />
 
             {/* One supporting text for the gallery (MD3 text field: one supporting text under a control): what a
-                photo must be, then how to reorder, as one paragraph; an error when the photo picked was refused. */}
-            <HelperText padding="none" type={isRefused ? 'error' : 'info'}>
-                {`${localized('itemPhotoRequirements')} ${localized('photoGalleryRearrange')}`}
-            </HelperText>
+                photo must be, then how to reorder, as one paragraph, «Changed» first when they are (`highlighted`); an
+                error when the photo picked was refused. */}
+            <FieldSupportingText
+                helper={requirements}
+                highlighted={highlighted}
+                error={isRefused ? requirements : null}
+            />
         </ScreenWrapper.Section>
     );
 };

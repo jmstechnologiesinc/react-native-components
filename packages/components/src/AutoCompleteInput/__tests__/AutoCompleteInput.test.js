@@ -5,11 +5,12 @@ import React from 'react';
 import { FlatList, Platform, TextInput as NativeTextInput } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Provider, Searchbar, TextInput, TouchableRipple } from 'react-native-paper';
+import { HelperText, Provider, Searchbar, TextInput, TouchableRipple } from 'react-native-paper';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
 import { CountryList } from '@jmstechnologiesinc/react-native-phone-input';
 
 import AutoCompleteInput from '../index';
+import { FieldSupportingText } from '../../Form/FormField';
 import { localized, setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import { installSilentNetwork } from '../../../__tests__/__fixtures__/silentNetwork';
@@ -90,6 +91,25 @@ describe('AutoCompleteInput', () => {
         expect(field.props.label).toBe(localized('storeAddress'));
         act(() => tree.root.findByType(TextInput.Icon).props.onPress());
         expect(cleared).toEqual([true]);
+    });
+
+    it('has the server’s error under it as a form’s field, and no line while there is none', () => {
+        const search = (props) =>
+            render(<AutoCompleteInput title="address" predefinedPlaces={false} {...props} />).root;
+        const linesOf = (root) => root.findAllByType(HelperText).map(({ props }) => props.children);
+        expect(search().findAllByType(FieldSupportingText)).toHaveLength(0);
+        expect(linesOf(search({ field: 'location' }))).toEqual([]);
+        const errors = [{ field: 'location', message: 'Not found' }];
+        expect(linesOf(search({ field: 'location', errors }))).toEqual(['Not found']);
+    });
+
+    it('says what the search itself met on that same line, in a form or not', () => {
+        const linesOf = (props) =>
+            render(<AutoCompleteInput title="address" predefinedPlaces={false} error="No location" {...props} />)
+                .root.findAllByType(HelperText)
+                .map((line) => line.props.children);
+        expect(linesOf()).toEqual(['No location']);
+        expect(linesOf({ field: 'location' })).toEqual(['No location']);
     });
 
     it('keeps the search bar by default', () => {

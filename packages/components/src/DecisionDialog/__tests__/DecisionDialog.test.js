@@ -8,6 +8,7 @@ import renderer, { act } from 'react-test-renderer';
 
 import { Provider } from 'react-native-paper';
 
+import RequiredLabel from '../../Form/RequiredLabel';
 import { PaneSurfaceProvider } from '../../Layout/Pane';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
@@ -117,7 +118,7 @@ describe('DecisionDialog', () => {
         const note = { label: 'Note to the partner', value: '  ', onChangeText: () => {}, required: true };
         const tree = render(<DecisionDialog {...base} note={note} />);
 
-        expect(JSON.stringify(tree.toJSON())).toContain('Required');
+        expect(tree.root.findAllByType(RequiredLabel)[0].props.children).toBe('Note to the partner');
         expect(byTestID(tree, 'confirm').props.accessibilityState.disabled).toBe(true);
     });
 

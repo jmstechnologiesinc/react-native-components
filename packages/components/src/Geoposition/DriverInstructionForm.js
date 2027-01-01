@@ -2,8 +2,7 @@ import React from 'react';
 
 import { StyleSheet } from 'react-native';
 
-import { TextInput } from 'react-native-paper';
-import FormFields from '../Form/FormFields';
+import FormField from '../Form/FormField';
 import { localized } from '../Localization/Localization';
 import ScreenWrapper from '../ScreenWrapper';
 
@@ -13,8 +12,8 @@ import ScreenWrapper from '../ScreenWrapper';
  */
 const DriverInstructionForm = ({ state, onChange, isDisabled = false }) => (
     <ScreenWrapper.Container>
-        <FormFields>
-            <TextInput
+        <ScreenWrapper.Section>
+            <FormField
                 mode="outlined"
                 label={localized('floor#')}
                 value={state.floorNumber}
@@ -24,7 +23,7 @@ const DriverInstructionForm = ({ state, onChange, isDisabled = false }) => (
                 onChangeText={(text) => onChange('floorNumber', text)}
             />
 
-            <TextInput
+            <FormField
                 mode="outlined"
                 label={localized('buildingBusinessName')}
                 value={state.buildingName}
@@ -33,7 +32,7 @@ const DriverInstructionForm = ({ state, onChange, isDisabled = false }) => (
                 onChangeText={(text) => onChange('buildingName', text)}
             />
 
-            <TextInput
+            <FormField
                 mode="outlined"
                 style={[styles.textArea]}
                 label={localized('note')}
@@ -42,7 +41,7 @@ const DriverInstructionForm = ({ state, onChange, isDisabled = false }) => (
                 disabled={isDisabled}
                 onChangeText={(text) => onChange('note', text)}
             />
-        </FormFields>
+        </ScreenWrapper.Section>
     </ScreenWrapper.Container>
 );
 

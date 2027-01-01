@@ -1,11 +1,11 @@
-import React, { createContext, useCallback, useContext, useId } from 'react';
-import { View } from 'react-native';
+import React, { createContext, useCallback, useContext, useId, useLayoutEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { HelperText, TextInput } from 'react-native-paper';
 
 import { isWeb } from '../accessibility';
 import { localized } from '../Localization/Localization';
-import { useAppTheme } from '../Theme/appTheme';
+import { appTheme, useAppTheme } from '../Theme/appTheme';
 
 // C-25 — how a form marks a field the server reports as changed
 // (`highlightFields`) or wrong (`errors`). The names are the ones the form
@@ -18,15 +18,21 @@ export const FormFieldRefsContext = createContext(null);
 
 /** The ref that registers an input under its field while it is mounted, so the host can take the focus to it
  *  (FormFieldRefsContext); a ref the host gave the field still gets the input too. `FormField` uses it, and so does a
- *  form for an input that is not one (the store's address search). */
+ *  form for an input that is not one (the store's address search).
+ *
+ *  A field leaves only as it unmounts, never when its ref lets go of the input: Paper's TextInput hands its ref a new
+ *  handle on every render, and leaving there would send the field to the end, behind any input that does not. */
 export const useFormFieldRef = (field, hostRef) => {
     const fieldRefs = useContext(FormFieldRefsContext);
+    useLayoutEffect(() => {
+        if (!fieldRefs || !field) return undefined;
+        return () => {
+            delete fieldRefs[field];
+        };
+    }, [fieldRefs, field]);
     return useCallback(
         (node) => {
-            if (fieldRefs && field) {
-                if (node) fieldRefs[field] = node;
-                else delete fieldRefs[field];
-            }
+            if (fieldRefs && field && node) fieldRefs[field] = node;
             if (typeof hostRef === 'function') hostRef(node);
             else if (hostRef) hostRef.current = node;
         },
@@ -41,15 +47,12 @@ export const isHighlighted = (highlightFields, field) =>
 export const errorsOf = (errors, field) =>
     Array.isArray(errors) && field ? errors.filter((error) => error && error.field === field) : [];
 
-/** «Changed», under a highlighted field. A read-only field is not disabled
- *  (`FormField`'s `readOnly`), so it keeps the `primary` outline; this line
- *  still goes with it because colour alone is not a marker (WCAG 1.4.1), and it
- *  is what remains on a disabled input, where Paper ignores a custom outline.
- *  It is never greyed out. */
+/** «Changed», as a line of its own, under what has no help (a row, a list, a photo only shown), at the group's edge.
+ *  Where there is a help, «Changed» is said in that same line (`FieldSupportingText`), never in one more. */
 export const ChangedHelperText = ({ visible }) => {
     const theme = useAppTheme();
     return visible ? (
-        <HelperText type="info" padding="none" style={{ color: theme.colors.primary }}>
+        <HelperText variant="bodySmall" type="info" padding="none" style={{ color: theme.colors.primary }}>
             {localized('global.changed')}
         </HelperText>
     ) : null;
@@ -65,31 +68,97 @@ export const fieldErrorTextOf = (error) => {
     return text && text !== key ? text : localized('auth/invalid-argument');
 };
 
-/** The ids of a field's error lines on the web (`<nativeID>-<index>`), the ones its input is described by. */
-const errorLineIdsOf = (nativeID, errors, field) =>
-    nativeID ? errorsOf(errors, field).map((error, index) => `${nativeID}-${index}`) : [];
-
-/** One error line per server error of `field`. The host resolves the text
- *  (`message`; `fieldErrorTextOf` otherwise). The form never validates anything by itself here (K-32).
+/** One error line per server error of `field`, for what is not a text field (a group of options, a list), whose line is
+ *  `FieldSupportingText`. The host resolves the text (`message`; `fieldErrorTextOf` otherwise). The form never
+ *  validates anything by itself here (K-32).
  *
  *  A line is announced as it appears (`role="alert"`, WCAG 2.2 SC 4.1.3 Status Messages; the app's own error lines do
- *  the same: TNEmptyStateView, AutoCompleteInput). Given a `nativeID` (FormField's, on the web), each line gets
- *  `<nativeID>-<index>` for its input's `aria-describedby` (WCAG 2.2 SC 1.3.1 and 3.3.1; daxir-qa #161). */
-export const FieldErrorText = ({ field, errors, nativeID }) => {
-    const ids = errorLineIdsOf(nativeID, errors, field);
-    return errorsOf(errors, field).map((error, index) => (
+ *  the same: TNEmptyStateView). */
+export const FieldErrorText = ({ field, errors }) =>
+    errorsOf(errors, field).map((error, index) => (
         <HelperText
             key={`${error.code}.${index}`}
+            variant="bodySmall"
             type="error"
             padding="none"
             visible={true}
             role="alert"
-            nativeID={ids[index]}
             testID={`error.${field}`}
         >
             {fieldErrorTextOf(error)}
         </HelperText>
     ));
+
+/** The one error a text field shows: the server's first, else the host's own text (`error`). MD3, Text fields ›
+ *  Guidelines › Error text: «If multiple errors are possible in the same field, error text should describe how to fix
+ *  the most likely error». */
+const shownErrorOf = ({ field, errors, error }) => {
+    const [refused] = errorsOf(errors, field);
+    if (refused) return fieldErrorTextOf(refused);
+    return typeof error === 'string' && error ? error : null;
+};
+
+/** What the one line under a field says: its error alone, else «Changed» (`isChanged`), its helper (`text`), or both. */
+const supportingLineOf = ({ field, errors, error, helper, highlighted }) => {
+    const errorText = shownErrorOf({ field, errors, error });
+    return { errorText, text: errorText ?? helper, isChanged: Boolean(highlighted) && !errorText && !error };
+};
+
+/** A text field and the line under it, when it has one (`FieldSupportingText`): one piece of its form's layout, which
+ *  holds the space around itself, the 8 dp margin every field of Paper's own example has (react-native-paper,
+ *  example/src/Examples/TextInputExample.tsx), above and below only, since a form's sides are its container's. No form
+ *  adds its own. */
+export const FieldBlock = ({ children, ref }) => (
+    <View ref={ref} style={styles.block}>
+        {children}
+    </View>
+);
+
+/** The line under a text field: its helper or, in its place, its error, on Paper's own `HelperText`. It is there only
+ *  while there is something to say, as in Paper's example, whose fields without a helper have no `HelperText`: a line
+ *  kept empty under every field set the same distance with a text and without one, so either the text stood against the
+ *  next field or the form was too open (owner, 2026-12-31). The space to the next field is its `FieldBlock`'s.
+ *
+ *  An error takes its helper's place, so it moves nothing while it fits in as many lines (MD3, Text fields ›
+ *  Guidelines › Error text: «This maintains layout height without pushing content down»). Under a field with no helper
+ *  its line does move what follows, a deviation the owner accepted that day: Paper's line (24 dp) does not fit in the
+ *  space between two fields.
+ *
+ *  A highlighted field says «Changed» in this same line, before its helper: «Changed · <helper>» (owner, 2027-01-01).
+ *  MD3 gives a field one supporting text, ideally one line, and says a field's status in it («Use supporting text to
+ *  mark as read-only»; Text fields › Guidelines). The word goes with the `primary` outline because colour alone is not
+ *  a marker (WCAG 1.4.1), and it is what remains on a disabled input, where Paper ignores a custom outline.
+ *
+ *  `FormField` draws it; a form draws it for an input that is not one (the phone's, the address search) and under any
+ *  other control that has a help (a picker, a photo gallery, a switch), so every help of a form has one letter and one
+ *  indent (owner, 2027-01-01). `nativeID`, on the web, ids it for the input's `aria-describedby` (WCAG 2.2 SC 1.3.1 and 3.3.1; daxir-qa #161). testIDs
+ *  `helper.<field>`, `error.<field>`. `style` is the line's own (centred under a centred photo). */
+export const FieldSupportingText = ({ field, errors, error, helper, highlighted = false, nativeID, style }) => {
+    const theme = useAppTheme();
+    const { errorText, text, isChanged } = supportingLineOf({ field, errors, error, helper, highlighted });
+    if (!text && !isChanged) return null;
+    const kind = errorText ? 'error' : 'helper';
+    return (
+        <HelperText
+            // An error is a line of its own, so it is announced as it appears (WCAG 2.2 SC 4.1.3).
+            key={kind}
+            variant="bodySmall"
+            type={errorText ? 'error' : 'info'}
+            role={errorText ? 'alert' : undefined}
+            nativeID={nativeID}
+            testID={field ? `${kind}.${field}` : undefined}
+            style={style}
+        >
+            {isChanged ? (
+                <>
+                    <Text style={{ color: theme.colors.primary }}>{localized('global.changed')}</Text>
+                    {text ? ` · ${text}` : null}
+                </>
+            ) : (
+                text
+            )}
+        </HelperText>
+    );
 };
 
 /** Every server error of a list, one error line each (`fieldErrorTextOf`): the errors a form does not render (a field it has no input for, a
@@ -112,9 +181,11 @@ export const FieldErrorList = ({ errors, exclude, fieldLabel, testID = 'field-er
                 return (
                     <HelperText
                         key={`${error.field}.${error.code}.${index}`}
+                        variant="bodySmall"
                         type="error"
                         padding="none"
                         visible={true}
+                        role="alert"
                         testID={`${testID}.${error.field || 'form'}`}
                     >
                         {label ? `${label}: ${text}` : text}
@@ -126,8 +197,8 @@ export const FieldErrorList = ({ errors, exclude, fieldLabel, testID = 'field-er
 };
 
 /** An input of a form that can be highlighted or carry server errors: the
- *  outline in `primary` and the «Changed» line under it; the input's `error`
- *  state and one error line per error of `field`. `input` is the component to
+ *  outline in `primary` and «Changed» in the line under it; the input's `error`
+ *  state and the first error of `field` under it. `input` is the component to
  *  render (a Paper `TextInput` unless told otherwise).
  *
  *  `readOnly` shows the value without letting it change: the input gets
@@ -139,40 +210,51 @@ export const FieldErrorList = ({ errors, exclude, fieldLabel, testID = 'field-er
  *  which says the control is unavailable and greys it out; a field can be
  *  both, and then it is disabled.
  *
+ *  `helper` is the field's supporting text, already localized (owner,
+ *  2026-12-31). What stands under a field is `FieldSupportingText`'s; the field
+ *  and it are one `FieldBlock`, `blockRef`.
+ *
+ *  `error` is the host's own, no server's: `true` for the state alone, or its
+ *  text, drawn as an error line of `field` (testID `error.<field>`).
+ *
  *  In error it is MD3's text field in error (m3.material.io, Text fields ›
- *  Guidelines › Error): the error text replaces the supporting text (the
- *  «Changed» line), and a Paper input with no trailing icon of its own gets
+ *  Guidelines › Error text: «Don't add error text in addition to supporting
+ *  text»): the error text replaces the supporting text («Changed» and the
+ *  helper), and a Paper input with no trailing icon of its own gets
  *  the error icon there («an error icon is strongly recommended»; colour alone
- *  is not a marker, WCAG 1.4.1).
+ *  is not a marker, WCAG 1.4.1), named «Error» (Text fields › Accessibility ›
+ *  Icons & buttons). Paper's `TextInput.Icon` is always a button, so it stays
+ *  a tab stop.
  *
  *  For assistive technology (WCAG 2.2 SC 4.1.2 Name, Role, Value; daxir-qa #227, #112): Paper draws the label as text
  *  beside the input, not tied to it, so the input is named by its `label` unless the host names it otherwise
- *  (`accessibilityLabel`), as the phone field is (FormPhoneNumber). On the web its error lines describe it
- *  (`aria-describedby`, after any description of the host's own: a helper line it draws, NoteField). */
+ *  (`accessibilityLabel`), as the phone field is (PhoneNumberField). On the web its helper or its error describes
+ *  it (`aria-describedby`, after any description of the host's own), and in error it is `aria-invalid`, which Paper's
+ *  `error` does not say (WCAG technique ARIA21). */
 const FormField = ({
     highlighted = false,
     readOnly = false,
     field,
     errors,
     error,
+    helper,
     input: Input = TextInput,
     ref: hostRef,
+    blockRef,
     'aria-describedby': hostDescribedBy,
     ...props
 }) => {
     const theme = useAppTheme();
     const inputRef = useFormFieldRef(field, hostRef);
-    const hasServerError = errorsOf(errors, field).length > 0;
-    const inError = Boolean(error) || hasServerError;
+    const { errorText, text, isChanged } = supportingLineOf({ field, errors, error, helper, highlighted });
+    const inError = Boolean(error) || Boolean(errorText);
     const showsErrorIcon = inError && Input === TextInput && !props.right;
-    // The ids only the web reads (DecisionDialog's precedent: native renders as before).
+    // The id only the web reads (DecisionDialog's precedent: native renders as before).
     const web = isWeb();
-    const errorLinesId = `form-field-${useId().replace(/[^A-Za-z0-9_-]/g, '')}-error`;
-    const describedBy = web
-        ? [hostDescribedBy, ...errorLineIdsOf(errorLinesId, errors, field)].filter(Boolean).join(' ')
-        : '';
+    const lineId = `form-field-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
+    const describedBy = web ? [hostDescribedBy, (text || isChanged) && lineId].filter(Boolean).join(' ') : '';
     return (
-        <>
+        <FieldBlock ref={blockRef}>
             <Input
                 accessibilityLabel={typeof props.label === 'string' ? props.label : undefined}
                 {...props}
@@ -180,18 +262,37 @@ const FormField = ({
                 ref={inputRef}
                 {...(readOnly && { editable: false, readOnly: true })}
                 {...(inError && { error: true })}
+                {...(web && inError && { 'aria-invalid': true })}
                 {...(showsErrorIcon && {
-                    right: <TextInput.Icon icon="alert-circle" color={theme.colors.error} />,
+                    right: (
+                        <TextInput.Icon
+                            icon="alert-circle"
+                            color={theme.colors.error}
+                            accessibilityLabel={localized('global.error')}
+                        />
+                    ),
                 })}
                 {...(highlighted && {
                     outlineColor: theme.colors.primary,
                     activeOutlineColor: theme.colors.primary,
                 })}
             />
-            <ChangedHelperText visible={highlighted && !inError} />
-            <FieldErrorText field={field} errors={errors} nativeID={web ? errorLinesId : undefined} />
-        </>
+            <FieldSupportingText
+                field={field}
+                errors={errors}
+                error={error}
+                helper={helper}
+                highlighted={highlighted}
+                nativeID={web ? lineId : undefined}
+            />
+        </FieldBlock>
     );
 };
+
+const styles = StyleSheet.create({
+    block: {
+        marginVertical: appTheme.spacing.x2,
+    },
+});
 
 export default FormField;

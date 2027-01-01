@@ -3,12 +3,14 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
+import { AccessibilityInfo } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Checkbox, Provider } from 'react-native-paper';
+import { Checkbox, HelperText, Provider } from 'react-native-paper';
 
 import ButtonWrapper from '../../ButtonWrapper/ButtonWrapper';
 import DecisionDialog from '../../DecisionDialog/DecisionDialog';
+import { FieldSupportingText, FormFieldRefsContext } from '../../Form/FormField';
 import ListItem from '../../List/ListItem';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
@@ -44,6 +46,62 @@ const OPTIONS = [
 ];
 
 describe('OptionPickerActionSheet', () => {
+    // Owner, 2027-01-01: every help of a form is the one line under a field, a picker's too.
+    it('says its help on the line every field has, its error in the help’s place; whoever only reads gets no help', () => {
+        const picker = (props) =>
+            render(
+                <OptionPickerActionSheet
+                    chipListTitle="Business type"
+                    helpText="Choose the type of business"
+                    options={OPTIONS}
+                    onPress={() => {}}
+                    {...props}
+                />
+            ).root;
+        const lineOf = (root) => root.findByType(FieldSupportingText).findAllByType(HelperText);
+        const textsOf = (root) => lineOf(root).map(({ props }) => props.children);
+        expect(textsOf(picker())).toEqual(['Choose the type of business']);
+        expect(textsOf(picker({ readOnly: true }))).toEqual([]);
+
+        const refused = picker({
+            field: 'industries',
+            errors: [
+                { field: 'title', code: 'required', message: 'Another field' },
+                { field: 'industries', code: 'required', message: 'Pick one' },
+            ],
+        });
+        expect(textsOf(refused)).toEqual(['Pick one']);
+        expect(lineOf(refused)[0].props).toMatchObject({ type: 'error', role: 'alert', testID: 'error.industries' });
+    });
+
+    // A refusal arrives while the save still holds the form's controls disabled, and a disabled button takes no focus.
+    it('takes the focus of its form once its button is enabled, and only once', () => {
+        const moved = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => {});
+        const fieldRefs = {};
+        const form = (isDisabled) => (
+            <Provider theme={appTheme}>
+                <FormFieldRefsContext.Provider value={fieldRefs}>
+                    <OptionPickerActionSheet
+                        field="industries"
+                        options={OPTIONS}
+                        onPress={() => {}}
+                        isDisabled={isDisabled}
+                    />
+                </FormFieldRefsContext.Provider>
+            </Provider>
+        );
+        const tree = render(form(true));
+        act(() => tree.update(form(true)));
+        act(() => fieldRefs.industries.focus());
+        expect(moved).not.toHaveBeenCalled();
+        act(() => tree.update(form(false)));
+        expect(moved).toHaveBeenCalledTimes(1);
+        expect(moved).toHaveBeenCalledWith(expect.anything(), 'focus');
+        act(() => tree.update(form(false)));
+        expect(moved).toHaveBeenCalledTimes(1);
+        moved.mockRestore();
+    });
+
     it('picks in the basic dialog: headed by the field, Cancel keeps the picked options, Pick keeps the checked ones', () => {
         const picks = [];
         const tree = render(

@@ -46,7 +46,7 @@ describe('StripeForm.AccountBank', () => {
     it('marks no input and shows no error line without errors', () => {
         const tree = render({});
 
-        expect(inputs(tree).map((input) => input.props.error)).toEqual([false, false, false, false]);
+        expect(inputs(tree).map((input) => Boolean(input.props.error))).toEqual([false, false, false, false]);
         expect(errorLines(tree)).toHaveLength(0);
     });
 
@@ -58,7 +58,7 @@ describe('StripeForm.AccountBank', () => {
             ],
         });
 
-        expect(inputs(tree).map((input) => input.props.error)).toEqual([false, true, false, true]);
+        expect(inputs(tree).map((input) => Boolean(input.props.error))).toEqual([false, true, false, true]);
         expect(errorLines(tree).map((line) => line.props.testID)).toEqual([
             'error.routingNumber',
             'error.reenterAccountNumber',

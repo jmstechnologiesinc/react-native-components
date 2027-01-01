@@ -6,6 +6,8 @@ import MutedText from '../MutedText/MutedText';
 import { appTheme } from '../Theme/appTheme';
 import ScreenWrapperContainer, { containerPaddings } from './ScreenWrapperContainer';
 
+// The space above and below every section, with a title or without one, is Paper's own for its `List.Section`
+// (`marginVertical: 8`): a title stands nearer to what it names than to the section before it.
 const sectionPaddings = {
     ...containerPaddings,
     top: appTheme.spacing.x2,
@@ -21,7 +23,7 @@ export const ScreenWrapperSection = ({
     children,
 }) => (
     <ScreenWrapperContainer
-        paddingTop={title ? 0 : sectionPaddings.top}
+        paddingTop={sectionPaddings.top}
         paddingBottom={sectionPaddings.bottom}
         withPaddingHorizontal={withPaddingHorizontal}
         style={[{ flex: null }, style]}

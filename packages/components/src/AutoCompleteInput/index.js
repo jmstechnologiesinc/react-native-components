@@ -1,7 +1,8 @@
 import React, { useRef, useEffect, useImperativeHandle, useMemo } from 'react';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
 import { CountryList } from '@jmstechnologiesinc/react-native-phone-input';
-import { HelperText, TextInput } from 'react-native-paper';
+import { TextInput } from 'react-native-paper';
+import { FieldSupportingText } from '../Form/FormField';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { Config } from '../Config';
@@ -12,7 +13,7 @@ import { useInstantWait } from '../useInstantWait';
 const countryComponents = () => CountryList.map(({ iso2 }) => `country:${iso2}`).join('|');
 
 /**
- * A place picked from Google's suggestions. By default its input is a search bar under the section's `title`.
+ * A place picked from Google's suggestions, in a section of its own (`PlaceSearch` is its input). By default its input is a search bar under the section's `title`.
  * `mode="outlined"`, a form's field: an outlined text field labelled `title`, as the form's other fields
  * (`mode="outlined"`), through the places library's `textInputProps.InputComp`; its trailing clear icon does what the
  * search bar's does (`onClear`).
@@ -26,10 +27,27 @@ const countryComponents = () => CountryList.map(({ iso2 }) => `country:${iso2}`)
  * text itself (on its first render, and to show `value`). A host that answers by emptying `value` keeps what is being
  * typed on screen.
  *
+ * `field` and `errors` (`{field, code, message?}`), in a form: the search is that field of it, with the server's error
+ * under it (`FieldSupportingText`). `error`, a text: what the search itself met
+ * (the device could not tell where it is), on that same line, in a form or not (MD3 Text fields › Error; messaging
+ * program A1). `highlighted`: the address changed, said on that same line («Changed»; owner, 2027-01-01). `children`: the fields that follow the address, in its same section (owner, 2026-12-31).
+ *
  * The places searched are in the countries of the phone field's list (the package's `CountryList`, FormPhoneNumber):
  * one list for both (owner, 2026-12-19, daxir-qa #170).
  */
-const AutoCompleteInput = ({
+const AutoCompleteInput = ({ title, mode, error, field, errors, highlighted = false, children, ...search }) => (
+    <ScreenWrapper.Section title={mode === 'outlined' ? undefined : localized(title)}>
+        <PlaceSearch title={title} mode={mode} {...search} />
+        {field || error ? (
+            <FieldSupportingText field={field} errors={errors} error={error} highlighted={highlighted} />
+        ) : null}
+        {children}
+    </ScreenWrapper.Section>
+);
+
+// The search itself. It hands its host its `ref` before the fields after it hand theirs, so in a form it registers in
+// its place, and the focus goes to the first field refused from top to bottom (FormFieldRefsContext).
+const PlaceSearch = ({
     title,
     mode,
     placeholder,
@@ -45,7 +63,6 @@ const AutoCompleteInput = ({
     onChangeText,
     locationPermissionStatus,
     onCallMapPicker,
-    error,
     loading = false,
     ref: hostRef,
 }) => {
@@ -103,52 +120,45 @@ const AutoCompleteInput = ({
     };
 
     return (
-        <ScreenWrapper.Section title={outlined ? undefined : localized(title)}>
-            <GooglePlacesAutocomplete
-                ref={ref}
-                predefinedPlaces={gpsPlaces}
-                predefinedPlacesAlwaysVisible
-                icon={icon}
-                placeholder={placeholder}
-                onPress={onPress}
-                onClear={onClear}
-                textInputProps={{
-                    autoCapitalize: 'none',
-                    autoCorrect: false,
-                    onFocus: () => {
-                        isFocusedRef.current = true;
-                        onFocus?.();
-                    },
-                    onBlur: () => {
-                        isFocusedRef.current = false;
-                        onBlur?.();
-                    },
-                    onChangeText: onTextChange,
-                    ...(outlined ? outlinedInputProps : searchbarProps),
-                }}
-                // Places API (New) Autocomplete, on the phone and on the web alike: it answers browsers directly, so no
-                // proxy. The host's key (Config: react-native-config on the phone, configureComponents on the web),
-                // never one written here: each environment restricts its own.
-                query={{
-                    key: Config.GOOGLE_GEO_CODER_PLACE_API,
-                    components: countryComponents(),
-                }}
-                listViewDisplayed="true"
-                returnKeyType="search"
-                fetchDetails={false}
-                autoFillOnNotFound={true}
-                showGps={showGps}
-                showMapPicker={showMapPicker}
-                onCallMapPicker={onCallMapPicker}
-            />
-            {/* What the search met (the device could not tell where it is): the field's error, under it and
-                announced (MD3 Text fields › Error; messaging program A1). */}
-            {error ? (
-                <HelperText type="error" visible role="alert" testID="auto-complete-input-error">
-                    {error}
-                </HelperText>
-            ) : null}
-        </ScreenWrapper.Section>
+        <GooglePlacesAutocomplete
+            ref={ref}
+            predefinedPlaces={gpsPlaces}
+            predefinedPlacesAlwaysVisible
+            icon={icon}
+            placeholder={placeholder}
+            onPress={onPress}
+            onClear={onClear}
+            textInputProps={{
+                // The title is drawn beside the input, not tied to it: it names it (WCAG 2.2 SC 4.1.2; FormField).
+                accessibilityLabel: localized(title),
+                autoCapitalize: 'none',
+                autoCorrect: false,
+                onFocus: () => {
+                    isFocusedRef.current = true;
+                    onFocus?.();
+                },
+                onBlur: () => {
+                    isFocusedRef.current = false;
+                    onBlur?.();
+                },
+                onChangeText: onTextChange,
+                ...(outlined ? outlinedInputProps : searchbarProps),
+            }}
+            // Places API (New) Autocomplete, on the phone and on the web alike: it answers browsers directly, so no
+            // proxy. The host's key (Config: react-native-config on the phone, configureComponents on the web),
+            // never one written here: each environment restricts its own.
+            query={{
+                key: Config.GOOGLE_GEO_CODER_PLACE_API,
+                components: countryComponents(),
+            }}
+            listViewDisplayed="true"
+            returnKeyType="search"
+            fetchDetails={false}
+            autoFillOnNotFound={true}
+            showGps={showGps}
+            showMapPicker={showMapPicker}
+            onCallMapPicker={onCallMapPicker}
+        />
     );
 };
 

@@ -18,12 +18,13 @@ jest.mock('../CountryPicker', () => {
 jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 'ScreenWrapper.Section' } }));
 
 import React from 'react';
-import { TextInput } from 'react-native';
+import { Platform, TextInput } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Button, Provider } from 'react-native-paper';
+import { Button, HelperText, TextInput as PaperTextInput, Provider } from 'react-native-paper';
 
 import { appTheme } from '../../Theme/appTheme';
+import { FormFieldRefsContext } from '../FormField';
 import FormPhoneNumber from '../FormPhoneNumber';
 
 jest.useFakeTimers();
@@ -50,6 +51,60 @@ describe('Form.PhoneNumber with the package', () => {
 
         expect(onChangeText.mock.calls.at(-1)[0]).toBe('');
         act(() => tree.unmount());
+    });
+
+    // The host takes the focus to the first refused field by what registers here (FormFieldRefsContext); the package's
+    // own `focus` takes it to the number (owner, 2027-01-01).
+    it('registers the number with its host, which can take the focus to it', () => {
+        const fieldRefs = {};
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <FormFieldRefsContext.Provider value={fieldRefs}>
+                        <FormPhoneNumber value="" showSubmitButton={false} onChangeText={() => {}} />
+                    </FormFieldRefsContext.Provider>
+                </Provider>
+            );
+        });
+        const input = jest.spyOn(fieldRefs.phoneNumber.inputPhone, 'focus').mockImplementation(() => {});
+        fieldRefs.phoneNumber.focus();
+        expect(input).toHaveBeenCalledTimes(1);
+        act(() => tree.unmount());
+        expect(fieldRefs).toEqual({});
+    });
+
+    // MD3, Text fields › Error; WCAG technique ARIA21: the field itself is in error, not only the line under it.
+    it('marks the field in error with the server’s error, and ties their text to it on the web', () => {
+        jest.replaceProperty(Platform, 'OS', 'web');
+        const mountedWith = (errors) => {
+            let tree;
+            act(() => {
+                tree = renderer.create(
+                    <Provider theme={appTheme}>
+                        <FormPhoneNumber value="" showSubmitButton={false} onChangeText={() => {}} errors={errors} />
+                    </Provider>
+                );
+            });
+            const found = {
+                error: Boolean(tree.root.findByType(PaperTextInput).props.error),
+                invalid: tree.root.findByType(TextInput).props['aria-invalid'],
+                describedBy: tree.root.findByType(TextInput).props['aria-describedby'],
+                lineId: tree.root.findByType(HelperText).props.nativeID,
+            };
+            act(() => tree.unmount());
+            return found;
+        };
+        const fine = mountedWith([{ field: 'email', message: 'Not found' }]);
+        const refused = mountedWith([{ field: 'phoneNumber', message: 'Already in use' }]);
+        jest.restoreAllMocks();
+
+        expect(fine).toMatchObject({ error: false, invalid: undefined });
+        expect(refused).toMatchObject({ error: true, invalid: true });
+        for (const { describedBy, lineId } of [fine, refused]) {
+            expect(lineId).toBeTruthy();
+            expect(describedBy).toBe(lineId);
+        }
     });
 
     // The server compares the form's number with the one Firebase Auth verified, which is E.164: a national prefix

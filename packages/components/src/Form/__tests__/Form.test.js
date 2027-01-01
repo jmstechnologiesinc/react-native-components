@@ -20,9 +20,10 @@ import { appTheme } from '../../Theme/appTheme';
 // phone-input library imports this package's whole barrel back. (BusinessInfo
 // reaches it too since 0.5.5, through the address suggestions' library.)
 import BusinessInfo from '../FormBusinessInfo';
-import { FormFieldRefsContext } from '../FormField';
+import FormField, { FormFieldRefsContext } from '../FormField';
 import PersonInfo from '../FormPersonInfo';
 import FormSelectField from '../FormSelectField';
+import RequiredLabel from '../RequiredLabel';
 import VehicleInfo from '../FormVehicleInfo';
 import { drawnInput } from './__fixtures__/drawnInput';
 import { installSilentNetwork } from '../../../__tests__/__fixtures__/silentNetwork';
@@ -297,9 +298,14 @@ describe('Form.BusinessInfo', () => {
         expect(drawnInput(tree, 'Pasta').outlineColor).toBe(colors.outline);
     });
 
-    it('marks highlighted fields, industries included', () => {
-        const tree = render(<Form.BusinessInfo {...BUSINESS} highlightFields={['title', 'tin', 'industries']} />);
-        expect(changedCount(tree)).toBe(3);
+    it('marks highlighted fields, industries and the address search included', () => {
+        const highlightFields = ['title', 'tin', 'industries', 'location'];
+        const tree = render(<Form.BusinessInfo {...BUSINESS} highlightFields={highlightFields} />);
+        expect(changedCount(tree)).toBe(4);
+        expect(tree.root.findByType(AutoCompleteInput).props.highlighted).toBe(true);
+        // Refused, the address shows its error alone.
+        const errors = [{ field: 'location', message: 'Pick one from the list' }];
+        expect(changedCount(render(<Form.BusinessInfo {...BUSINESS} {...{ highlightFields, errors }} />))).toBe(3);
     });
 
     // P-3: the merchant's legal entity rides with the tax id.
@@ -395,7 +401,7 @@ describe('server errors on the forms', () => {
         expect(inError(tree, 'ABC123')).toBe(true);
     });
 
-    it('shows one line per error of a field', () => {
+    it('shows the first error of a field', () => {
         const tree = render(
             <Form.BusinessInfo
                 {...BUSINESS}
@@ -407,7 +413,7 @@ describe('server errors on the forms', () => {
                 ]}
             />
         );
-        expect(hostOf(tree, 'error.title')).toHaveLength(2);
+        expect(hostOf(tree, 'error.title')).toHaveLength(1);
         expect(hostOf(tree, 'error.tin')).toHaveLength(1);
         expect(hostOf(tree, 'error.industries')).toHaveLength(1);
         expect(inError(tree, 'Casa Nostra')).toBe(true);
@@ -429,15 +435,37 @@ describe('server errors on the forms', () => {
 
     // The host takes the focus to the first refused field by what registers here (FormFieldRefsContext); the address
     // search is not a FormField, so a refused address used to leave the focus where it was.
-    it('registers the store address search with the host, in its place among the fields', () => {
+    it('registers the store’s type picker and address search with the host, in their place among the fields', () => {
         const fieldRefs = {};
         render(
             <FormFieldRefsContext.Provider value={fieldRefs}>
                 <Form.BusinessInfo {...BUSINESS} />
             </FormFieldRefsContext.Provider>
         );
-        expect(Object.keys(fieldRefs).slice(0, 4)).toEqual(['title', 'description', 'location', 'line2']);
+        expect(Object.keys(fieldRefs).slice(0, 6)).toEqual([
+            'title',
+            'description',
+            'website',
+            'industries',
+            'location',
+            'line2',
+        ]);
         expect(typeof fieldRefs.location.focus).toBe('function');
+        expect(typeof fieldRefs.industries.focus).toBe('function');
+    });
+
+    // Paper's inputs hand over a new handle on every render and the address search does not: each keeps its place.
+    it('keeps every field in its place when the form renders again', () => {
+        const fieldRefs = {};
+        const form = (props) => (
+            <FormFieldRefsContext.Provider value={fieldRefs}>
+                <Form.BusinessInfo {...BUSINESS} {...props} />
+            </FormFieldRefsContext.Provider>
+        );
+        const tree = render(form());
+        const order = Object.keys(fieldRefs);
+        act(() => tree.update(<Provider theme={appTheme}>{form({ storeTitle: 'Another name' })}</Provider>));
+        expect(Object.keys(fieldRefs)).toEqual(order);
     });
 
     it('ignores errors of fields the form does not render', () => {
@@ -514,14 +542,28 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(values).toEqual(['Car', '2021', 'Toyota', 'Camry', 'Silver', 'SMPL001', 'US-MA', '0SAMPLE0VIN000001']);
     });
 
-    it('says the VIN is optional until the host says this vehicle type needs it', () => {
-        const labelled = (catalog, label) =>
+    it('marks the VIN required only when this vehicle type needs it, never a view that only shows it', () => {
+        const vinOf = (props) =>
+            render(<Form.VehicleInfo {...CATALOG_VEHICLE} {...props} inputActionHandler={() => {}} />).root.findAll(
+                (node) => node.props.field === 'vin' && node.props.label
+            )[0].props;
+        const needed = { ...CATALOG, vinRequired: true };
+        for (const vin of [vinOf({ catalog: CATALOG }), vinOf({ catalog: needed, readOnly: true })]) {
+            expect([vin.label, vin.helper]).toEqual(['VIN', undefined]);
+        }
+        const vin = vinOf({ catalog: needed });
+        expect(vin.label.type).toBe(RequiredLabel);
+        expect(vin.label.props.children).toBe('VIN');
+        expect([vin.accessibilityLabel, vin.helper]).toEqual(['VIN', undefined]);
+    });
+
+    it('heads the plate and the VIN as a section of their own, which a vehicle declared by its type has not', () => {
+        const headings = (catalog) =>
             render(
                 <Form.VehicleInfo {...CATALOG_VEHICLE} catalog={catalog} inputActionHandler={() => {}} />
-            ).root.findAll((node) => node.props.label === localized(label)).length > 0;
-        expect(labelled(CATALOG, 'vinOptional')).toBe(true);
-        expect(labelled({ ...CATALOG, vinRequired: true }, 'vin')).toBe(true);
-        expect(labelled({ ...CATALOG, vinRequired: true }, 'vinOptional')).toBe(false);
+            ).root.findAll((node) => node.props.title === localized('licensePlateAndVin')).length;
+        expect(headings(CATALOG)).toBeGreaterThan(0);
+        expect(headings({ ...CATALOG, typeOnly: true })).toBe(0);
     });
 
     describe('the chain type → year → make → model', () => {
@@ -529,8 +571,16 @@ describe('Form.VehicleInfo with the catalogue', () => {
             { value: '2022', label: '2022' },
             { value: '2021', label: '2021' },
         ];
-        const lockedOf = (tree, field) => tree.root.findAll((node) => node.props.testID === `vehicle.${field}.awaiting`);
-        const noChoice = { vehicleType: undefined, year: '', makeId: undefined, make: '', modelId: undefined, model: '' };
+        const lockedOf = (tree, field) =>
+            tree.root.findAll((node) => node.props.testID === `vehicle.${field}.awaiting`);
+        const noChoice = {
+            vehicleType: undefined,
+            year: '',
+            makeId: undefined,
+            make: '',
+            modelId: undefined,
+            model: '',
+        };
 
         it('picks the year from catalog.years, and reports it as text', () => {
             const reported = [];
@@ -623,8 +673,8 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 'vehicle.make'
             );
             // The text sits under make only, as supporting text, not as an error.
-            expect(tree.root.findAll((node) => node.props.testID === 'vehicle.make.hint')[0].props.type).toBe('info');
-            expect(tree.root.findAll((node) => node.props.testID === 'vehicle.model.hint')).toHaveLength(0);
+            expect(tree.root.findAll((node) => node.props.testID === 'helper.make')[0].props.type).toBe('info');
+            expect(tree.root.findAll((node) => node.props.testID === 'helper.model')).toHaveLength(0);
             expect(JSON.stringify(tree.toJSON())).toContain(localized('vehicleNotInCatalog'));
             // A read-only view shows what is stored, as before.
             const shown = unlisted({ readOnly: true });
@@ -665,7 +715,9 @@ describe('Form.VehicleInfo with the catalogue', () => {
                 tree.root.findAllByType(TextInput.Icon).filter((icon) => typeof icon.props.icon === 'function');
             const reading = years({ loading: true });
             // Past MD3's instant wait, the indicator sits in the year's trailing slot; make has nothing being read for it.
-            expect(reading.root.findAll((node) => node.props.testID === 'vehicle.year.loading').length).toBeGreaterThan(0);
+            expect(reading.root.findAll((node) => node.props.testID === 'vehicle.year.loading').length).toBeGreaterThan(
+                0
+            );
             act(() => jest.advanceTimersByTime(1000));
             expect(waits(reading)).toHaveLength(1);
             expect(lockedOf(reading, 'make').length).toBeGreaterThan(0);
@@ -678,7 +730,15 @@ describe('Form.VehicleInfo with the catalogue', () => {
 
         it('locks make until there is a year even when the year is typed, as a read-only view waits for nothing', () => {
             const typed = (props) =>
-                render(<Form.VehicleInfo {...noChoice} vehicleType="car" catalog={CATALOG} {...props} inputActionHandler={() => {}} />);
+                render(
+                    <Form.VehicleInfo
+                        {...noChoice}
+                        vehicleType="car"
+                        catalog={CATALOG}
+                        {...props}
+                        inputActionHandler={() => {}}
+                    />
+                );
             expect(lockedOf(typed({}), 'make').length).toBeGreaterThan(0);
             expect(lockedOf(typed({ year: '2021' }), 'make')).toHaveLength(0);
             expect(lockedOf(typed({ readOnly: true }), 'make')).toHaveLength(0);
@@ -761,11 +821,15 @@ describe('Form.VehicleInfo with the catalogue', () => {
             { value: 'DO', label: 'Dominican Republic (DO)' },
         ];
         const tree = render(
-            <Form.VehicleInfo {...CATALOG_VEHICLE} catalog={{ ...CATALOG, plateRegions }} inputActionHandler={() => {}} />
+            <Form.VehicleInfo
+                {...CATALOG_VEHICLE}
+                catalog={{ ...CATALOG, plateRegions }}
+                inputActionHandler={() => {}}
+            />
         );
-        const [field] = tree.root.findAllByType(FormSelectField).filter(
-            (node) => node.props.testID === 'vehicle.licensePlateRegion'
-        );
+        const [field] = tree.root
+            .findAllByType(FormSelectField)
+            .filter((node) => node.props.testID === 'vehicle.licensePlateRegion');
         expect(field).toBeDefined();
         expect(field.props.label).not.toMatch(/US-MA|\bDO\b/);
     });
@@ -908,7 +972,9 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(fields.map(({ error }) => Boolean(error))).toEqual([true, false]);
         const withServerError = unread({ errors: [{ field: 'model', code: 'required' }] });
         expect(
-            withServerError.root.findAll((node) => Array.isArray(node.props.errors)).map((node) => node.props.errors)
+            withServerError.root
+                .findAll((node) => node.type === FormField && Array.isArray(node.props.errors))
+                .map((node) => node.props.errors)
         ).not.toContainEqual(expect.arrayContaining([expect.objectContaining({ field: 'make' })]));
         // No wait is drawn, even while the host retries.
         const retrying = unread({ loading: true });
@@ -942,15 +1008,13 @@ describe('Form.VehicleInfo with the catalogue', () => {
         expect(retries.map((node) => node.props.mode)).toEqual(['text']);
         act(() => retries[0].props.onPress());
         expect(onCatalogRetry).toHaveBeenCalledTimes(1);
-        // Make's section holds its error text and then the Retry, beside the field that failed.
-        const makeSection = tree.root.find(
-            (node) =>
-                node.props.children &&
-                node.findAll((child) => child.props.testID === 'error.make').length > 0 &&
-                node.findAll((child) => child.props.testID === 'vehicle.model.unread').length === 0 &&
-                node.findAll((child) => child.props.testID === 'vehicle.catalog.retry').length > 0
-        );
-        expect(makeSection).toBeDefined();
+        // Make's error text and then the Retry, beside the field that failed: before model.
+        const drawn = ['error.make', 'vehicle.catalog.retry', 'vehicle.model.unread'];
+        const inOrder = tree.root
+            .findAll((node) => drawn.includes(node.props.testID))
+            .map((node) => node.props.testID)
+            .filter((testID, index, all) => all.indexOf(testID) === index);
+        expect(inOrder).toEqual(drawn);
     });
 
     it('shows a stored make the slice no longer lists by its name', () => {
