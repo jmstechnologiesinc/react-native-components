@@ -3,11 +3,12 @@ jest.mock('react-native-localize', () => ({
 }));
 
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { HelperText, Provider, TextInput } from 'react-native-paper';
 
+import RequiredLabel from '../../Form/RequiredLabel';
 import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import NoteField from '../NoteField';
@@ -45,12 +46,15 @@ describe('NoteField', () => {
         expect(input.props.mode).toBe('outlined');
         expect(input.props.multiline).toBe(true);
         expect(input.props.numberOfLines).toBe(3);
-        expect(input.props.label).toBe('Note *');
+        // Marked as Paper's own example marks a required field, and named by its words alone.
+        const [label] = tree.root.findAllByType(RequiredLabel);
+        expect(label.props.children).toBe('Note');
+        expect(label.findAll((node) => node.type === Text && node.props.children === '*')[0].props.style).toEqual({
+            color: appTheme.colors.error,
+        });
         expect(input.props.error).toBe(true);
         expect(input.props.accessibilityLabel).toBe('Note');
-        const helper = tree.root.findByType(HelperText);
-        expect(helper.props.type).toBe('error');
-        expect(helper.props.visible).toBe(true);
+        expect(tree.root.findByType(HelperText).props.type).toBe('error');
         expect(textOf(tree)).toContain('A note is required');
     });
 

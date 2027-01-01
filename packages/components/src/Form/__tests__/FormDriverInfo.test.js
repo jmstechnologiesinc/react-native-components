@@ -63,6 +63,15 @@ describe('Form.DriverInfo', () => {
         expect(tree.root.findAllByType(TextInput.Icon)).toHaveLength(2);
     });
 
+    // daxir-qa #478: the sign-up asks no licence number.
+    it('drops the licence number under showLicenseNumber={false}, and only it', () => {
+        const fieldsOf = (tree) => [
+            ...new Set(tree.root.findAll(({ props }) => typeof props.field === 'string').map(({ props }) => props.field)),
+        ];
+        expect(fieldsOf(render(<DriverInfo {...DRIVER} />))).toEqual(['licenseNumer', 'dateofBirth', 'ssn']);
+        expect(fieldsOf(render(<DriverInfo {...DRIVER} showLicenseNumber={false} />))).toEqual(['dateofBirth', 'ssn']);
+    });
+
     it('shows every field read-only and shows the date it is given under readOnly', () => {
         const tree = render(<DriverInfo {...DRIVER} dateOfBirth="01/02/90" readOnly />);
         expect(tree.root.findAllByType(Banner)).toHaveLength(0);
@@ -84,9 +93,20 @@ describe('Form.DriverInfo', () => {
         expect([date.placeholder, date.keyboardType, date.maxLength]).toEqual(['MM/DD/YYYY', 'numeric', 10]);
     });
 
-    it('names the four-digit format the server takes in the label, which stays while typing (daxir-qa #366)', () => {
-        expect(dateField(render(<DriverInfo {...DRIVER} />)).label).toBe('Date of birth (MM/DD/YYYY)');
-        expect(dateField(render(<DriverInfo {...DRIVER} readOnly />)).label).toBe('Date of birth (MM/DD/YYYY)');
+    it('names the four-digit format the server takes in the placeholder alone, never under the field (daxir-qa #366)', () => {
+        const editable = dateField(render(<DriverInfo {...DRIVER} />));
+        expect([editable.label, editable.placeholder, editable.helper]).toEqual([
+            'Date of birth',
+            'MM/DD/YYYY',
+            undefined,
+        ]);
+        const locked = dateField(render(<DriverInfo {...DRIVER} readOnly />));
+        expect([locked.label, locked.placeholder, locked.helper]).toEqual(['Date of birth', undefined, undefined]);
+    });
+
+    it('heads its section while it is filled in; a read-only one leaves the heading to its reader', () => {
+        expect(textOf(render(<DriverInfo {...DRIVER} />))).toContain('Driver details');
+        expect(textOf(render(<DriverInfo {...DRIVER} readOnly />))).not.toContain('Driver details');
     });
 
     it('marks the highlighted fields and shows the server errors under theirs', () => {

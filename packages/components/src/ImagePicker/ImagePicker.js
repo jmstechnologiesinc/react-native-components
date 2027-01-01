@@ -4,6 +4,7 @@ export {
     PHOTO_CAPTURE_OPTIONS,
     PHOTO_MIN_SIDE,
     PHOTO_MAX_BYTES,
+    isFileReadable,
     isPhotoLargeEnough,
     isPhotoSmallEnough,
 } from './ImagePickerAPI';

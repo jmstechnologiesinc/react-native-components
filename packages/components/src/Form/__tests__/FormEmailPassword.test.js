@@ -13,7 +13,9 @@ import renderer, { act } from 'react-test-renderer';
 import { Button, HelperText, Provider, TextInput } from 'react-native-paper';
 
 import { localized } from '../../Localization/Localization';
+import ScreenWrapper from '../../ScreenWrapper';
 import { appTheme } from '../../Theme/appTheme';
+import EmailPasswordFields from '../EmailPasswordFields';
 import FormEmailPassword from '../FormEmailPassword';
 import FormField, { FormFieldRefsContext } from '../FormField';
 
@@ -21,6 +23,8 @@ import FormField, { FormFieldRefsContext } from '../FormField';
 jest.useFakeTimers();
 
 const LINE = "This email comes from your Google account and can't be changed here.";
+
+const linesOf = (node) => node.findAllByType(HelperText).map(({ props }) => props.children);
 
 const emailSectionOf = (props) => {
     let tree;
@@ -38,7 +42,7 @@ const emailSectionOf = (props) => {
         );
     });
     const [section] = tree.root.findAllByType('ScreenWrapper.Section');
-    const helperTexts = section.findAllByType(HelperText).map((helperText) => helperText.props.children);
+    const helperTexts = linesOf(section);
     const { disabled } = section.findByType(TextInput).props;
     act(() => {
         tree.unmount();
@@ -46,6 +50,41 @@ const emailSectionOf = (props) => {
     });
     return { helperTexts, disabled };
 };
+
+// As Form.PhoneNumberField is the phone's: the host places them in the group they belong to (the app's login details).
+describe('Form.EmailPasswordFields', () => {
+    it('are the form’s own fields and reset, with no section and no sign-in', () => {
+        const fieldsOf = (element) => {
+            let tree;
+            act(() => {
+                tree = renderer.create(<Provider theme={appTheme}>{element}</Provider>);
+            });
+            const drawn = {
+                fields: tree.root.findAllByType(FormField).map(({ props }) => props.field),
+                buttons: tree.root.findAllByType(Button).map(({ props }) => props.children),
+                sections: tree.root.findAllByType(ScreenWrapper.Section).length,
+            };
+            act(() => {
+                tree.unmount();
+                jest.runOnlyPendingTimers();
+            });
+            return drawn;
+        };
+        const drawn = {
+            fields: ['email', 'password', 'passwordConfirm'],
+            buttons: [localized('resetPassword')],
+        };
+
+        expect(fieldsOf(<EmailPasswordFields showResetPassword inputActionHandler={() => {}} />)).toEqual({
+            ...drawn,
+            sections: 0,
+        });
+        expect(fieldsOf(<FormEmailPassword showResetPassword inputActionHandler={() => {}} />)).toEqual({
+            ...drawn,
+            sections: 1,
+        });
+    });
+});
 
 describe('Form.EmailPassword', () => {
     it('shows no line under the email by default', () => {
@@ -80,7 +119,6 @@ describe('Form.EmailPassword', () => {
             );
         });
         const fields = tree.root.findAllByType(FormField);
-        const linesOf = (field) => field.findAllByType(HelperText).map((helperText) => helperText.props.children);
         const errorOf = (field) => field.findAllByType(TextInput)[0].props.error === true;
         expect(fields.map(linesOf)).toEqual([['Write a valid email.'], [], ['They differ.']]);
         expect(fields.map(errorOf)).toEqual([true, false, true]);
@@ -158,6 +196,10 @@ describe('Form.EmailPassword', () => {
         });
         const reset = tree.root.findByType(Button);
         expect(StyleSheet.flatten(reset.props.style).alignSelf).toBe('flex-start');
+        // In the password's own section: no section's space between the field and its action.
+        const sections = tree.root.findAllByType(ScreenWrapper.Section);
+        expect(sections).toHaveLength(1);
+        expect(sections[0].findAllByType(Button)).toHaveLength(1);
         act(() => {
             tree.unmount();
             jest.runOnlyPendingTimers();
@@ -228,7 +270,7 @@ describe('Form.EmailPassword', () => {
         });
         const [input] = tree.root.findAll((node) => node.type === 'TextInput');
         const describedBy = input.props['aria-describedby'];
-        const helperId = tree.root.findByType(HelperText).props.nativeID;
+        const helperId = tree.root.findAllByType(HelperText)[0].props.nativeID;
         act(() => {
             tree.unmount();
             jest.runOnlyPendingTimers();

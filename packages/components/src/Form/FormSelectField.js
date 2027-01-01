@@ -74,7 +74,6 @@ const FormSelectField = ({
     return (
         <>
             <Pressable
-                ref={anchorRef}
                 onPress={open}
                 disabled={disabled}
                 accessibilityRole="button"
@@ -85,6 +84,8 @@ const FormSelectField = ({
                 {/* The input only draws the field; the press belongs to the whole row. */}
                 <View pointerEvents="none">
                     <FormField
+                        // The place the docked search opens over: the field's own, without the space around it.
+                        blockRef={anchorRef}
                         mode="outlined"
                         field={field}
                         errors={errors}

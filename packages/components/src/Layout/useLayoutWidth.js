@@ -16,6 +16,10 @@ import { useAvailableWidth } from './LayoutContext';
  * the padding it had, so it still follows its parents while hidden. Until a measurement stands (a renderer with no
  * layout, as tests'), the parents' width stands in (`useAvailableWidth`).
  *
+ * A view that is 0 wide when it should be measured (one born on that hidden screen) is watched until its first width,
+ * and no longer: nothing else would tell that its screen is shown again, its parents' width being the same. Only the
+ * web hides a screen that way, so the browser's ResizeObserver is enough; native has none and keeps the size.
+ *
  * @returns {[React.RefObject, number]} the ref to put on the view, and its width
  */
 export const useLayoutWidth = () => {
@@ -23,8 +27,18 @@ export const useLayoutWidth = () => {
     const available = useAvailableWidth();
     const [padding, setPadding] = useState(null);
     useLayoutEffect(() => {
-        const width = ref.current?.getBoundingClientRect?.().width;
-        if (width) setPadding(available - width);
+        const view = ref.current;
+        const measure = () => {
+            const width = view?.getBoundingClientRect?.().width;
+            if (width) setPadding(available - width);
+            return Boolean(width);
+        };
+        if (measure() || !view || typeof window === 'undefined' || !window.ResizeObserver) return undefined;
+        const observer = new window.ResizeObserver(() => {
+            if (measure()) observer.disconnect();
+        });
+        observer.observe(view);
+        return () => observer.disconnect();
     }, [available]);
     return [ref, padding === null ? available : Math.max(0, available - padding)];
 };

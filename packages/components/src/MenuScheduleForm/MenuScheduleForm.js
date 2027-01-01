@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 
 import { Pressable, View } from 'react-native';
 
-import { TextInput, IconButton, Button, HelperText, Switch } from 'react-native-paper';
+import { TextInput, IconButton, Button, Switch } from 'react-native-paper';
 import { en, es, registerTranslation, TimePickerModal } from 'react-native-paper-dates';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
+import { FieldBlock, FieldSupportingText } from '../Form/FormField';
 import ListItem from '../List/ListItem';
 import ListSubheader from '../List/ListSubheader';
 import { currentLocale, localized } from '../Localization/Localization';
@@ -133,7 +134,8 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
         const problem = rangeProblem(schedule, day, index);
 
         return (
-            <View key={`${day}-${index}`}>
+            // The range's two times are one field of the form, with one line under them: what is wrong is the range's.
+            <FieldBlock key={`${day}-${index}`}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <TimeField
                         label={localized('startTime')}
@@ -157,8 +159,8 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
                         onPress={() => onChange(withRangeRemoved(schedule, day, index))}
                     />
                 </View>
-                {problem ? <HelperText type="error">{localized(RANGE_PROBLEM_TEXT[problem])}</HelperText> : null}
-            </View>
+                <FieldSupportingText error={problem ? localized(RANGE_PROBLEM_TEXT[problem]) : null} />
+            </FieldBlock>
         );
     };
 
@@ -170,11 +172,11 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
                 <ListSubheader>{localized(day)}</ListSubheader>
 
                 {ranges.length === 0 ? (
-                    <HelperText style={{ marginTop: -appTheme.spacing.x2 }}>{localized('menuClosed')}</HelperText>
+                    <FieldSupportingText helper={localized('menuClosed')} />
                 ) : (
                     ranges.map(renderRange(day))
                 )}
-                {overlapping.includes(day) ? <HelperText>{localized('menuHoursOverlap')}</HelperText> : null}
+                {overlapping.includes(day) ? <FieldSupportingText helper={localized('menuHoursOverlap')} /> : null}
 
                 <Button
                     icon={MATERIAL_ICONS.add}
@@ -198,7 +200,7 @@ const MenuScheduleForm = ({ schedule, onChange }) => {
             {openAllDay ? null : (
                 <>
                     {DAYS_OF_WEEK.map(renderDay)}
-                    <HelperText>{localized('menuHoursFormatHelp')}</HelperText>
+                    <FieldSupportingText helper={localized('menuHoursFormatHelp')} />
                 </>
             )}
         </View>

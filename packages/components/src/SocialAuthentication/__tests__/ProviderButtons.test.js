@@ -36,6 +36,8 @@ describe('the providers’ sign-in buttons', () => {
         const button = tree.root.findByType(Button);
         expect(button.props.mode).toBe('outlined');
         expect(styleOf(button)).toEqual({ backgroundColor: '#FFFFFF', borderColor: stroke });
+        // MD3's 40 dp, its 1 dp outline included (owner, 2027-01-01).
+        expect(button.props.contentStyle.height + 2).toBe(40);
         const label = tree.root.findByType(Text);
         expect(label.props.children).toBe(localized(title));
         expect(styleOf(label)).toMatchObject({ color: text, fontSize });

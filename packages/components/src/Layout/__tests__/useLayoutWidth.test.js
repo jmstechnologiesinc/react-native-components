@@ -70,6 +70,69 @@ describe('useLayoutWidth', () => {
         act(() => tree.unmount());
     });
 
+    describe('born on a hidden screen (daxir-qa #502)', () => {
+        // The browser's ResizeObserver, told by hand when the view's size changes.
+        let observers;
+        beforeEach(() => {
+            observers = [];
+            global.ResizeObserver = class {
+                constructor(onResize) {
+                    this.onResize = onResize;
+                    this.isWatching = false;
+                    observers.push(this);
+                }
+
+                observe() {
+                    this.isWatching = true;
+                }
+
+                disconnect() {
+                    this.isWatching = false;
+                }
+            };
+        });
+        afterEach(() => {
+            delete global.ResizeObserver;
+        });
+        const resize = (width) => {
+            laidOut = width;
+            act(() => observers.filter(({ isWatching }) => isWatching).forEach(({ onResize }) => onResize()));
+        };
+
+        it('takes its own width when its screen is shown, and is not watched after that', () => {
+            let tree;
+            act(() => {
+                tree = renderer.create(given(600), { createNodeMock });
+            });
+            expect(widths[widths.length - 1]).toBe(600);
+
+            resize(0);
+            expect(observers.some(({ isWatching }) => isWatching)).toBe(true);
+            resize(160);
+            expect(widths[widths.length - 1]).toBe(160);
+            expect(observers.some(({ isWatching }) => isWatching)).toBe(false);
+            act(() => tree.unmount());
+        });
+
+        it('a view measured at once is never watched; one that leaves while hidden is let go', () => {
+            laidOut = 568;
+            let tree;
+            act(() => {
+                tree = renderer.create(given(600), { createNodeMock });
+            });
+            expect(observers).toHaveLength(0);
+            act(() => tree.unmount());
+
+            laidOut = 0;
+            act(() => {
+                tree = renderer.create(given(600), { createNodeMock });
+            });
+            expect(observers).toHaveLength(1);
+            act(() => tree.unmount());
+            expect(observers[0].isWatching).toBe(false);
+        });
+    });
+
     it("takes its parents' width where nothing is laid out", () => {
         let tree;
         act(() => {

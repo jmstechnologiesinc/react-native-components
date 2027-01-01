@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { HelperText } from 'react-native-paper';
+import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import ScreenWrapper from '../ScreenWrapper';
 import NestedOptionPicker from './NestedOptionPicker';
 import DecisionDialog from '../DecisionDialog/DecisionDialog';
@@ -7,6 +7,8 @@ import { localized } from '../Localization/Localization';
 import { EmptyState, ErrorState, LoadingState } from '../States/States';
 import ButtonWrapper from '../ButtonWrapper/ButtonWrapper';
 import ChipList from '../ChipList/ChipList';
+import { FieldSupportingText, useFormFieldRef } from '../Form/FormField';
+import { isWeb } from '../accessibility';
 import { appTheme } from '../Theme/appTheme';
 
 /**
@@ -21,6 +23,13 @@ import { appTheme } from '../Theme/appTheme';
  * `readOnly` (additive; the partner console) shows the picked options as plain chips: nothing to pick,
  * remove or open — no «pick» button, no dialog, and no help text, which tells whoever picks how to
  * pick. With `isDisabled` as well, the chips are disabled.
+ *
+ * `field`, `errors` (`{field, code, message?}`) and `highlighted`, in a form: the picker is that field of it, as
+ * `FormField` and the address search are (owner, 2027-01-01). Its error takes the help's place on the one line under
+ * it (`FieldSupportingText`), and the space below is a field's (`FieldBlock`); above, its button's own height already
+ * stands it off the title. Refused, it takes the focus in its place among the form's fields (`FormFieldRefsContext`),
+ * on its pick button: from script on the web, which scrolls to it; the screen reader's on the phone, where a button
+ * takes no other.
  *
  * With no option to show, the dialog says why, never an endless, unnamed wait (MD3 Loading indicator: a wait names
  * its process; States): while the host still reads them (`isLoadingOptions`), the wait named `loadingLabel`; when
@@ -40,10 +49,12 @@ function OptionPickerActionSheet({
     preSelectedOptions = [],
     multiple = true,
     helpText,
+    field,
+    errors,
+    highlighted = false,
     addButtonTitle = localized('pick'),
     chipListTitle = localized('categories'),
     titleStyle,
-    helperTextStyle,
     buttonWrapperStyle,
     onShowActionSheetPress,
     chipListOptionTitle,
@@ -52,6 +63,18 @@ function OptionPickerActionSheet({
 }) {
     const [visible, setVisible] = useState(false);
     const [selectedOptions, setSelectedOptions] = useState(preSelectedOptions);
+    // A refusal arrives while the form still holds its controls disabled for the save, and a disabled button takes no
+    // focus: it is taken once the button is enabled again.
+    const pickRef = useRef(null);
+    const [isFocusDue, setIsFocusDue] = useState(false);
+    useImperativeHandle(useFormFieldRef(field), () => ({ focus: () => setIsFocusDue(true) }), []);
+    useEffect(() => {
+        if (!isFocusDue || isDisabled) return;
+        setIsFocusDue(false);
+        if (!pickRef.current) return;
+        if (isWeb()) pickRef.current.focus();
+        else AccessibilityInfo.sendAccessibilityEvent(pickRef.current, 'focus');
+    }, [isFocusDue, isDisabled]);
 
     const handleOptionPress = (option) => {
         let updatedOptions;
@@ -104,14 +127,18 @@ function OptionPickerActionSheet({
                         title={addButtonTitle}
                         isDisabled={isDisabled}
                         onPress={showDialog}
+                        touchableRef={pickRef}
                         style={[{ marginLeft: 0 }, buttonWrapperStyle]}
                     />
                 )}
-                {helpText && !readOnly ? (
-                    <HelperText style={helperTextStyle} padding="none">
-                        {helpText}
-                    </HelperText>
-                ) : null}
+                <View style={styles.line}>
+                    <FieldSupportingText
+                        field={field}
+                        errors={errors}
+                        highlighted={highlighted}
+                        helper={readOnly ? undefined : helpText}
+                    />
+                </View>
             </ScreenWrapper.Section>
 
             {readOnly ? null : (
@@ -153,5 +180,11 @@ function OptionPickerActionSheet({
         </>
     );
 }
+
+const styles = StyleSheet.create({
+    line: {
+        marginBottom: appTheme.spacing.x2,
+    },
+});
 
 export default OptionPickerActionSheet;

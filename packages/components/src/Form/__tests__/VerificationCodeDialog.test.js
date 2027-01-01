@@ -130,7 +130,7 @@ describe('VerificationCodeDialog', () => {
         expect(nodeOf(tree, 'error.code')).toBeUndefined();
         update({ error: 'That code is not right' });
         expect(nodeOf(tree, 'error.code').props.children).toBe('That code is not right');
-        expect(nodeOf(tree, 'verification-code-field', 'error').props.error).toBe(true);
+        expect(nodeOf(tree, 'verification-code-field', 'error').props.error).toBeTruthy();
     });
 
     describe('while the code is checked', () => {

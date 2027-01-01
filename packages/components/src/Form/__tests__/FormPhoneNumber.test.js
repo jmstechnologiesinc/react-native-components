@@ -15,7 +15,7 @@ jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 
-import { Provider } from 'react-native-paper';
+import { HelperText, Provider } from 'react-native-paper';
 
 import { appTheme } from '../../Theme/appTheme';
 import FormPhoneNumber from '../FormPhoneNumber';
@@ -64,6 +64,25 @@ describe('Form.PhoneNumber', () => {
         // The catalogue is not loaded under jest: localized() gives the key.
         expect(texts.map((node) => node.props.children)).toContain('phoneVerificationCodeAgreement');
         act(() => tree.unmount());
+    });
+
+    // C-25; MD3, Text fields › Guidelines › Error text: the error takes the helper text's place.
+    it("puts the server's error on the number in place of the agreement", () => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <FormPhoneNumber
+                        value="+15555550100"
+                        errors={[{ field: 'phoneNumber', message: 'Already in use' }]}
+                        onChangeText={() => {}}
+                    />
+                </Provider>
+            );
+        });
+        const lines = tree.root.findAllByType(HelperText).map(({ props }) => props.children);
+        act(() => tree.unmount());
+        expect(lines).toEqual(['Already in use']);
     });
 
     // daxir-qa #426: the input reports its dial code alone ('+1') once the number is erased (`dialCode + number`). A

@@ -1,8 +1,7 @@
 import React from 'react';
 import { Image, Platform } from 'react-native';
 
-import { Button } from 'react-native-paper';
-
+import FormButton from '../Form/FormButton';
 import { localized } from '../Localization/Localization';
 import { useInstantWait } from '../useInstantWait';
 
@@ -26,10 +25,11 @@ const GOOGLE_LOGO_GAP = Platform.select({ ios: 12, default: 10 });
 const PAPER_ICON_OVERLAP = 16;
 const GOOGLE_TITLE_STYLE = Object.freeze({ marginLeft: PAPER_ICON_OVERLAP + GOOGLE_LOGO_GAP });
 // Apple's logo for a 40 pt button (appleid.cdn-apple.com/appleid/button/logo, 4x; «Incorporating Sign in with Apple
-// into other platforms»). The file is as tall as the button and is not cropped (HIG): its own padding places the logo.
+// into other platforms»). The file is as tall as the button (HIG), whose outline lies on the file's blank edge: its own
+// padding places the logo.
 const APPLE_LOGO = Object.freeze({ source: require('./assets/apple-logo.png'), size: 40 });
 
-// HIG: the title of a custom button is 43% of its height, 17 of Paper's 40.
+// HIG: the title of a custom button is 43% of its height, 17 of 40.
 const APPLE_TITLE_SIZE = 17;
 
 // A function, since Paper tints an image it is given to the button's colour.
@@ -48,7 +48,7 @@ const AppleLogo = brandLogo(APPLE_LOGO);
 const ProviderButton = ({ colors, logo, titleStyle, isLoading = false, onPress, children }) => {
     const isPastInstant = useInstantWait(isLoading);
     return (
-        <Button
+        <FormButton
             mode="outlined"
             icon={logo}
             textColor={colors.text}
@@ -59,7 +59,7 @@ const ProviderButton = ({ colors, logo, titleStyle, isLoading = false, onPress, 
             onPress={onPress}
         >
             {children}
-        </Button>
+        </FormButton>
     );
 };
 

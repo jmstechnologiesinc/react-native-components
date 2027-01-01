@@ -1,12 +1,12 @@
 import React from 'react';
-import { HelperText } from 'react-native-paper';
 
 import { FIELD_MAX_LENGTH } from '@jmstechnologiesinc/commons';
 
 import { localized } from '../Localization/Localization';
 
+import ScreenWrapper from '../ScreenWrapper';
+
 import FormField, { isHighlighted } from './FormField';
-import FormFields from './FormFields';
 
 const FormPersonInfo = ({
     firstName,
@@ -30,7 +30,7 @@ const FormPersonInfo = ({
     const disabled = Boolean(isDisabled);
 
     return (
-        <FormFields title={localized('contactDetails')}>
+        <ScreenWrapper.Section title={localized('personalDetails')}>
             <FormField
                 mode="outlined"
                 field="firstName"
@@ -48,26 +48,20 @@ const FormPersonInfo = ({
                 onChangeText={(text) => inputActionHandler('firstName', text)}
             />
 
-            <>
-                <FormField
-                    mode="outlined"
-                    field="lastName"
-                    errors={errors}
-                    highlighted={isHighlighted(highlightFields, 'lastName')}
-                    disabled={disabled}
-                    readOnly={readOnly}
-                    label={localized('lastName')}
-                    value={lastName}
-                    autoCapitalize="words"
-                    {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.LAST_NAME })}
-                    onChangeText={(text) => inputActionHandler('lastName', text)}
-                />
-                {lastNameHelperText ? (
-                    <HelperText type="info" padding="none" testID="helper.lastName">
-                        {lastNameHelperText}
-                    </HelperText>
-                ) : null}
-            </>
+            <FormField
+                mode="outlined"
+                field="lastName"
+                errors={errors}
+                highlighted={isHighlighted(highlightFields, 'lastName')}
+                disabled={disabled}
+                readOnly={readOnly}
+                label={localized('lastName')}
+                value={lastName}
+                autoCapitalize="words"
+                {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.LAST_NAME })}
+                onChangeText={(text) => inputActionHandler('lastName', text)}
+                helper={lastNameHelperText}
+            />
 
             {showEmailInput ? (
                 <FormField
@@ -102,7 +96,7 @@ const FormPersonInfo = ({
                     onChangeText={(text) => inputActionHandler('phoneNumber', text)}
                 />
             ) : null}
-        </FormFields>
+        </ScreenWrapper.Section>
     );
 };
 

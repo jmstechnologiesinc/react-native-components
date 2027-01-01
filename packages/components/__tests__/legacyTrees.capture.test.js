@@ -17,6 +17,10 @@
 // `Form.VehicleInfo (vehicle form)` from `admin-app` @ 516446e (the form before C-22's catalogue props). The
 // `app path: …` cases (`__fixtures__/appPathCases.js`) from `main` @ 556ccd4, the code before the console's read-only
 // fix (alta y consola plan, phase 2), captured alone with `-t 'app path'`.
+//
+// One of them, `app path: Form.BusinessInfo (editable, server errors)`, is no longer that old tree: the owner changed
+// how the form looks (fields' helps and spaces, 2026-12-31 and 2027-01-01), so it was captured from the changed source
+// (`-t 'BusinessInfo \(editable'`) and guards that form from there on.
 import fs from 'fs';
 import path from 'path';
 

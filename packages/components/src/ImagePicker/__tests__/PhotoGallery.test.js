@@ -43,6 +43,20 @@ describe('ImagePicker.PhotoGallery', () => {
         expect(pick({ kind: 'product' })).toEqual([{ ...PICKED, kind: 'item', removeBackground: false }]);
     });
 
+    it('says «Changed» in the line of its help, never in one more', () => {
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <PhotoGallery photos={[]} onChange={() => {}} highlighted />
+                </Provider>
+            );
+        });
+        expect(tree.root.findAllByType(HelperText)).toHaveLength(1);
+        expect(JSON.stringify(tree.toJSON()).match(/global\.changed|"Changed"/g)).toHaveLength(1);
+        act(() => tree.unmount());
+    });
+
     it('adds any other photo as it is', () => {
         expect(pick({ kind: 'store' })).toEqual([PICKED]);
     });
@@ -60,17 +74,19 @@ describe('ImagePicker.PhotoGallery', () => {
             );
         });
         act(() => tree.root.findByType(ImagePickerAvatar).props.onChange(photo));
-        const helperType = tree.root.findByType(HelperText).props.type;
+        const { type: helperType, role, children } = tree.root.findByType(HelperText).props;
         act(() => tree.unmount());
-        return { onChange, helperType };
+        return { onChange, helperType, role, text: JSON.stringify(children) };
     };
 
     it.each(['product', 'store'])(
         '#154: a %s photo of 10 MiB or more is not added, its requirement shown as the error',
         (kind) => {
-            const { onChange, helperType } = pickOf({ ...PICKED, fileSize: PHOTO_MAX_BYTES }, { kind });
+            const { onChange, helperType, role } = pickOf({ ...PICKED, fileSize: PHOTO_MAX_BYTES }, { kind });
             expect(onChange).not.toHaveBeenCalled();
             expect(helperType).toBe('error');
+            // Announced as it appears, as every error line of a form (FieldSupportingText).
+            expect(role).toBe('alert');
         }
     );
 
@@ -79,5 +95,15 @@ describe('ImagePicker.PhotoGallery', () => {
         const unknown = pickOf(PICKED, { kind: 'store' });
         expect(unknown.onChange).toHaveBeenCalledWith([PICKED]);
         expect(unknown.helperType).toBe('info');
+    });
+
+    // daxir-qa #498: what the web picker hands for an image the browser cannot open (react-native-image-picker web.ts).
+    it.each(['product', 'store'])('#498: a %s file that cannot be opened is not added, and says so', (kind) => {
+        const unreadable = { uri: 'data:image/heic;base64,AAAA', width: 0, height: 0 };
+        const { onChange, helperType, role, text } = pickOf(unreadable, { kind });
+        expect(onChange).not.toHaveBeenCalled();
+        expect([helperType, role]).toEqual(['error', 'alert']);
+        // The text is the host's (appTranslations.js); here, with no host, its key.
+        expect(text).toContain('photoUnreadable');
     });
 });

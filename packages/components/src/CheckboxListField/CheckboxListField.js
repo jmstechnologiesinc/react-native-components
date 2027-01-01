@@ -78,7 +78,15 @@ const CheckboxListField = ({
                 ))
             )}
             {error ? (
-                <HelperText type="error" visible padding="none" testID={`${testID}-error`}>
+                // As every error line of a form (`FieldErrorText`): MD3's supporting text, announced as it appears.
+                <HelperText
+                    variant="bodySmall"
+                    type="error"
+                    visible
+                    padding="none"
+                    role="alert"
+                    testID={`${testID}-error`}
+                >
                     {error}
                 </HelperText>
             ) : null}
