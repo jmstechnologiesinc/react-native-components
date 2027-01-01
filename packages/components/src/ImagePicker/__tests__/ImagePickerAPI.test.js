@@ -3,7 +3,7 @@ import { Alert, Linking } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { PERMISSIONS, RESULTS, request } from 'react-native-permissions';
 
-import ImagePickerAPI, { PHOTO_MAX_BYTES, isPhotoSmallEnough } from '../ImagePickerAPI';
+import ImagePickerAPI, { PHOTO_MAX_BYTES, isFileReadable, isPhotoSmallEnough } from '../ImagePickerAPI';
 
 // Both are native modules. The permissions library publishes its own jest mock (every request granted unless a test
 // says otherwise); the picker publishes none, so its two launchers are stand-ins that answer what a test gives them.
@@ -210,5 +210,31 @@ describe('isPhotoSmallEnough', () => {
         expect(isPhotoSmallEnough(ASSET)).toBe(true);
         expect(isPhotoSmallEnough({ uri: 'blob:https://stg.daxir.com/1' })).toBe(true);
         expect(isPhotoSmallEnough(undefined)).toBe(true);
+    });
+});
+
+describe('isFileReadable', () => {
+    // The web picker's two answers (react-native-image-picker web.ts readFile): an image the browser opened, with its
+    // content only when asked for it, and one it could not open (`returnRaw`), whatever was asked.
+    const opened = { uri: 'data:image/jpeg;base64,AAAA', width: 1200, height: 900 };
+    const unopened = { uri: 'data:image/heic;base64,AAAA', width: 0, height: 0 };
+
+    it('#498: refuses what the browser could not open, for a document and for a photo alike', () => {
+        expect(isFileReadable(unopened)).toBe(false);
+    });
+
+    it('#498: refuses a file whose content was asked for and did not come, and an empty one', () => {
+        expect(isFileReadable({ ...opened, base64: null })).toBe(false);
+        expect(isFileReadable({ uri: 'blob:x', base64: '', type: 'application/pdf', fileSize: 0 })).toBe(false);
+    });
+
+    it('#498: takes a normal photo, with its content or without it, and a PDF, which reports no size', () => {
+        expect(isFileReadable({ ...opened, base64: 'AAAA' })).toBe(true);
+        expect(isFileReadable(opened)).toBe(true);
+        expect(isFileReadable({ uri: 'file:///insurance.pdf', base64: 'JVBERi0=', type: 'application/pdf' })).toBe(true);
+    });
+
+    it('leaves to the server a file the picker says nothing of', () => {
+        expect(isFileReadable({ uri: 'file:///photo.jpg' })).toBe(true);
     });
 });

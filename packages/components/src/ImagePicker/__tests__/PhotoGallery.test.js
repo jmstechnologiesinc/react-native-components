@@ -74,9 +74,9 @@ describe('ImagePicker.PhotoGallery', () => {
             );
         });
         act(() => tree.root.findByType(ImagePickerAvatar).props.onChange(photo));
-        const { type: helperType, role } = tree.root.findByType(HelperText).props;
+        const { type: helperType, role, children } = tree.root.findByType(HelperText).props;
         act(() => tree.unmount());
-        return { onChange, helperType, role };
+        return { onChange, helperType, role, text: JSON.stringify(children) };
     };
 
     it.each(['product', 'store'])(
@@ -95,5 +95,15 @@ describe('ImagePicker.PhotoGallery', () => {
         const unknown = pickOf(PICKED, { kind: 'store' });
         expect(unknown.onChange).toHaveBeenCalledWith([PICKED]);
         expect(unknown.helperType).toBe('info');
+    });
+
+    // daxir-qa #498: what the web picker hands for an image the browser cannot open (react-native-image-picker web.ts).
+    it.each(['product', 'store'])('#498: a %s file that cannot be opened is not added, and says so', (kind) => {
+        const unreadable = { uri: 'data:image/heic;base64,AAAA', width: 0, height: 0 };
+        const { onChange, helperType, role, text } = pickOf(unreadable, { kind });
+        expect(onChange).not.toHaveBeenCalled();
+        expect([helperType, role]).toEqual(['error', 'alert']);
+        // The text is the host's (appTranslations.js); here, with no host, its key.
+        expect(text).toContain('photoUnreadable');
     });
 });

@@ -66,6 +66,16 @@ export const isPhotoSmallEnough = (asset) => {
     return bytes === undefined || bytes < PHOTO_MAX_BYTES;
 };
 
+/**
+ * Whether the picker could open the file picked (daxir-qa #498), so the host can say so before a send the server would
+ * answer with «nothing was uploaded». On the web react-native-image-picker reports no error for an image the browser
+ * cannot open (damaged, a HEIC, a text named `.jpg`): it hands it as 0 × 0 and without the `base64` it was asked for
+ * (its `platforms/web.ts` `returnRaw`). So where the asset carries its content, that content tells; where it carries
+ * none (PHOTO_CAPTURE_OPTIONS asks for none), its size does. The file's name or type is never asked: either can lie.
+ */
+export const isFileReadable = (asset) =>
+    asset?.base64 === undefined ? !(asset?.width === 0 && asset?.height === 0) : Boolean(asset.base64);
+
 // react-native-image-picker's `errorCode` for a pick its platform refused for want of a permission; its other codes
 // (`camera_unavailable`, `others`) are failures a setting cannot fix.
 const PERMISSION_ERROR = 'permission';
