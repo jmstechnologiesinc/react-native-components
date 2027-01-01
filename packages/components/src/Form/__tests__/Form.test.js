@@ -1,11 +1,11 @@
 // C-25 — `readOnly` and `highlightFields` on the three forms the partner
 // console reuses, and the header-height crash that kept `BusinessInfo` out of
 // any screen without a navigator.
-import React from 'react';
+import React, { useState } from 'react';
 import { Platform } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
-import { Chip, Provider, TextInput } from 'react-native-paper';
+import { Chip, Provider, Searchbar, TextInput } from 'react-native-paper';
 
 import AutoCompleteInput from '../../AutoCompleteInput';
 import ButtonWrapper from '../../ButtonWrapper/ButtonWrapper';
@@ -219,6 +219,34 @@ describe('Form.BusinessInfo', () => {
             ['location', '2 Elm St, Boston, MA, USA'],
             ['location', ''],
         ]);
+    });
+
+    // daxir-qa #475: the store was saved at the picked address while another one was on screen.
+    it('#475: typing over the address drops it, and what is typed stays on screen', () => {
+        const BusinessInfoHost = () => {
+            const [location, setLocation] = useState(BUSINESS.location);
+            return (
+                <Form.BusinessInfo
+                    {...BUSINESS}
+                    location={location}
+                    inputActionHandler={(field, value) => field === 'location' && setLocation(value)}
+                />
+            );
+        };
+        const tree = render(<BusinessInfoHost />);
+        const search = () => tree.root.findByType(AutoCompleteInput).props;
+        const searchbar = () => tree.root.findByType(Searchbar).props;
+        // The address it opened with is no typing.
+        expect(search().value).toBe('1 Main St');
+
+        act(() => searchbar().onFocus());
+        act(() => searchbar().onChangeText('2 Elm'));
+        expect(search().value).toBe('');
+        expect(searchbar().value).toBe('2 Elm');
+
+        act(() => search().onPress({ description: '2 Elm St, Boston, MA, USA' }));
+        expect(search().value).toBe('2 Elm St, Boston, MA, USA');
+        expect(searchbar().value).toBe('2 Elm St, Boston, MA, USA');
     });
 
     // daxir-qa #406 (owner, 2026-12-19 and 2026-12-20): the phone is offered as a suggestion below its field, never

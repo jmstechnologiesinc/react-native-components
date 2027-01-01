@@ -342,6 +342,9 @@ const FormBusinessInfo = ({
                         predefinedPlaces={false}
                         showGps={false}
                         onPress={(place) => inputActionHandler('location', place.description ?? '')}
+                        // Typing over the picked address drops it, as the driver's (owner, G3, daxir-qa #230): the
+                        // store is never saved at an address other than the one on screen (daxir-qa #475).
+                        onChangeText={() => inputActionHandler('location', '')}
                         onClear={() => inputActionHandler('location', '')}
                     >
                         {floorField}
