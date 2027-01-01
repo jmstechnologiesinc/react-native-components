@@ -63,6 +63,15 @@ describe('Form.DriverInfo', () => {
         expect(tree.root.findAllByType(TextInput.Icon)).toHaveLength(2);
     });
 
+    // daxir-qa #478: the sign-up asks no licence number.
+    it('drops the licence number under showLicenseNumber={false}, and only it', () => {
+        const fieldsOf = (tree) => [
+            ...new Set(tree.root.findAll(({ props }) => typeof props.field === 'string').map(({ props }) => props.field)),
+        ];
+        expect(fieldsOf(render(<DriverInfo {...DRIVER} />))).toEqual(['licenseNumer', 'dateofBirth', 'ssn']);
+        expect(fieldsOf(render(<DriverInfo {...DRIVER} showLicenseNumber={false} />))).toEqual(['dateofBirth', 'ssn']);
+    });
+
     it('shows every field read-only and shows the date it is given under readOnly', () => {
         const tree = render(<DriverInfo {...DRIVER} dateOfBirth="01/02/90" readOnly />);
         expect(tree.root.findAllByType(Banner)).toHaveLength(0);

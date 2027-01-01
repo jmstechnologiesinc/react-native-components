@@ -25,7 +25,9 @@ import FormField, { isHighlighted } from './FormField';
 //
 // Additive, for a reader that must never see more than it is given (canon
 // §9.14): `showSsn={false}` drops the SSN field altogether (the console never
-// shows it, K-18), and `secureLicenseNumber={false}` shows the licence value as
+// shows it, K-18), `showLicenseNumber={false}` the licence's (the sign-up does
+// not ask it, daxir-qa #478; the console shows one only when there is one), and
+// `secureLicenseNumber={false}` shows the licence value as
 // it arrives — a server-masked `•••• 1234` whose last four a secure entry would
 // hide again.
 const FormDriverInfo = ({
@@ -37,6 +39,7 @@ const FormDriverInfo = ({
     highlightFields,
     errors,
     showSsn = true,
+    showLicenseNumber = true,
     secureLicenseNumber = true,
 }) => {
     const [dateOfBirth, setDateOfBirth] = useState(initialDateOfBirth ?? '');
@@ -44,21 +47,23 @@ const FormDriverInfo = ({
 
     return (
         <ScreenWrapper.Section title={readOnly ? undefined : localized('driverInformation')}>
-            <FormField
-                input={SecretInputText}
-                field="licenseNumer"
-                errors={errors}
-                highlighted={isHighlighted(highlightFields, 'licenseNumer')}
-                mode="outlined"
-                label={localized('driverLicenseNumber')}
-                // Masked but not a credential: a browser would fill a saved password in, under a label that never
-                // floats (Paper never sees an autofilled value).
-                autoComplete={maskedAutoComplete()}
-                value={licenseNumer}
-                onChangeText={(text) => inputActionHandler('licenseNumer', text)}
-                {...(secureLicenseNumber ? null : { secureTextEntry: false })}
-                {...locked}
-            />
+            {showLicenseNumber ? (
+                <FormField
+                    input={SecretInputText}
+                    field="licenseNumer"
+                    errors={errors}
+                    highlighted={isHighlighted(highlightFields, 'licenseNumer')}
+                    mode="outlined"
+                    label={localized('driverLicenseNumber')}
+                    // Masked but not a credential: a browser would fill a saved password in, under a label that never
+                    // floats (Paper never sees an autofilled value).
+                    autoComplete={maskedAutoComplete()}
+                    value={licenseNumer}
+                    onChangeText={(text) => inputActionHandler('licenseNumer', text)}
+                    {...(secureLicenseNumber ? null : { secureTextEntry: false })}
+                    {...locked}
+                />
+            ) : null}
 
             <FormField
                 input={TextInput}
