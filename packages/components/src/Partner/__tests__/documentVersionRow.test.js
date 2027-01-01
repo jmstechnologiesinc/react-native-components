@@ -89,6 +89,19 @@ describe('documentVersionRows', () => {
         expect(description).toBe('No longer valid');
     });
 
+    it('#533 a replaced version the server says still counts reads so, with its expiry, never «Superseded»', () => {
+        const { description } = documentVersionRow({
+            versionId: 'v1',
+            verification: { status: 'verified' },
+            expires_at: '2026-11-23',
+            scan: { status: 'clean' },
+            supersededBy: 'v2',
+            countsDuringReview: true,
+            submittedTime: AT,
+        });
+        expect(description).toBe('Valid while we review the new one · Expires Nov 23, 2026');
+    });
+
     it('says the scan of a version while it is not clean, by its catalogue label', () => {
         const row = documentVersionRow({
             versionId: 'v4',

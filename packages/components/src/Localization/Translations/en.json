@@ -877,6 +877,7 @@
     "documentFormatsWithPdf": "JPEG, PNG, or PDF",
     "documentUploadFile": "Upload file",
     "documentSuperseded": "Superseded",
+    "documentCountsDuringReview": "Valid while we review the new one",
     "documentWithdrawn": "No longer valid",
     "documentExpiryDate": "Expiry date",
     "documentExpiryInvalid": "Enter a valid future date (MM/DD/YYYY).",
