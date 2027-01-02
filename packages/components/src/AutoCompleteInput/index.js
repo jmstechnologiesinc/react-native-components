@@ -1,8 +1,9 @@
-import React, { useRef, useEffect, useImperativeHandle, useMemo } from 'react';
+import React, { useRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { GooglePlacesAutocomplete } from '@jmstechnologiesinc/react-native-google-places-autocomplete';
 import { CountryList } from '@jmstechnologiesinc/react-native-phone-input';
 import { TextInput } from 'react-native-paper';
-import { FieldBlock, FieldSupportingText } from '../Form/FormField';
+import FormField, { FieldBlock, FieldSupportingText } from '../Form/FormField';
+import { CatalogWait } from '../Form/FormVehicleInfo';
 import ScreenWrapper from '../ScreenWrapper';
 import { localized } from '../Localization/Localization';
 import { Config } from '../Config';
@@ -13,46 +14,53 @@ import { useInstantWait } from '../useInstantWait';
 const countryComponents = () => CountryList.map(({ iso2 }) => `country:${iso2}`).join('|');
 
 /**
- * A place picked from Google's suggestions, in a section of its own (`PlaceSearch` is its input). By default its input is a search bar under the section's `title`.
- * `mode="outlined"`, a form's field: an outlined text field labelled `title`, as the form's other fields
- * (`mode="outlined"`), through the places library's `textInputProps.InputComp`; its trailing clear icon does what the
- * search bar's does (`onClear`).
+ * A place picked from Google's suggestions. Where finding one place is what the screen is for, and picking it is all
+ * there is to do (a delivery address), a search bar under its `title`, in a section of its own, its suggestions in the
+ * page.
  *
- * `loading`, a wait the chosen place started (what it is for is read): the search bar's own loading indicator in
- * place of its clear icon (Paper Searchbar `loading`), drawn only past MD3's instant wait (m3.material.io, Loading
+ * `mode="outlined"`, where the address is an answer of a form (a sign-up, a trip): the form's own field (`FormField`),
+ * labelled `title` and in no section, since it stands in its form's (as `PhoneNumberField`), its suggestions a menu of
+ * it that moves nothing (the places library's `floatingList`). MD3 keeps both apart: a search finds content, a form
+ * asks with text fields of one kind, and a text field with a menu is its autocomplete (m3.material.io, Search › Usage;
+ * Text fields › Usage; Menus › Searching and filtering; owner, 2027-01-02). Left with a text that is no place picked,
+ * it says so: the host keeps only a picked one.
+ *
+ * `loading`, a wait the chosen place started (what it is for is read): the input's loading indicator in place of its
+ * clear icon (Paper Searchbar `loading`), drawn only past MD3's instant wait (m3.material.io, Loading
  * indicator › Usage: «Instant (under 200ms) No indicator»), and the field marked busy meanwhile (owner, 2026-12-13).
  *
  * `onChangeText(text)`: the person typed, so the text is no longer the place picked (`value`); the host drops its
- * place until a suggestion is picked again (daxir-qa #230). Only typing tells it: the places library also changes the
- * text itself (on its first render, and to show `value`). A host that answers by emptying `value` keeps what is being
- * typed on screen.
+ * place until a suggestion is picked again (daxir-qa #230). Only typing tells it. A host that answers by emptying
+ * `value` keeps what is being typed on screen. A form's clear icon tells it too, with an empty text (`FormField`
+ * `clearable`); `onClear` is the search bar's.
  *
  * `field` and `errors` (`{field, code, message?}`), in a form: the search is that field of it, with the server's error
  * under it (`FieldSupportingText`). `error`, a text: what the search itself met
  * (the device could not tell where it is), on that same line, in a form or not (MD3 Text fields › Error; messaging
- * program A1). `highlighted`: the address changed, said on that same line («Changed»; owner, 2027-01-01). `children`: the fields that follow the address, in its same section (owner, 2026-12-31).
+ * program A1). `highlighted`: the address changed, said on that same line («Changed»; owner, 2027-01-01).
  *
  * The places searched are in the countries of the phone field's list (the package's `CountryList`, FormPhoneNumber):
  * one list for both (owner, 2026-12-19, daxir-qa #170).
  */
-const AutoCompleteInput = ({ title, mode, error, field, errors, highlighted = false, children, ...search }) => (
-    <ScreenWrapper.Section title={mode === 'outlined' ? undefined : localized(title)}>
-        {/* The search and its line are one field: its space is every field's (`FieldBlock`, Paper's example). */}
-        <FieldBlock>
-            <PlaceSearch title={title} mode={mode} {...search} />
-            {field || error ? (
-                <FieldSupportingText field={field} errors={errors} error={error} highlighted={highlighted} />
-            ) : null}
-        </FieldBlock>
-        {children}
-    </ScreenWrapper.Section>
-);
+const AutoCompleteInput = ({ title, mode, error, field, errors, highlighted = false, ...search }) =>
+    mode === 'outlined' ? (
+        <PlaceSearch title={title} formField={{ field, errors, error, highlighted }} {...search} />
+    ) : (
+        <ScreenWrapper.Section title={localized(title)}>
+            {/* The search and its line are one field: its space is every field's (`FieldBlock`, Paper's example). */}
+            <FieldBlock>
+                <PlaceSearch title={title} {...search} />
+                {field || error ? (
+                    <FieldSupportingText field={field} errors={errors} error={error} highlighted={highlighted} />
+                ) : null}
+            </FieldBlock>
+        </ScreenWrapper.Section>
+    );
 
-// The search itself. It hands its host its `ref` before the fields after it hand theirs, so in a form it registers in
-// its place, and the focus goes to the first field refused from top to bottom (FormFieldRefsContext).
+// The search itself: with `formField`, what its form says of it, its input is the form's field.
 const PlaceSearch = ({
     title,
-    mode,
+    formField,
     placeholder,
     icon,
     value = '',
@@ -74,21 +82,31 @@ const PlaceSearch = ({
     // The host takes the focus to the search (a banner's «Enter a new location», messaging program A1).
     useImperativeHandle(hostRef, () => ({ focus: () => ref.current?.focus() }), []);
 
-    // Typing happens in a focused field; the text the person typed since the host's last `value`, or null.
-    const isFocusedRef = useRef(false);
+    // The text the person typed since the host's last `value`, or null.
     const typedRef = useRef(null);
+    // The person left the field with a text typed and no suggestion picked for it.
+    const [isLeftUnpicked, setIsLeftUnpicked] = useState(false);
 
     useEffect(() => {
         // The host dropping its place because of what is typed must not erase it.
         if (value === '' && typedRef.current !== null) return;
         typedRef.current = null;
+        setIsLeftUnpicked(false);
         ref.current.setAddressText(value);
     }, [value]);
 
     const onTextChange = (text) => {
-        if (!isFocusedRef.current || text === value) return;
         typedRef.current = text;
         onChangeText?.(text);
+    };
+
+    const onPlacePress = (place, ...details) => {
+        typedRef.current = null;
+        setIsLeftUnpicked(false);
+        // «Use GPS location» is what the person asks for, no address: a form's field shows the one its host holds, and
+        // the device's once the host has it.
+        if (formField && place.isPredefinedPlace) ref.current.setAddressText(value);
+        onPress?.(place, ...details);
     };
 
     // The places library clears its suggestions whenever `predefinedPlaces` changes identity, so the list keeps its
@@ -101,26 +119,27 @@ const PlaceSearch = ({
         [isGpsPlaceShown, gpsPlaceDescription]
     );
 
-    const outlined = mode === 'outlined';
-    const outlinedInputProps = outlined
+    // What the places library hands its input. A form's is the form's own field, with all it says and draws; the browser
+    // fills in no address of its own, which would be no place picked. Else Paper's Searchbar, which draws its own
+    // loading indicator; its icon and clear buttons are named from the catalogue through its own props, not by Paper's
+    // English defaults «search» and «clear» (WCAG 2.2 SC 4.1.2; daxir-qa #173, #238), as FormSearchPicker names its own.
+    const inputProps = formField
         ? {
-              InputComp: TextInput,
+              ...formField,
+              InputComp: FormField,
               mode: 'outlined',
               label: localized(title),
-              right: value ? (
-                  <TextInput.Icon icon="close" accessibilityLabel={localized('clearField')} onPress={onClear} />
-              ) : undefined,
+              error: isLeftUnpicked ? localized('pickAddressFromList') : formField.error,
+              leadingIcon: icon,
+              clearable: true,
+              autoComplete: 'off',
+              right: isLoadingShown ? <TextInput.Icon icon={CatalogWait} /> : undefined,
           }
-        : null;
-    // The places library hands these to Paper's Searchbar, which draws its loading indicator for them. Its icon and
-    // clear buttons are named from the catalogue through Searchbar's own props, not by Paper's English defaults
-    // «search» and «clear» (WCAG 2.2 SC 4.1.2; daxir-qa #173, #238), as FormSearchPicker names its own.
-    const searchbarProps = {
-        loading: isLoadingShown,
-        'aria-busy': Boolean(loading),
-        searchAccessibilityLabel: localized('search'),
-        clearAccessibilityLabel: localized('clearField'),
-    };
+        : {
+              loading: isLoadingShown,
+              searchAccessibilityLabel: localized('search'),
+              clearAccessibilityLabel: localized('clearField'),
+          };
 
     return (
         <GooglePlacesAutocomplete
@@ -129,23 +148,25 @@ const PlaceSearch = ({
             predefinedPlacesAlwaysVisible
             icon={icon}
             placeholder={placeholder}
-            onPress={onPress}
+            floatingList={Boolean(formField)}
+            onPress={onPlacePress}
             onClear={onClear}
             textInputProps={{
                 // The title is drawn beside the input, not tied to it: it names it (WCAG 2.2 SC 4.1.2; FormField).
                 accessibilityLabel: localized(title),
                 autoCapitalize: 'none',
                 autoCorrect: false,
+                'aria-busy': Boolean(loading),
                 onFocus: () => {
-                    isFocusedRef.current = true;
+                    setIsLeftUnpicked(false);
                     onFocus?.();
                 },
                 onBlur: () => {
-                    isFocusedRef.current = false;
+                    setIsLeftUnpicked(Boolean(typedRef.current?.trim()));
                     onBlur?.();
                 },
                 onChangeText: onTextChange,
-                ...(outlined ? outlinedInputProps : searchbarProps),
+                ...inputProps,
             }}
             // Places API (New) Autocomplete, on the phone and on the web alike: it answers browsers directly, so no
             // proxy. The host's key (Config: react-native-config on the phone, configureComponents on the web),

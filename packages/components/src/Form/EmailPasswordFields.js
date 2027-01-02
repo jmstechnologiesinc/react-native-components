@@ -29,6 +29,9 @@ const EmailPasswordFields = ({
     isEmailDisabled = false,
     // A line under the email, already localized: the host's reason for it (why it cannot be changed, say).
     emailHelperText,
+    // The email's icon signifier (`FormField`'s `leadingIcon`), for a host that shows contact data (the app's profile).
+    // None by default: MD3's own sign-in and sign-up forms draw none (owner, 2027-01-02).
+    emailLeadingIcon,
     isPasswordDisabled = false,
     isPasswordButtonLoading = false,
     showConfirmPasswordInput = true,
@@ -55,6 +58,7 @@ const EmailPasswordFields = ({
             // WCAG 2.2 SC 1.3.5 (Identify Input Purpose), through Paper's own `autoComplete` (owner 2026-12-15;
             // daxir-qa #112): the WHATWG autofill tokens `email`, `current-password`, `new-password`.
             autoComplete="email"
+            leadingIcon={emailLeadingIcon}
             clearable
             onChangeText={(email) => inputActionHandler('email', email)}
             disabled={isEmailDisabled}

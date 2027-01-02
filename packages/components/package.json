@@ -1,6 +1,6 @@
 {
     "name": "@jmstechnologiesinc/react-native-components",
-    "version": "0.21.10",
+    "version": "0.21.11",
     "description": "Biblioteca de componentes de interfaz compartida por las aplicaciones de Daxir.",
     "author": "yerloveraaa <yerloveraaa@gmail.com>",
     "homepage": "https://github.com/jmstechnologiesinc/react-native-components#readme",
@@ -39,7 +39,7 @@
         "@jmstechnologiesinc/order": "^0.6.0",
         "@jmstechnologiesinc/order-narration": "^0.0.12",
         "@jmstechnologiesinc/partner": "0.5.8",
-        "@jmstechnologiesinc/react-native-google-places-autocomplete": "^3.0.2",
+        "@jmstechnologiesinc/react-native-google-places-autocomplete": "^3.1.0",
         "@jmstechnologiesinc/react-native-image-blur-loading": "^1.2.5",
         "@jmstechnologiesinc/react-native-phone-input": "^2.3.0",
         "@jmstechnologiesinc/user": "^0.1.2",

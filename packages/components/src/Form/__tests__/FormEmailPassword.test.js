@@ -84,6 +84,38 @@ describe('Form.EmailPasswordFields', () => {
             sections: 1,
         });
     });
+
+    // Owner, 2027-01-02: the profile's e-mail is contact data and has its icon; the sign-in's and the sign-up's do not.
+    it('draws the e-mail’s icon only for the host that asks for it, and on no other field', () => {
+        const iconsOf = (props) => {
+            let tree;
+            act(() => {
+                tree = renderer.create(
+                    <Provider theme={appTheme}>
+                        <EmailPasswordFields inputActionHandler={() => {}} {...props} />
+                    </Provider>
+                );
+            });
+            const icons = Object.fromEntries(
+                tree.root
+                    .findAllByType(FormField)
+                    .map((node) => [
+                        node.props.field,
+                        node.findAllByType(TextInput.Icon).filter((icon) => icon.props['aria-hidden']),
+                    ])
+                    .filter(([, drawn]) => drawn.length > 0)
+                    .map(([field, [icon]]) => [field, icon.props.icon])
+            );
+            act(() => {
+                tree.unmount();
+                jest.runOnlyPendingTimers();
+            });
+            return icons;
+        };
+
+        expect(iconsOf()).toEqual({});
+        expect(iconsOf({ emailLeadingIcon: 'email-outline' })).toEqual({ email: 'email-outline' });
+    });
 });
 
 describe('Form.EmailPassword', () => {
