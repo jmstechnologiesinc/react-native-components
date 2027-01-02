@@ -1,4 +1,5 @@
-// The providers' sign-in buttons keep their brand's colours and logo, whatever the theme's (owner, 2026-12-22).
+// The providers' sign-in buttons: Google's is Paper's outlined button with Google's logo (owner, 2027-01-01); Apple's
+// keeps its brand's colours, whatever the theme's (owner, 2026-12-22).
 jest.mock('react-native-localize', () => ({
     findBestLanguageTag: jest.fn(() => ({ languageTag: 'en', isRTL: false })),
 }));
@@ -27,15 +28,23 @@ const styleOf = (node) => StyleSheet.flatten(node.props.style);
 
 describe('the providers’ sign-in buttons', () => {
     it.each([
-        ['Google', GoogleButton, 'continueGoogle', '#747775', '#1F1F1F', 20, 14],
-        ['Apple', AppleButton, 'continueApple', '#000000', '#000000', 40, 17],
-    ])('%s: its fill, stroke, title and untinted logo', (_, ProviderButton, title, stroke, text, logo, fontSize) => {
+        ['Google', GoogleButton, 'continueGoogle', undefined, appTheme.colors.primary, 18, 14],
+        [
+            'Apple',
+            AppleButton,
+            'continueApple',
+            { backgroundColor: '#FFFFFF', borderColor: '#000000' },
+            '#000000',
+            40,
+            17,
+        ],
+    ])('%s: its colours, title and untinted logo', (_, ProviderButton, title, colors, text, logo, fontSize) => {
         const onPress = jest.fn();
         const tree = rendered(<ProviderButton onPress={onPress} />);
 
         const button = tree.root.findByType(Button);
         expect(button.props.mode).toBe('outlined');
-        expect(styleOf(button)).toEqual({ backgroundColor: '#FFFFFF', borderColor: stroke });
+        expect(styleOf(button)).toEqual(colors);
         // MD3's 40 dp, its 1 dp outline included (owner, 2027-01-01).
         expect(button.props.contentStyle.height + 2).toBe(40);
         const label = tree.root.findByType(Text);
@@ -49,17 +58,15 @@ describe('the providers’ sign-in buttons', () => {
         act(() => tree.unmount());
     });
 
-    // Google's guidelines › Padding: 12 from the «G» to the title on iOS, the platform these tests run as.
-    it('Google: its logo stands off its title as Google asks', () => {
+    it('Google: leaves every colour and measure to Paper’s button', () => {
         const tree = rendered(<GoogleButton onPress={() => {}} />);
-        const { marginRight } = styleOf(tree.root.findByProps({ testID: 'button-icon-container' }));
-        const { marginLeft } = styleOf(tree.root.findByType(Text));
-        expect(marginLeft + marginRight).toBe(12);
+        const { textColor, buttonColor, style, labelStyle } = tree.root.findByType(Button).props;
+        expect({ textColor, buttonColor, style, labelStyle }).toEqual({});
         act(() => tree.unmount());
     });
 
     it('on its way, takes no other press and keeps its brand’s fill', () => {
-        const tree = rendered(<GoogleButton isLoading onPress={() => {}} />);
+        const tree = rendered(<AppleButton isLoading onPress={() => {}} />);
         const button = tree.root.findByType(Button);
         expect(button.props.disabled).toBe(true);
         expect(styleOf(button).backgroundColor).toBe('#FFFFFF');

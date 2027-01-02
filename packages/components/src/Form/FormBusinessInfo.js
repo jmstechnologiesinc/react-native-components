@@ -7,6 +7,7 @@ import { VENDOR_INDUSTRIES_MAPPING, VENDOR_INDUSTRIES } from '@jmstechnologiesin
 
 import ScreenWrapper from '../ScreenWrapper';
 import AutoCompleteInput from '../AutoCompleteInput';
+import ChipRow from '../ChipRow/ChipRow';
 import { localized } from '../Localization/Localization';
 import OptionPickerActionSheet from '../OptionPicker/OptionPickerActionSheet';
 
@@ -178,9 +179,11 @@ const FormBusinessInfo = ({
                         helper={localized('helpTextStorePhoneNumber')}
                     />
                     {phoneNumberSuggestion && !readOnly && !disabled ? (
-                        <Chip mode="outlined" onPress={phoneNumberSuggestion.onPress} testID="phone-suggestion">
-                            {phoneNumberSuggestion.label}
-                        </Chip>
+                        <ChipRow>
+                            <Chip mode="outlined" onPress={phoneNumberSuggestion.onPress} testID="phone-suggestion">
+                                {phoneNumberSuggestion.label}
+                            </Chip>
+                        </ChipRow>
                     ) : null}
                 </>
             ) : null}
