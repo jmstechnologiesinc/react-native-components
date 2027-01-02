@@ -209,14 +209,17 @@ describe('Form.BusinessInfo', () => {
     it('asks the address with the suggestions while editable and reports the picked one as `location`', () => {
         const changes = [];
         const tree = render(
-            <Form.BusinessInfo {...BUSINESS} inputActionHandler={(field, value) => changes.push([field, value])} />
+            <Form.BusinessInfo {...BUSINESS} inputActionHandler={(...change) => changes.push(change)} />
         );
         const search = tree.root.findByType(AutoCompleteInput);
         expect(search.props.value).toBe('1 Main St');
-        act(() => search.props.onPress({ description: '2 Elm St, Boston, MA, USA' }));
+        // With the place's id, which goes with the text it names (daxir-qa #463).
+        act(() => search.props.onPress({ description: '2 Elm St, Boston, MA, USA', place_id: 'place-2' }));
+        act(() => search.props.onChangeText('2 Elm'));
         act(() => search.props.onClear());
         expect(changes).toEqual([
-            ['location', '2 Elm St, Boston, MA, USA'],
+            ['location', '2 Elm St, Boston, MA, USA', 'place-2'],
+            ['location', ''],
             ['location', ''],
         ]);
     });
