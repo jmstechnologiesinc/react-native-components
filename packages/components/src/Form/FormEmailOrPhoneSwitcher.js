@@ -19,9 +19,11 @@ export const LOGIN_OPTIONS = {
  * host's (`children`, the providers' buttons), then the other form. The order is FirebaseUI's, owner 2026-12-22; one
  * filled button, the form's own. Its fields are outlined, as the sign-up's (owner, 2026-12-31).
  *
- * Two groups, each a view of its own, so the host's gap falls between them and never inside one: what belongs together
- * is closer (m3.material.io, styles/spacing; owner, 2027-01-01). The first is this sign-in with the two ways out of it
- * for who cannot use it, the password's reset and the sign-up; the second, the other ways in.
+ * The form and the other ways in are each a view of their own, so the host's gap falls around them and never inside one:
+ * what belongs together is closer (m3.material.io, styles/spacing; owner, 2027-01-01). The way to the sign-up and «or»
+ * stand between them, each with the host's gap on both sides (owner, 2027-01-01). Under the password's reset the way to
+ * the sign-up joins the form: two text buttons, whose room shows as space, look as far apart without the gap as it and
+ * a filled button do with it.
  */
 const EmailOrPhoneSwitcher = ({
     signUpTitle,
@@ -45,6 +47,15 @@ const EmailOrPhoneSwitcher = ({
     useEffect(() => {
         setSelectedLogin(initialLoginOption);
     }, [initialLoginOption]);
+
+    const isUnderReset = selectedLogin === LOGIN_OPTIONS.EMAIL && showResetPassword;
+    const signUpPrompt = (
+        <AccountPrompt
+            question={localized('noAccountQuestion')}
+            actionLabel={localized(signUpTitle)}
+            onPress={onSignupPress}
+        />
+    );
 
     return (
         <>
@@ -71,39 +82,38 @@ const EmailOrPhoneSwitcher = ({
                         inputActionHandler={inputActionHandler}
                     />
                 )}
-
-                <AccountPrompt
-                    question={localized('noAccountQuestion')}
-                    actionLabel={localized(signUpTitle)}
-                    onPress={onSignupPress}
-                />
+                {isUnderReset ? signUpPrompt : null}
             </View>
 
-            {children || isSwitcherEnable ? (
-                <View>
-                    <OrDivider />
-                    {children}
+            {isUnderReset ? null : signUpPrompt}
 
-                    {isSwitcherEnable ? (
-                        <ScreenWrapper.Section>
-                            <FormButton
-                                mode="outlined"
-                                icon={selectedLogin === LOGIN_OPTIONS.PHONE ? 'email-outline' : 'cellphone'}
-                                onPress={() =>
-                                    setSelectedLogin(
-                                        selectedLogin === LOGIN_OPTIONS.PHONE
-                                            ? LOGIN_OPTIONS.EMAIL
-                                            : LOGIN_OPTIONS.PHONE
-                                    )
-                                }
-                            >
-                                {localized(
-                                    selectedLogin === LOGIN_OPTIONS.PHONE ? 'continueEmail' : 'continuePhoneNumber'
-                                )}
-                            </FormButton>
-                        </ScreenWrapper.Section>
-                    ) : null}
-                </View>
+            {children || isSwitcherEnable ? (
+                <>
+                    <OrDivider />
+                    <View>
+                        {children}
+
+                        {isSwitcherEnable ? (
+                            <ScreenWrapper.Section>
+                                <FormButton
+                                    mode="outlined"
+                                    icon={selectedLogin === LOGIN_OPTIONS.PHONE ? 'email-outline' : 'cellphone'}
+                                    onPress={() =>
+                                        setSelectedLogin(
+                                            selectedLogin === LOGIN_OPTIONS.PHONE
+                                                ? LOGIN_OPTIONS.EMAIL
+                                                : LOGIN_OPTIONS.PHONE
+                                        )
+                                    }
+                                >
+                                    {localized(
+                                        selectedLogin === LOGIN_OPTIONS.PHONE ? 'continueEmail' : 'continuePhoneNumber'
+                                    )}
+                                </FormButton>
+                            </ScreenWrapper.Section>
+                        ) : null}
+                    </View>
+                </>
             ) : null}
         </>
     );

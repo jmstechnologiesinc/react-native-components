@@ -9,12 +9,14 @@ jest.mock('../FormEmailPassword', () => 'FormEmailPassword');
 jest.mock('../../ScreenWrapper', () => ({ __esModule: true, default: { Section: 'ScreenWrapper.Section' } }));
 
 import React from 'react';
+import { View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { Button, Provider } from 'react-native-paper';
 
 import { localized } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
+import AccountPrompt from '../AccountPrompt';
 import EmailOrPhoneSwitcher, { LOGIN_OPTIONS } from '../FormEmailOrPhoneSwitcher';
 import OrDivider from '../OrDivider';
 
@@ -63,14 +65,21 @@ describe('Form.EmailOrPhoneSwitcher', () => {
         act(() => tree.unmount());
     });
 
-    // The host's gap falls between its children, so each group reaches it as one (owner, 2027-01-01).
+    // The host's gap falls between its children: around the way to the sign-up and «or», never inside the form or the
+    // other ways in (owner, 2027-01-01).
     it.each([
-        ['every way in', { children: <Providers /> }, 2],
-        ['no other way in', { isSwitcherEnable: false }, 1],
-    ])('with %s, its groups reach the host as one child each', (_, props, groups) => {
+        ['every way in', { children: <Providers /> }, [View, AccountPrompt, OrDivider, View]],
+        ['no other way in', { isSwitcherEnable: false }, [View, AccountPrompt]],
+        // The way to the sign-up stands in the form's view, right under the reset.
+        [
+            'the password’s reset',
+            { initialLoginOption: LOGIN_OPTIONS.EMAIL, showResetPassword: true },
+            [View, OrDivider, View],
+        ],
+    ])('with %s, each part the host sets apart reaches it as one child', (_, props, parts) => {
         const tree = rendered(props);
 
-        expect(tree.root.findByType(EmailOrPhoneSwitcher).children).toHaveLength(groups);
+        expect(tree.root.findByType(EmailOrPhoneSwitcher).children.map(({ type }) => type)).toEqual(parts);
         act(() => tree.unmount());
     });
 

@@ -21092,7 +21092,7 @@
              "collapsable": false
             },
             "children": [
-             "Enter the name registered with the tax authority if it's different from the business name"
+             "Enter it as it appears on your tax registration. If you leave it blank, we use the business name."
             ]
            }
           ]
@@ -25869,7 +25869,7 @@
              "collapsable": false
             },
             "children": [
-             "Enter the name registered with the tax authority if it's different from the business name"
+             "Enter it as it appears on your tax registration. If you leave it blank, we use the business name."
             ]
            }
           ]
@@ -26176,7 +26176,7 @@
              "collapsable": false
             },
             "children": [
-             "If you operate as a corporation or partnership, enter the Employer Identification Number (EIN) on your IRS confirmation letter"
+             "Enter it as it appears on your tax registration."
             ]
            }
           ]

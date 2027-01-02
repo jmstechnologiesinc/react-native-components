@@ -143,9 +143,22 @@ describe('DecisionDialog', () => {
         expect(StyleSheet.flatten(outline.props.style).backgroundColor).toBe(appTheme.colors.elevation.level3);
     });
 
-    it('draws a danger confirmation as any other, never in the error colour (MD3 has no destructive role)', () => {
-        const danger = render(<DecisionDialog {...base} confirmTone="danger" />);
+    // Owner, 2027-01-01, in place of 2026-12-14's one colour for every tone.
+    it('draws a danger confirmation in the error colour, and no other action', () => {
+        const colorOf = (tree, label) =>
+            StyleSheet.flatten(
+                tree.root.findAll((node) => node.type === 'Text' && node.props.children === label)[0].props.style
+            ).color;
+        const danger = render(<DecisionDialog {...base} dismissLabel="Keep" confirmTone="danger" />);
         const primary = render(<DecisionDialog {...base} />);
+        expect(colorOf(danger, base.confirmLabel)).toBe(appTheme.colors.error);
+        expect(colorOf(danger, 'Keep')).toBe(appTheme.colors.primary);
+        expect(colorOf(primary, base.confirmLabel)).toBe(appTheme.colors.primary);
+    });
+
+    it('draws a danger confirmation that is not available as any disabled one', () => {
+        const danger = render(<DecisionDialog {...base} confirmTone="danger" confirmDisabled />);
+        const primary = render(<DecisionDialog {...base} confirmDisabled />);
         expect(JSON.stringify(danger.toJSON())).not.toContain(appTheme.colors.error);
         expect(JSON.stringify(danger.toJSON())).toBe(JSON.stringify(primary.toJSON()));
     });

@@ -29,9 +29,10 @@ const isUnset = (value) => value === undefined || value === null || value === ''
 /**
  * A decision confirmed in a dialog: an optional choice among `options` (a
  * reason, say), an optional note, and a confirm button whose tone says whether
- * the decision is adverse (`danger`). The confirm is drawn alike in every tone: MD3's dialog actions are text
- * buttons in `primary` (Material Web v0.192 `dialog-action-label-text-color`), with no colour for an adverse
- * decision (MD3 has no destructive role; owner, 2026-12-14). Its label names what happens.
+ * the decision is adverse (`danger`). An adverse one is drawn in the theme's `error` (owner, 2027-01-01, in place of
+ * the one colour for all of 2026-12-14); it is the owner's choice, since MD3 has no destructive role and its dialog
+ * actions are text buttons in `primary` (Material Web v0.192 `dialog-action-label-text-color`), as every other confirm
+ * is. Its label names what happens, so the colour is never the only sign.
  *
  * The dialog decides nothing (K-32): which options exist, whether the note is
  * required and the error to show come from the host, which has them from the
@@ -242,6 +243,7 @@ const DecisionDialog = ({
             </Button>
             {isAcknowledgement ? null : (
                 <Button
+                    textColor={confirmTone === CONFIRM_TONES.danger ? theme.colors.error : undefined}
                     loading={isPastInstant}
                     disabled={busy || confirmDisabled || missingChoice || missingNote}
                     onPress={() => onConfirm?.(currentOption)}
