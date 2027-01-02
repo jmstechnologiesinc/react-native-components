@@ -135,6 +135,7 @@
     "helpTextTaxAddress": "Enter the address registered with the tax authority if it's different from the business address",
     "storeHighlightsDescription": "Business description",
     "storeAddress": "Business address",
+    "pickAddressFromList": "Choose an address from the list.",
     "clearField": "Clear",
     "changeCountry": "Change country",
     "floorSuite": "Floor or suite",

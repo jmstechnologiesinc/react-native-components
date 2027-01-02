@@ -54,8 +54,9 @@ const FlagsSection = ({ options, values, onChange, disabled }) => {
     );
 };
 
-// The catalogue's wait, drawn as the trailing icon of a make or a model (Paper's icon source as a render function).
-const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLabel={localized('global.loading')} />;
+// The catalogue's wait, drawn as the trailing icon of a make or a model (Paper's icon source as a render function), and
+// that of a form's address (AutoCompleteInput).
+export const CatalogWait = ({ size }) => <ActivityIndicator size={size} accessibilityLabel={localized('global.loading')} />;
 
 /**
  * The vehicle's details. Without `catalog` it is the form the app always had: make, model, color, year and plate as

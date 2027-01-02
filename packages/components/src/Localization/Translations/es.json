@@ -135,6 +135,7 @@
     "helpTextTaxAddress": "Ingresa la dirección registrada ante la autoridad fiscal si es distinta de la dirección del negocio",
     "storeHighlightsDescription": "Descripción del negocio",
     "storeAddress": "Dirección del negocio",
+    "pickAddressFromList": "Elige una dirección de la lista.",
     "clearField": "Borrar",
     "changeCountry": "Cambiar país",
     "floorSuite": "Piso o suite",

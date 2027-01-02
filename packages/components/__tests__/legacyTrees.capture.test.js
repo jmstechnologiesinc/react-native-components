@@ -26,6 +26,9 @@
 // The editable forms' icons are the owner's of 2027-01-02 (outlined eye and error icon; the phone, the e-mail and the
 // date with a leading one): `Form.DriverInfo (driver onboarding)` and the editable or disabled `app path` cases that
 // draw one were captured again from the changed source; only the icons, and the label's room beside them, changed.
+//
+// The store's address is the form's own field instead of a search bar (owner, 2027-01-02): both BusinessInfo cases were
+// captured again from the changed source; only the address changed, in the disabled one only its leading icon.
 import fs from 'fs';
 import path from 'path';
 

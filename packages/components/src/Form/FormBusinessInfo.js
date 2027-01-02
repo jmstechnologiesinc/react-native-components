@@ -12,7 +12,7 @@ import { localized } from '../Localization/Localization';
 import OptionPickerActionSheet from '../OptionPicker/OptionPickerActionSheet';
 
 import SecretInputText, { maskedAutoComplete } from './SecretInputText';
-import FormField, { isHighlighted, useFormFieldRef } from './FormField';
+import FormField, { isHighlighted } from './FormField';
 
 export const INDUSTRY_LIST = [
     {
@@ -95,7 +95,6 @@ export const BUSINESS_INFO_FIELDS = Object.freeze([
 ]);
 
 // The data MD3's own contact form gives an icon, and the ones it draws (Text fields › Guidelines; owner, 2027-01-02).
-// The store's address has its search's.
 const CONTACT_ICONS = Object.freeze({
     company: 'briefcase-outline',
     address: 'home-outline',
@@ -138,27 +137,8 @@ const FormBusinessInfo = ({
     // `readOnly` (the console) shows the values without letting them change; it is
     // not `isDisabled` (the app), which greys the fields out.
     const disabled = Boolean(isDisabled);
-    // The search has no read-only state: the console (readOnly) and a locked store (isDisabled) keep a field.
+    // Nothing to search under the console (readOnly) or in a locked store (isDisabled): the plain field.
     const isAddressLocked = readOnly || disabled;
-    // The address search is no FormField: it registers here, or a refused address would not get the focus.
-    const locationRef = useFormFieldRef('location');
-    // The floor completes the address, in its same section, searched or locked.
-    const floorField = (
-        <FormField
-            mode="outlined"
-            field="line2"
-            errors={errors}
-            highlighted={isHighlighted(highlightFields, 'line2')}
-            disabled={disabled}
-            readOnly={readOnly}
-            label={localized('floorSuite')}
-            value={line2}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            clearable
-            onChangeText={(text) => inputActionHandler('line2', text)}
-        />
-    );
     const contactSection = (
         <ScreenWrapper.Section title={localized('contactDetails')}>
             {showPhoneNumber ? (
@@ -351,8 +331,8 @@ const FormBusinessInfo = ({
             </ScreenWrapper.Container>
 
             <ScreenWrapper.Container>
-                {isAddressLocked ? (
-                    <ScreenWrapper.Section title={localized('storeAddress')}>
+                <ScreenWrapper.Section title={localized('storeAddress')}>
+                    {isAddressLocked ? (
                         <FormField
                             mode="outlined"
                             field="location"
@@ -363,34 +343,46 @@ const FormBusinessInfo = ({
                             label={localized('storeAddress')}
                             value={location}
                             autoCapitalize="words"
+                            leadingIcon={CONTACT_ICONS.address}
                             onChangeText={(text) => inputActionHandler('location', text)}
                         />
-                        {floorField}
-                    </ScreenWrapper.Section>
-                ) : (
-                    // Picked from Google's suggestions, as the driver's operating address is: the server places it
-                    // with the same geocoding and refuses one it cannot (owner, 2026-11-07), on the same search bar
-                    // under its title (owner, 2026-12-13: the driver's search, reused).
-                    <AutoCompleteInput
-                        ref={locationRef}
-                        title="storeAddress"
-                        icon="magnify"
-                        field="location"
+                    ) : (
+                        // Picked from Google's suggestions, as the driver's operating address is: the server places it
+                        // with the same geocoding and refuses one it cannot (owner, 2026-11-07), on the form's own
+                        // field (owner, 2027-01-02).
+                        <AutoCompleteInput
+                            mode="outlined"
+                            title="storeAddress"
+                            icon={CONTACT_ICONS.address}
+                            field="location"
+                            errors={errors}
+                            highlighted={isHighlighted(highlightFields, 'location')}
+                            value={location ?? ''}
+                            predefinedPlaces={false}
+                            showGps={false}
+                            // With the place's id: its text alone can name another place to the server (daxir-qa #463).
+                            onPress={(place) => inputActionHandler('location', place.description ?? '', place.place_id)}
+                            // Typing over the picked address, or clearing it, drops it, as the driver's (owner, G3,
+                            // daxir-qa #230): the store is never saved at an address other than the one on screen
+                            // (daxir-qa #475).
+                            onChangeText={() => inputActionHandler('location', '')}
+                        />
+                    )}
+                    <FormField
+                        mode="outlined"
+                        field="line2"
                         errors={errors}
-                        highlighted={isHighlighted(highlightFields, 'location')}
-                        value={location ?? ''}
-                        predefinedPlaces={false}
-                        showGps={false}
-                        // With the place's id: its text alone can name another place to the server (daxir-qa #463).
-                        onPress={(place) => inputActionHandler('location', place.description ?? '', place.place_id)}
-                        // Typing over the picked address drops it, as the driver's (owner, G3, daxir-qa #230): the
-                        // store is never saved at an address other than the one on screen (daxir-qa #475).
-                        onChangeText={() => inputActionHandler('location', '')}
-                        onClear={() => inputActionHandler('location', '')}
-                    >
-                        {floorField}
-                    </AutoCompleteInput>
-                )}
+                        highlighted={isHighlighted(highlightFields, 'line2')}
+                        disabled={disabled}
+                        readOnly={readOnly}
+                        label={localized('floorSuite')}
+                        value={line2}
+                        autoCapitalize="characters"
+                        autoCorrect={false}
+                        clearable
+                        onChangeText={(text) => inputActionHandler('line2', text)}
+                    />
+                </ScreenWrapper.Section>
                 {showPhoneNumber || showEmail ? contactSection : null}
                 {showTIN ? taxSection : null}
             </ScreenWrapper.Container>

@@ -216,12 +216,18 @@ describe('Form.BusinessInfo', () => {
         // With the place's id, which goes with the text it names (daxir-qa #463).
         act(() => search.props.onPress({ description: '2 Elm St, Boston, MA, USA', place_id: 'place-2' }));
         act(() => search.props.onChangeText('2 Elm'));
-        act(() => search.props.onClear());
         expect(changes).toEqual([
             ['location', '2 Elm St, Boston, MA, USA', 'place-2'],
             ['location', ''],
-            ['location', ''],
         ]);
+    });
+
+    // Owner, 2027-01-02: the address is a field as the form's others, not a search bar among them (MD3, Text fields).
+    it('draws the address as the form’s own field, with no search bar', () => {
+        const tree = render(<Form.BusinessInfo {...BUSINESS} />);
+        expect(tree.root.findAllByType(Searchbar)).toHaveLength(0);
+        const field = tree.root.findAllByType(FormField).find(({ props }) => props.field === 'location');
+        expect(field.props).toMatchObject({ mode: 'outlined', label: localized('storeAddress'), value: '1 Main St' });
     });
 
     // daxir-qa #524: a host's own copy of this list missed the website, so its error was told twice.
@@ -247,18 +253,18 @@ describe('Form.BusinessInfo', () => {
         };
         const tree = render(<BusinessInfoHost />);
         const search = () => tree.root.findByType(AutoCompleteInput).props;
-        const searchbar = () => tree.root.findByType(Searchbar).props;
+        const input = () => tree.root.findByType(AutoCompleteInput).findByType(TextInput).props;
         // The address it opened with is no typing.
         expect(search().value).toBe('1 Main St');
 
-        act(() => searchbar().onFocus());
-        act(() => searchbar().onChangeText('2 Elm'));
+        act(() => input().onFocus());
+        act(() => input().onChangeText('2 Elm'));
         expect(search().value).toBe('');
-        expect(searchbar().value).toBe('2 Elm');
+        expect(input().value).toBe('2 Elm');
 
         act(() => search().onPress({ description: '2 Elm St, Boston, MA, USA' }));
         expect(search().value).toBe('2 Elm St, Boston, MA, USA');
-        expect(searchbar().value).toBe('2 Elm St, Boston, MA, USA');
+        expect(input().value).toBe('2 Elm St, Boston, MA, USA');
     });
 
     // daxir-qa #406 (owner, 2026-12-19 and 2026-12-20): the phone is offered as a suggestion below its field, never
@@ -371,8 +377,9 @@ describe('Form.BusinessInfo', () => {
         expect(hidden.root.findAll((node) => node.props.value === 'Casa Nostra LLC')).toHaveLength(0);
     });
 
-    // MD3, Text fields › Guidelines: its contact form has these icons, its «Create your account» none (owner, 2027-01-02).
-    it('draws the contact data’s icons on the store’s own form, and none on the sign-up’s nor under readOnly', () => {
+    // MD3, Text fields › Guidelines: its contact form has these icons, its «Create your account», which asks for no
+    // address, none (owner, 2027-01-02).
+    it('draws the contact data’s icons on the store’s own form, the address’s alone on the sign-up’s, none under readOnly', () => {
         const iconsOf = (props) =>
             Object.fromEntries(
                 render(<Form.BusinessInfo {...BUSINESS} {...LEGAL} {...props} />)
@@ -382,12 +389,15 @@ describe('Form.BusinessInfo', () => {
             );
         expect(iconsOf()).toEqual({
             title: 'briefcase-outline',
+            location: 'home-outline',
             phoneNumber: 'phone-outline',
             email: 'email-outline',
             legalName: 'briefcase-outline',
             taxAddress: 'home-outline',
         });
-        expect(iconsOf({ showPhoneNumber: false, showEmail: false, showTIN: false })).toEqual({});
+        expect(iconsOf({ showPhoneNumber: false, showEmail: false, showTIN: false })).toEqual({
+            location: 'home-outline',
+        });
         expect(iconsOf({ readOnly: true })).toEqual({});
     });
 
