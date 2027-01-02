@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useId, useLayoutEffect } from 'react';
+import React, { createContext, useCallback, useContext, useId, useLayoutEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { HelperText, TextInput } from 'react-native-paper';
@@ -196,6 +196,20 @@ export const FieldErrorList = ({ errors, exclude, fieldLabel, testID = 'field-er
     );
 };
 
+/** What makes a `TextInput.Icon`, which Paper always draws as a button, the drawing it is when the field already says or
+ *  does the same: no tab stop, no button, nothing announced. `tabIndex` because react-native-web's Pressable sets one
+ *  that wins over `focusable` (daxir-qa #419; `FormSelectField`). */
+export const DECORATIVE_ICON = Object.freeze({
+    focusable: false,
+    tabIndex: -1,
+    'aria-hidden': true,
+    accessibilityRole: 'none',
+});
+
+// On the web a press would take the focus from the input, and the clear icon, there only while it has it, would be gone
+// before the click reached it.
+const keepInputFocus = (event) => event.preventDefault();
+
 /** An input of a form that can be highlighted or carry server errors: the
  *  outline in `primary` and «Changed» in the line under it; the input's `error`
  *  state and the first error of `field` under it. `input` is the component to
@@ -226,6 +240,19 @@ export const FieldErrorList = ({ errors, exclude, fieldLabel, testID = 'field-er
  *  Icons & buttons). Paper's `TextInput.Icon` is always a button, so it stays
  *  a tab stop.
  *
+ *  `leadingIcon` names the kind of data the field takes (MD3, Text fields ›
+ *  Guidelines › Icons & images, «Icon signifier»: a phone, an e-mail, a
+ *  date). It repeats the label, so it is a drawing (`DECORATIVE_ICON`), and a
+ *  `readOnly` field, which asks for nothing, draws none.
+ *
+ *  `clearable` offers MD3's clear icon («A clear icon button is part of the
+ *  text field by default») while the field is being typed in and has text
+ *  (Accessibility › Interaction & style: active, «cursor and cancel icon
+ *  appearing»), in the trailing place no other icon takes. It reports an empty
+ *  text, as erasing by hand does, and the input keeps the focus. It is no tab
+ *  stop: the keyboard already erases. The host asks for it (owner, 2027-01-02:
+ *  the app's forms, not the console's).
+ *
  *  For assistive technology (WCAG 2.2 SC 4.1.2 Name, Role, Value; daxir-qa #227, #112): Paper draws the label as text
  *  beside the input, not tied to it, so the input is named by its `label` unless the host names it otherwise
  *  (`accessibilityLabel`), as the phone field is (PhoneNumberField). On the web its helper or its error describes
@@ -238,6 +265,8 @@ const FormField = ({
     errors,
     error,
     helper,
+    leadingIcon,
+    clearable = false,
     input: Input = TextInput,
     ref: hostRef,
     blockRef,
@@ -246,9 +275,15 @@ const FormField = ({
 }) => {
     const theme = useAppTheme();
     const inputRef = useFormFieldRef(field, hostRef);
+    const [isFocused, setIsFocused] = useState(false);
     const { errorText, text, isChanged } = supportingLineOf({ field, errors, error, helper, highlighted });
     const inError = Boolean(error) || Boolean(errorText);
-    const showsErrorIcon = inError && Input === TextInput && !props.right;
+    const hasFreeTrailing = Input === TextInput && !props.right;
+    const showsErrorIcon = inError && hasFreeTrailing;
+    const isLocked = readOnly || props.disabled || props.editable === false;
+    // A browser says no blur of an input disabled while it has the focus (a save on its way).
+    if (isFocused && isLocked) setIsFocused(false);
+    const showsClearIcon = clearable && isFocused && !isLocked && !inError && hasFreeTrailing && Boolean(props.value);
     // The id only the web reads (DecisionDialog's precedent: native renders as before).
     const web = isWeb();
     const lineId = `form-field-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
@@ -263,12 +298,35 @@ const FormField = ({
                 {...(readOnly && { editable: false, readOnly: true })}
                 {...(inError && { error: true })}
                 {...(web && inError && { 'aria-invalid': true })}
+                {...(clearable && {
+                    onFocus: (event) => {
+                        setIsFocused(true);
+                        props.onFocus?.(event);
+                    },
+                    onBlur: (event) => {
+                        setIsFocused(false);
+                        props.onBlur?.(event);
+                    },
+                })}
+                {...(leadingIcon && !readOnly && { left: <TextInput.Icon icon={leadingIcon} {...DECORATIVE_ICON} /> })}
                 {...(showsErrorIcon && {
                     right: (
                         <TextInput.Icon
-                            icon="alert-circle"
+                            icon="alert-circle-outline"
                             color={theme.colors.error}
                             accessibilityLabel={localized('global.error')}
+                        />
+                    ),
+                })}
+                {...(showsClearIcon && {
+                    right: (
+                        <TextInput.Icon
+                            icon="close-circle-outline"
+                            accessibilityLabel={localized('clearField')}
+                            onPress={() => props.onChangeText?.('')}
+                            focusable={false}
+                            tabIndex={-1}
+                            {...(web && { onMouseDown: keepInputFocus })}
                         />
                     ),
                 })}

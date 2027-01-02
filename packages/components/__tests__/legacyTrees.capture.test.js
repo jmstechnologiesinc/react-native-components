@@ -21,6 +21,10 @@
 // One of them, `app path: Form.BusinessInfo (editable, server errors)`, is no longer that old tree: the owner changed
 // how the form looks (fields' helps and spaces, 2026-12-31 and 2027-01-01), so it was captured from the changed source
 // (`-t 'BusinessInfo \(editable'`) and guards that form from there on.
+//
+// The editable forms' icons are the owner's of 2027-01-02 (outlined eye and error icon; the phone, the e-mail and the
+// date with a leading one): `Form.DriverInfo (driver onboarding)` and the editable or disabled `app path` cases that
+// draw one were captured again from the changed source; only the icons, and the label's room beside them, changed.
 import fs from 'fs';
 import path from 'path';
 

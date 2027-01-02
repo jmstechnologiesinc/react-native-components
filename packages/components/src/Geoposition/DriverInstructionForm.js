@@ -20,6 +20,7 @@ const DriverInstructionForm = ({ state, onChange, isDisabled = false }) => (
                 autoCapitalize="characters"
                 autoCorrect={false}
                 disabled={isDisabled}
+                clearable
                 onChangeText={(text) => onChange('floorNumber', text)}
             />
 
@@ -29,6 +30,7 @@ const DriverInstructionForm = ({ state, onChange, isDisabled = false }) => (
                 value={state.buildingName}
                 autoCapitalize="words"
                 disabled={isDisabled}
+                clearable
                 onChangeText={(text) => onChange('buildingName', text)}
             />
 

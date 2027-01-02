@@ -371,6 +371,26 @@ describe('Form.BusinessInfo', () => {
         expect(hidden.root.findAll((node) => node.props.value === 'Casa Nostra LLC')).toHaveLength(0);
     });
 
+    // MD3, Text fields › Guidelines: its contact form has these icons, its «Create your account» none (owner, 2027-01-02).
+    it('draws the contact data’s icons on the store’s own form, and none on the sign-up’s nor under readOnly', () => {
+        const iconsOf = (props) =>
+            Object.fromEntries(
+                render(<Form.BusinessInfo {...BUSINESS} {...LEGAL} {...props} />)
+                    .root.findAllByType(FormField)
+                    .filter((node) => node.findAllByType(TextInput.Icon).some((icon) => icon.props['aria-hidden']))
+                    .map((node) => [node.props.field, node.findAllByType(TextInput.Icon)[0].props.icon])
+            );
+        expect(iconsOf()).toEqual({
+            title: 'briefcase-outline',
+            phoneNumber: 'phone-outline',
+            email: 'email-outline',
+            legalName: 'briefcase-outline',
+            taxAddress: 'home-outline',
+        });
+        expect(iconsOf({ showPhoneNumber: false, showEmail: false, showTIN: false })).toEqual({});
+        expect(iconsOf({ readOnly: true })).toEqual({});
+    });
+
     // Paper's TextInput takes React Native's `autoComplete`; without it the web leaves it on.
     it('turns the autocomplete off on the legal name and the tax id', () => {
         const tree = render(<Form.BusinessInfo {...BUSINESS} showTIN legalName="Tacos LLC" />);

@@ -123,7 +123,12 @@ describe('a time', () => {
         const root = render(MONDAY);
         expect(picker(root)).toBeUndefined();
         const icon = clockIcon(root, 'End, 5:30 PM');
-        expect(icon.props).toMatchObject({ focusable: false, 'aria-hidden': true });
+        expect(icon.props).toMatchObject({
+            focusable: false,
+            tabIndex: -1,
+            'aria-hidden': true,
+            accessibilityRole: 'none',
+        });
 
         act(() => icon.props.onPress());
 

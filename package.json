@@ -29,7 +29,7 @@
     "@jmstechnologiesinc/partner": "0.5.7",
     "@jmstechnologiesinc/react-native-google-places-autocomplete": "3.0.2",
     "@jmstechnologiesinc/react-native-image-blur-loading": "1.2.5",
-    "@jmstechnologiesinc/react-native-phone-input": "2.2.0",
+    "@jmstechnologiesinc/react-native-phone-input": "2.3.0",
     "@jmstechnologiesinc/user": "0.1.2",
     "@jmstechnologiesinc/vendor": "0.1.2",
     "@react-native-async-storage/async-storage": "3.1.1",

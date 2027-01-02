@@ -59,8 +59,10 @@ describe('Form.DriverInfo', () => {
         expect(tree.root.findAllByType(Banner)).toHaveLength(0);
         expect(inputWithValue(tree, 'D1234567').props.editable).toBe(true);
         expect(inputWithValue(tree, '123456789').props.editable).toBe(true);
-        // Each secret offers its «show» toggle while it can be typed.
-        expect(tree.root.findAllByType(TextInput.Icon)).toHaveLength(2);
+        // Each secret offers its «show» toggle while it can be typed; the date's calendar is a drawing, no button.
+        const icons = tree.root.findAllByType(TextInput.Icon).map(({ props }) => props);
+        expect(icons.filter((icon) => !icon['aria-hidden'])).toHaveLength(2);
+        expect(icons.filter((icon) => icon['aria-hidden']).map(({ icon }) => icon)).toEqual(['calendar-month-outline']);
     });
 
     // daxir-qa #478: the sign-up asks no licence number.

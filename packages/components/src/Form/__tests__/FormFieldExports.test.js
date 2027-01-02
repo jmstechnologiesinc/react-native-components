@@ -184,3 +184,93 @@ describe('the field’s helper', () => {
         jest.restoreAllMocks();
     });
 });
+
+// MD3, Text fields › Guidelines › Icons & images (owner, 2027-01-02).
+describe('the field’s icons', () => {
+    const element = (props) => (
+        <Provider theme={appTheme}>
+            <FormField mode="outlined" field="make" label="Make" value="Toyota" onChangeText={() => {}} {...props} />
+        </Provider>
+    );
+    const field = (props) => {
+        let tree;
+        act(() => {
+            tree = renderer.create(element(props));
+        });
+        mounted.push(tree);
+        return tree;
+    };
+    const iconsOf = (tree) => tree.root.findAllByType(TextInput.Icon).map(({ props }) => props);
+    const namesOf = (tree) => iconsOf(tree).map(({ icon }) => icon);
+    const say = (tree, event) =>
+        act(() => tree.root.findAll(({ type }) => type === 'TextInput')[0].props[event]({ nativeEvent: {} }));
+
+    it('draws the leading icon as a drawing, not a button, and none on a read-only field', () => {
+        const [icon] = iconsOf(field({ leadingIcon: 'phone-outline' }));
+        expect(icon).toMatchObject({
+            icon: 'phone-outline',
+            tabIndex: -1,
+            'aria-hidden': true,
+            accessibilityRole: 'none',
+        });
+        expect(namesOf(field({ leadingIcon: 'phone-outline', readOnly: true }))).toEqual([]);
+    });
+
+    it('offers to clear the field only while it is being typed in, and only where the host asks', () => {
+        const onFocus = jest.fn();
+        const onBlur = jest.fn();
+        const tree = field({ clearable: true, onFocus, onBlur });
+        expect(namesOf(tree)).toEqual([]);
+
+        say(tree, 'onFocus');
+        expect(iconsOf(tree)).toMatchObject([{ icon: 'close-circle-outline', accessibilityLabel: 'Clear' }]);
+        say(tree, 'onBlur');
+        expect(namesOf(tree)).toEqual([]);
+        // The host's own are still told.
+        expect([onFocus.mock.calls.length, onBlur.mock.calls.length]).toEqual([1, 1]);
+
+        const plain = field();
+        say(plain, 'onFocus');
+        expect(namesOf(plain)).toEqual([]);
+    });
+
+    it('reports an empty text when it is cleared', () => {
+        const onChangeText = jest.fn();
+        const tree = field({ clearable: true, onChangeText });
+        say(tree, 'onFocus');
+        act(() => iconsOf(tree)[0].onPress());
+        expect(onChangeText.mock.calls).toEqual([['']]);
+    });
+
+    it.each([
+        ['an empty field', { value: '' }, []],
+        ['a read-only field', { readOnly: true }, []],
+        ['a disabled field', { disabled: true }, []],
+        ['a field in error, whose place is the error icon’s', { errors: ERRORS }, ['alert-circle-outline']],
+        ['a field with a trailing icon of its own', { right: <TextInput.Icon icon="menu-down" /> }, ['menu-down']],
+    ])('offers no clear icon in %s', (_, props, icons) => {
+        const tree = field({ clearable: true, ...props });
+        say(tree, 'onFocus');
+        expect(namesOf(tree)).toEqual(icons);
+    });
+
+    // A browser says no blur of an input disabled while it has the focus: the save's own lock.
+    it('offers none once the field is unlocked again, until it is typed in', () => {
+        const tree = field({ clearable: true });
+        say(tree, 'onFocus');
+        act(() => tree.update(element({ clearable: true, disabled: true })));
+        act(() => tree.update(element({ clearable: true })));
+        expect(namesOf(tree)).toEqual([]);
+    });
+
+    // The press would otherwise take the focus, and the icon with it, before the click.
+    it('keeps the focus in the input on the web', () => {
+        jest.replaceProperty(Platform, 'OS', 'web');
+        const tree = field({ clearable: true });
+        say(tree, 'onFocus');
+        const preventDefault = jest.fn();
+        iconsOf(tree)[0].onMouseDown({ preventDefault });
+        expect(preventDefault).toHaveBeenCalledTimes(1);
+        jest.restoreAllMocks();
+    });
+});

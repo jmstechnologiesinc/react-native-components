@@ -55,6 +55,7 @@ const EmailPasswordFields = ({
             // WCAG 2.2 SC 1.3.5 (Identify Input Purpose), through Paper's own `autoComplete` (owner 2026-12-15;
             // daxir-qa #112): the WHATWG autofill tokens `email`, `current-password`, `new-password`.
             autoComplete="email"
+            clearable
             onChangeText={(email) => inputActionHandler('email', email)}
             disabled={isEmailDisabled}
             helper={emailHelperText}

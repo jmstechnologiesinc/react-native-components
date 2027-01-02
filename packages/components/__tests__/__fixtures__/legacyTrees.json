@@ -3323,7 +3323,7 @@
                      ]
                     },
                     "children": [
-                     "󰈈"
+                     "󰛐"
                     ]
                    }
                   ]
@@ -3427,7 +3427,7 @@
                   "opacity": 1,
                   "transform": [
                    {
-                    "translateX": 0
+                    "translateX": 40
                    }
                   ]
                  },
@@ -3438,7 +3438,7 @@
                   "type": "View",
                   "props": {
                    "style": {
-                    "width": 73
+                    "width": 89
                    }
                   },
                   "children": [
@@ -3501,7 +3501,7 @@
                       "left": 0,
                       "paddingHorizontal": 16,
                       "top": 32,
-                      "maxWidth": 73,
+                      "maxWidth": 89,
                       "opacity": 0,
                       "transform": [
                        {
@@ -3539,7 +3539,7 @@
                       "left": 0,
                       "paddingHorizontal": 16,
                       "top": 32,
-                      "maxWidth": 73,
+                      "maxWidth": 89,
                       "opacity": 0,
                       "transform": [
                        {
@@ -3604,14 +3604,161 @@
                  "minWidth": 65
                 },
                 null,
-                [
-                 {}
-                ],
+                {
+                 "marginLeft": 56,
+                 "paddingLeft": 0
+                },
                 null
                ],
                "testID": "text-input-outlined"
               },
               "children": null
+             }
+            ]
+           },
+           {
+            "type": "View",
+            "props": {
+             "style": [
+              {
+               "position": "absolute",
+               "width": 24,
+               "height": 24,
+               "justifyContent": "center",
+               "alignItems": "center"
+              },
+              {
+               "top": 19,
+               "left": 16
+              }
+             ]
+            },
+            "children": [
+             {
+              "type": "View",
+              "props": {
+               "style": {
+                "shadowColor": "#000",
+                "shadowOpacity": 0,
+                "shadowOffset": {
+                 "width": 0,
+                 "height": 0
+                },
+                "shadowRadius": 0,
+                "width": 40,
+                "height": 40,
+                "margin": 0,
+                "borderRadius": 20,
+                "backgroundColor": "transparent"
+               },
+               "testID": "left-icon-adornment-container-outer-layer",
+               "collapsable": false
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "backgroundColor": "transparent",
+                  "overflow": "hidden",
+                  "elevation": 0,
+                  "borderWidth": 0,
+                  "borderColor": "rgb(130, 117, 104)",
+                  "borderRadius": 20,
+                  "flex": 1
+                 },
+                 "testID": "left-icon-adornment-container",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "centered": true,
+                   "accessibilityTraits": "button",
+                   "accessibilityComponentType": "button",
+                   "accessibilityRole": "none",
+                   "testID": "left-icon-adornment",
+                   "tabIndex": -1,
+                   "aria-hidden": true,
+                   "accessible": true,
+                   "accessibilityState": {
+                    "disabled": false
+                   },
+                   "focusable": false,
+                   "accessibilityValue": {},
+                   "hitSlop": {
+                    "top": 6,
+                    "left": 6,
+                    "bottom": 6,
+                    "right": 6
+                   },
+                   "style": [
+                    {
+                     "overflow": "hidden"
+                    },
+                    [
+                     {
+                      "flexGrow": 1,
+                      "justifyContent": "center",
+                      "alignItems": "center"
+                     },
+                     null
+                    ]
+                   ],
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "Text",
+                    "props": {
+                     "selectable": false,
+                     "allowFontScaling": false,
+                     "pointerEvents": "none",
+                     "accessibilityElementsHidden": true,
+                     "importantForAccessibility": "no-hide-descendants",
+                     "style": [
+                      {
+                       "fontSize": 24,
+                       "color": "rgb(80, 69, 57)"
+                      },
+                      [
+                       {
+                        "transform": [
+                         {
+                          "scaleX": 1
+                         }
+                        ],
+                        "lineHeight": 24
+                       },
+                       {
+                        "backgroundColor": "transparent"
+                       }
+                      ],
+                      {
+                       "fontFamily": "Material Design Icons",
+                       "fontWeight": "normal",
+                       "fontStyle": "normal"
+                      },
+                      {}
+                     ]
+                    },
+                    "children": [
+                     "󰸘"
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
              }
             ]
            }
@@ -4032,7 +4179,7 @@
                      ]
                     },
                     "children": [
-                     "󰈈"
+                     "󰛐"
                     ]
                    }
                   ]
@@ -6286,7 +6433,7 @@
                      ]
                     },
                     "children": [
-                     "󰀨"
+                     "󰗖"
                     ]
                    }
                   ]
@@ -12911,7 +13058,7 @@
                        ]
                       },
                       "children": [
-                       "󰀨"
+                       "󰗖"
                       ]
                      }
                     ]
@@ -17208,7 +17355,7 @@
                     "type": "View",
                     "props": {
                      "style": {
-                      "width": 97.33333333333333
+                      "width": 118.66666666666667
                      }
                     },
                     "children": [
@@ -17271,7 +17418,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -17309,7 +17456,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -17373,14 +17520,161 @@
                    "minWidth": 65
                   },
                   null,
-                  [
-                   {}
-                  ],
+                  {
+                   "marginLeft": 56,
+                   "paddingLeft": 0
+                  },
                   null
                  ],
                  "testID": "text-input-outlined"
                 },
                 "children": null
+               }
+              ]
+             },
+             {
+              "type": "View",
+              "props": {
+               "style": [
+                {
+                 "position": "absolute",
+                 "width": 24,
+                 "height": 24,
+                 "justifyContent": "center",
+                 "alignItems": "center"
+                },
+                {
+                 "top": 19,
+                 "left": 16
+                }
+               ]
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "width": 40,
+                  "height": 40,
+                  "margin": 0,
+                  "borderRadius": 20,
+                  "backgroundColor": "transparent"
+                 },
+                 "testID": "left-icon-adornment-container-outer-layer",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "style": {
+                    "shadowColor": "#000",
+                    "shadowOpacity": 0,
+                    "shadowOffset": {
+                     "width": 0,
+                     "height": 0
+                    },
+                    "shadowRadius": 0,
+                    "backgroundColor": "transparent",
+                    "overflow": "hidden",
+                    "elevation": 0,
+                    "borderWidth": 0,
+                    "borderColor": "rgb(130, 117, 104)",
+                    "borderRadius": 20,
+                    "flex": 1
+                   },
+                   "testID": "left-icon-adornment-container",
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "View",
+                    "props": {
+                     "centered": true,
+                     "accessibilityTraits": "button",
+                     "accessibilityComponentType": "button",
+                     "accessibilityRole": "none",
+                     "testID": "left-icon-adornment",
+                     "tabIndex": -1,
+                     "aria-hidden": true,
+                     "accessible": true,
+                     "accessibilityState": {
+                      "disabled": false
+                     },
+                     "focusable": false,
+                     "accessibilityValue": {},
+                     "hitSlop": {
+                      "top": 6,
+                      "left": 6,
+                      "bottom": 6,
+                      "right": 6
+                     },
+                     "style": [
+                      {
+                       "overflow": "hidden"
+                      },
+                      [
+                       {
+                        "flexGrow": 1,
+                        "justifyContent": "center",
+                        "alignItems": "center"
+                       },
+                       null
+                      ]
+                     ],
+                     "collapsable": false
+                    },
+                    "children": [
+                     {
+                      "type": "Text",
+                      "props": {
+                       "selectable": false,
+                       "allowFontScaling": false,
+                       "pointerEvents": "none",
+                       "accessibilityElementsHidden": true,
+                       "importantForAccessibility": "no-hide-descendants",
+                       "style": [
+                        {
+                         "fontSize": 24,
+                         "color": "rgb(80, 69, 57)"
+                        },
+                        [
+                         {
+                          "transform": [
+                           {
+                            "scaleX": 1
+                           }
+                          ],
+                          "lineHeight": 24
+                         },
+                         {
+                          "backgroundColor": "transparent"
+                         }
+                        ],
+                        {
+                         "fontFamily": "Material Design Icons",
+                         "fontWeight": "normal",
+                         "fontStyle": "normal"
+                        },
+                        {}
+                       ]
+                      },
+                      "children": [
+                       "󰠔"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
                }
               ]
              }
@@ -19479,7 +19773,7 @@
                     "type": "View",
                     "props": {
                      "style": {
-                      "width": 97.33333333333333
+                      "width": 118.66666666666667
                      }
                     },
                     "children": [
@@ -19542,7 +19836,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -19580,7 +19874,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -19643,14 +19937,161 @@
                    "minWidth": 65
                   },
                   null,
-                  [
-                   {}
-                  ],
+                  {
+                   "marginLeft": 56,
+                   "paddingLeft": 0
+                  },
                   null
                  ],
                  "testID": "text-input-outlined"
                 },
                 "children": null
+               }
+              ]
+             },
+             {
+              "type": "View",
+              "props": {
+               "style": [
+                {
+                 "position": "absolute",
+                 "width": 24,
+                 "height": 24,
+                 "justifyContent": "center",
+                 "alignItems": "center"
+                },
+                {
+                 "top": 19,
+                 "left": 16
+                }
+               ]
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "width": 40,
+                  "height": 40,
+                  "margin": 0,
+                  "borderRadius": 20,
+                  "backgroundColor": "transparent"
+                 },
+                 "testID": "left-icon-adornment-container-outer-layer",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "style": {
+                    "shadowColor": "#000",
+                    "shadowOpacity": 0,
+                    "shadowOffset": {
+                     "width": 0,
+                     "height": 0
+                    },
+                    "shadowRadius": 0,
+                    "backgroundColor": "transparent",
+                    "overflow": "hidden",
+                    "elevation": 0,
+                    "borderWidth": 0,
+                    "borderColor": "rgb(130, 117, 104)",
+                    "borderRadius": 20,
+                    "flex": 1
+                   },
+                   "testID": "left-icon-adornment-container",
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "View",
+                    "props": {
+                     "centered": true,
+                     "accessibilityTraits": "button",
+                     "accessibilityComponentType": "button",
+                     "accessibilityRole": "none",
+                     "testID": "left-icon-adornment",
+                     "tabIndex": -1,
+                     "aria-hidden": true,
+                     "accessible": true,
+                     "accessibilityState": {
+                      "disabled": false
+                     },
+                     "focusable": false,
+                     "accessibilityValue": {},
+                     "hitSlop": {
+                      "top": 6,
+                      "left": 6,
+                      "bottom": 6,
+                      "right": 6
+                     },
+                     "style": [
+                      {
+                       "overflow": "hidden"
+                      },
+                      [
+                       {
+                        "flexGrow": 1,
+                        "justifyContent": "center",
+                        "alignItems": "center"
+                       },
+                       null
+                      ]
+                     ],
+                     "collapsable": false
+                    },
+                    "children": [
+                     {
+                      "type": "Text",
+                      "props": {
+                       "selectable": false,
+                       "allowFontScaling": false,
+                       "pointerEvents": "none",
+                       "accessibilityElementsHidden": true,
+                       "importantForAccessibility": "no-hide-descendants",
+                       "style": [
+                        {
+                         "fontSize": 24,
+                         "color": "rgb(80, 69, 57)"
+                        },
+                        [
+                         {
+                          "transform": [
+                           {
+                            "scaleX": 1
+                           }
+                          ],
+                          "lineHeight": 24
+                         },
+                         {
+                          "backgroundColor": "transparent"
+                         }
+                        ],
+                        {
+                         "fontFamily": "Material Design Icons",
+                         "fontWeight": "normal",
+                         "fontStyle": "normal"
+                        },
+                        {}
+                       ]
+                      },
+                      "children": [
+                       "󰷰"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
                }
               ]
              }
@@ -19783,7 +20224,7 @@
                     "type": "View",
                     "props": {
                      "style": {
-                      "width": 97.33333333333333
+                      "width": 118.66666666666667
                      }
                     },
                     "children": [
@@ -19846,7 +20287,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -19884,7 +20325,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -19950,14 +20391,161 @@
                    "minWidth": 65
                   },
                   null,
-                  [
-                   {}
-                  ],
+                  {
+                   "marginLeft": 56,
+                   "paddingLeft": 0
+                  },
                   null
                  ],
                  "testID": "text-input-outlined"
                 },
                 "children": null
+               }
+              ]
+             },
+             {
+              "type": "View",
+              "props": {
+               "style": [
+                {
+                 "position": "absolute",
+                 "width": 24,
+                 "height": 24,
+                 "justifyContent": "center",
+                 "alignItems": "center"
+                },
+                {
+                 "top": 19,
+                 "left": 16
+                }
+               ]
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "width": 40,
+                  "height": 40,
+                  "margin": 0,
+                  "borderRadius": 20,
+                  "backgroundColor": "transparent"
+                 },
+                 "testID": "left-icon-adornment-container-outer-layer",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "style": {
+                    "shadowColor": "#000",
+                    "shadowOpacity": 0,
+                    "shadowOffset": {
+                     "width": 0,
+                     "height": 0
+                    },
+                    "shadowRadius": 0,
+                    "backgroundColor": "transparent",
+                    "overflow": "hidden",
+                    "elevation": 0,
+                    "borderWidth": 0,
+                    "borderColor": "rgb(130, 117, 104)",
+                    "borderRadius": 20,
+                    "flex": 1
+                   },
+                   "testID": "left-icon-adornment-container",
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "View",
+                    "props": {
+                     "centered": true,
+                     "accessibilityTraits": "button",
+                     "accessibilityComponentType": "button",
+                     "accessibilityRole": "none",
+                     "testID": "left-icon-adornment",
+                     "tabIndex": -1,
+                     "aria-hidden": true,
+                     "accessible": true,
+                     "accessibilityState": {
+                      "disabled": false
+                     },
+                     "focusable": false,
+                     "accessibilityValue": {},
+                     "hitSlop": {
+                      "top": 6,
+                      "left": 6,
+                      "bottom": 6,
+                      "right": 6
+                     },
+                     "style": [
+                      {
+                       "overflow": "hidden"
+                      },
+                      [
+                       {
+                        "flexGrow": 1,
+                        "justifyContent": "center",
+                        "alignItems": "center"
+                       },
+                       null
+                      ]
+                     ],
+                     "collapsable": false
+                    },
+                    "children": [
+                     {
+                      "type": "Text",
+                      "props": {
+                       "selectable": false,
+                       "allowFontScaling": false,
+                       "pointerEvents": "none",
+                       "accessibilityElementsHidden": true,
+                       "importantForAccessibility": "no-hide-descendants",
+                       "style": [
+                        {
+                         "fontSize": 24,
+                         "color": "rgb(80, 69, 57)"
+                        },
+                        [
+                         {
+                          "transform": [
+                           {
+                            "scaleX": 1
+                           }
+                          ],
+                          "lineHeight": 24
+                         },
+                         {
+                          "backgroundColor": "transparent"
+                         }
+                        ],
+                        {
+                         "fontFamily": "Material Design Icons",
+                         "fontWeight": "normal",
+                         "fontStyle": "normal"
+                        },
+                        {}
+                       ]
+                      },
+                      "children": [
+                       "󰇰"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
                }
               ]
              }
@@ -20157,7 +20745,7 @@
                     "type": "View",
                     "props": {
                      "style": {
-                      "width": 97.33333333333333
+                      "width": 118.66666666666667
                      }
                     },
                     "children": [
@@ -20220,7 +20808,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -20258,7 +20846,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -20322,14 +20910,161 @@
                    "minWidth": 65
                   },
                   null,
-                  [
-                   {}
-                  ],
+                  {
+                   "marginLeft": 56,
+                   "paddingLeft": 0
+                  },
                   null
                  ],
                  "testID": "text-input-outlined"
                 },
                 "children": null
+               }
+              ]
+             },
+             {
+              "type": "View",
+              "props": {
+               "style": [
+                {
+                 "position": "absolute",
+                 "width": 24,
+                 "height": 24,
+                 "justifyContent": "center",
+                 "alignItems": "center"
+                },
+                {
+                 "top": 19,
+                 "left": 16
+                }
+               ]
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "width": 40,
+                  "height": 40,
+                  "margin": 0,
+                  "borderRadius": 20,
+                  "backgroundColor": "transparent"
+                 },
+                 "testID": "left-icon-adornment-container-outer-layer",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "style": {
+                    "shadowColor": "#000",
+                    "shadowOpacity": 0,
+                    "shadowOffset": {
+                     "width": 0,
+                     "height": 0
+                    },
+                    "shadowRadius": 0,
+                    "backgroundColor": "transparent",
+                    "overflow": "hidden",
+                    "elevation": 0,
+                    "borderWidth": 0,
+                    "borderColor": "rgb(130, 117, 104)",
+                    "borderRadius": 20,
+                    "flex": 1
+                   },
+                   "testID": "left-icon-adornment-container",
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "View",
+                    "props": {
+                     "centered": true,
+                     "accessibilityTraits": "button",
+                     "accessibilityComponentType": "button",
+                     "accessibilityRole": "none",
+                     "testID": "left-icon-adornment",
+                     "tabIndex": -1,
+                     "aria-hidden": true,
+                     "accessible": true,
+                     "accessibilityState": {
+                      "disabled": false
+                     },
+                     "focusable": false,
+                     "accessibilityValue": {},
+                     "hitSlop": {
+                      "top": 6,
+                      "left": 6,
+                      "bottom": 6,
+                      "right": 6
+                     },
+                     "style": [
+                      {
+                       "overflow": "hidden"
+                      },
+                      [
+                       {
+                        "flexGrow": 1,
+                        "justifyContent": "center",
+                        "alignItems": "center"
+                       },
+                       null
+                      ]
+                     ],
+                     "collapsable": false
+                    },
+                    "children": [
+                     {
+                      "type": "Text",
+                      "props": {
+                       "selectable": false,
+                       "allowFontScaling": false,
+                       "pointerEvents": "none",
+                       "accessibilityElementsHidden": true,
+                       "importantForAccessibility": "no-hide-descendants",
+                       "style": [
+                        {
+                         "fontSize": 24,
+                         "color": "rgb(80, 69, 57)"
+                        },
+                        [
+                         {
+                          "transform": [
+                           {
+                            "scaleX": 1
+                           }
+                          ],
+                          "lineHeight": 24
+                         },
+                         {
+                          "backgroundColor": "transparent"
+                         }
+                        ],
+                        {
+                         "fontFamily": "Material Design Icons",
+                         "fontWeight": "normal",
+                         "fontStyle": "normal"
+                        },
+                        {}
+                       ]
+                      },
+                      "children": [
+                       "󰠔"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
                }
               ]
              }
@@ -20775,7 +21510,7 @@
                        ]
                       },
                       "children": [
-                       "󰈈"
+                       "󰛐"
                       ]
                      }
                     ]
@@ -20920,7 +21655,7 @@
                     "type": "View",
                     "props": {
                      "style": {
-                      "width": 97.33333333333333
+                      "width": 118.66666666666667
                      }
                     },
                     "children": [
@@ -20983,7 +21718,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -21021,7 +21756,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -21084,14 +21819,161 @@
                    "minWidth": 65
                   },
                   null,
-                  [
-                   {}
-                  ],
+                  {
+                   "marginLeft": 56,
+                   "paddingLeft": 0
+                  },
                   null
                  ],
                  "testID": "text-input-outlined"
                 },
                 "children": null
+               }
+              ]
+             },
+             {
+              "type": "View",
+              "props": {
+               "style": [
+                {
+                 "position": "absolute",
+                 "width": 24,
+                 "height": 24,
+                 "justifyContent": "center",
+                 "alignItems": "center"
+                },
+                {
+                 "top": 19,
+                 "left": 16
+                }
+               ]
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "width": 40,
+                  "height": 40,
+                  "margin": 0,
+                  "borderRadius": 20,
+                  "backgroundColor": "transparent"
+                 },
+                 "testID": "left-icon-adornment-container-outer-layer",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "style": {
+                    "shadowColor": "#000",
+                    "shadowOpacity": 0,
+                    "shadowOffset": {
+                     "width": 0,
+                     "height": 0
+                    },
+                    "shadowRadius": 0,
+                    "backgroundColor": "transparent",
+                    "overflow": "hidden",
+                    "elevation": 0,
+                    "borderWidth": 0,
+                    "borderColor": "rgb(130, 117, 104)",
+                    "borderRadius": 20,
+                    "flex": 1
+                   },
+                   "testID": "left-icon-adornment-container",
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "View",
+                    "props": {
+                     "centered": true,
+                     "accessibilityTraits": "button",
+                     "accessibilityComponentType": "button",
+                     "accessibilityRole": "none",
+                     "testID": "left-icon-adornment",
+                     "tabIndex": -1,
+                     "aria-hidden": true,
+                     "accessible": true,
+                     "accessibilityState": {
+                      "disabled": false
+                     },
+                     "focusable": false,
+                     "accessibilityValue": {},
+                     "hitSlop": {
+                      "top": 6,
+                      "left": 6,
+                      "bottom": 6,
+                      "right": 6
+                     },
+                     "style": [
+                      {
+                       "overflow": "hidden"
+                      },
+                      [
+                       {
+                        "flexGrow": 1,
+                        "justifyContent": "center",
+                        "alignItems": "center"
+                       },
+                       null
+                      ]
+                     ],
+                     "collapsable": false
+                    },
+                    "children": [
+                     {
+                      "type": "Text",
+                      "props": {
+                       "selectable": false,
+                       "allowFontScaling": false,
+                       "pointerEvents": "none",
+                       "accessibilityElementsHidden": true,
+                       "importantForAccessibility": "no-hide-descendants",
+                       "style": [
+                        {
+                         "fontSize": 24,
+                         "color": "rgb(80, 69, 57)"
+                        },
+                        [
+                         {
+                          "transform": [
+                           {
+                            "scaleX": 1
+                           }
+                          ],
+                          "lineHeight": 24
+                         },
+                         {
+                          "backgroundColor": "transparent"
+                         }
+                        ],
+                        {
+                         "fontFamily": "Material Design Icons",
+                         "fontWeight": "normal",
+                         "fontStyle": "normal"
+                        },
+                        {}
+                       ]
+                      },
+                      "children": [
+                       "󰚡"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
                }
               ]
              }
@@ -21347,7 +22229,7 @@
                     "type": "View",
                     "props": {
                      "style": {
-                      "width": 97.33333333333333
+                      "width": 118.66666666666667
                      }
                     },
                     "children": [
@@ -21410,7 +22292,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -21448,7 +22330,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -21512,14 +22394,161 @@
                    "minWidth": 65
                   },
                   null,
-                  [
-                   {}
-                  ],
+                  {
+                   "marginLeft": 56,
+                   "paddingLeft": 0
+                  },
                   null
                  ],
                  "testID": "text-input-outlined"
                 },
                 "children": null
+               }
+              ]
+             },
+             {
+              "type": "View",
+              "props": {
+               "style": [
+                {
+                 "position": "absolute",
+                 "width": 24,
+                 "height": 24,
+                 "justifyContent": "center",
+                 "alignItems": "center"
+                },
+                {
+                 "top": 19,
+                 "left": 16
+                }
+               ]
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "width": 40,
+                  "height": 40,
+                  "margin": 0,
+                  "borderRadius": 20,
+                  "backgroundColor": "transparent"
+                 },
+                 "testID": "left-icon-adornment-container-outer-layer",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "style": {
+                    "shadowColor": "#000",
+                    "shadowOpacity": 0,
+                    "shadowOffset": {
+                     "width": 0,
+                     "height": 0
+                    },
+                    "shadowRadius": 0,
+                    "backgroundColor": "transparent",
+                    "overflow": "hidden",
+                    "elevation": 0,
+                    "borderWidth": 0,
+                    "borderColor": "rgb(130, 117, 104)",
+                    "borderRadius": 20,
+                    "flex": 1
+                   },
+                   "testID": "left-icon-adornment-container",
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "View",
+                    "props": {
+                     "centered": true,
+                     "accessibilityTraits": "button",
+                     "accessibilityComponentType": "button",
+                     "accessibilityRole": "none",
+                     "testID": "left-icon-adornment",
+                     "tabIndex": -1,
+                     "aria-hidden": true,
+                     "accessible": true,
+                     "accessibilityState": {
+                      "disabled": false
+                     },
+                     "focusable": false,
+                     "accessibilityValue": {},
+                     "hitSlop": {
+                      "top": 6,
+                      "left": 6,
+                      "bottom": 6,
+                      "right": 6
+                     },
+                     "style": [
+                      {
+                       "overflow": "hidden"
+                      },
+                      [
+                       {
+                        "flexGrow": 1,
+                        "justifyContent": "center",
+                        "alignItems": "center"
+                       },
+                       null
+                      ]
+                     ],
+                     "collapsable": false
+                    },
+                    "children": [
+                     {
+                      "type": "Text",
+                      "props": {
+                       "selectable": false,
+                       "allowFontScaling": false,
+                       "pointerEvents": "none",
+                       "accessibilityElementsHidden": true,
+                       "importantForAccessibility": "no-hide-descendants",
+                       "style": [
+                        {
+                         "fontSize": 24,
+                         "color": "rgba(31, 27, 22, 0.38)"
+                        },
+                        [
+                         {
+                          "transform": [
+                           {
+                            "scaleX": 1
+                           }
+                          ],
+                          "lineHeight": 24
+                         },
+                         {
+                          "backgroundColor": "transparent"
+                         }
+                        ],
+                        {
+                         "fontFamily": "Material Design Icons",
+                         "fontWeight": "normal",
+                         "fontStyle": "normal"
+                        },
+                        {}
+                       ]
+                      },
+                      "children": [
+                       "󰠔"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
                }
               ]
              }
@@ -23521,7 +24550,7 @@
                     "type": "View",
                     "props": {
                      "style": {
-                      "width": 97.33333333333333
+                      "width": 118.66666666666667
                      }
                     },
                     "children": [
@@ -23584,7 +24613,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -23622,7 +24651,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -23685,14 +24714,161 @@
                    "minWidth": 65
                   },
                   null,
-                  [
-                   {}
-                  ],
+                  {
+                   "marginLeft": 56,
+                   "paddingLeft": 0
+                  },
                   null
                  ],
                  "testID": "text-input-outlined"
                 },
                 "children": null
+               }
+              ]
+             },
+             {
+              "type": "View",
+              "props": {
+               "style": [
+                {
+                 "position": "absolute",
+                 "width": 24,
+                 "height": 24,
+                 "justifyContent": "center",
+                 "alignItems": "center"
+                },
+                {
+                 "top": 19,
+                 "left": 16
+                }
+               ]
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "width": 40,
+                  "height": 40,
+                  "margin": 0,
+                  "borderRadius": 20,
+                  "backgroundColor": "transparent"
+                 },
+                 "testID": "left-icon-adornment-container-outer-layer",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "style": {
+                    "shadowColor": "#000",
+                    "shadowOpacity": 0,
+                    "shadowOffset": {
+                     "width": 0,
+                     "height": 0
+                    },
+                    "shadowRadius": 0,
+                    "backgroundColor": "transparent",
+                    "overflow": "hidden",
+                    "elevation": 0,
+                    "borderWidth": 0,
+                    "borderColor": "rgb(130, 117, 104)",
+                    "borderRadius": 20,
+                    "flex": 1
+                   },
+                   "testID": "left-icon-adornment-container",
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "View",
+                    "props": {
+                     "centered": true,
+                     "accessibilityTraits": "button",
+                     "accessibilityComponentType": "button",
+                     "accessibilityRole": "none",
+                     "testID": "left-icon-adornment",
+                     "tabIndex": -1,
+                     "aria-hidden": true,
+                     "accessible": true,
+                     "accessibilityState": {
+                      "disabled": false
+                     },
+                     "focusable": false,
+                     "accessibilityValue": {},
+                     "hitSlop": {
+                      "top": 6,
+                      "left": 6,
+                      "bottom": 6,
+                      "right": 6
+                     },
+                     "style": [
+                      {
+                       "overflow": "hidden"
+                      },
+                      [
+                       {
+                        "flexGrow": 1,
+                        "justifyContent": "center",
+                        "alignItems": "center"
+                       },
+                       null
+                      ]
+                     ],
+                     "collapsable": false
+                    },
+                    "children": [
+                     {
+                      "type": "Text",
+                      "props": {
+                       "selectable": false,
+                       "allowFontScaling": false,
+                       "pointerEvents": "none",
+                       "accessibilityElementsHidden": true,
+                       "importantForAccessibility": "no-hide-descendants",
+                       "style": [
+                        {
+                         "fontSize": 24,
+                         "color": "rgba(31, 27, 22, 0.38)"
+                        },
+                        [
+                         {
+                          "transform": [
+                           {
+                            "scaleX": 1
+                           }
+                          ],
+                          "lineHeight": 24
+                         },
+                         {
+                          "backgroundColor": "transparent"
+                         }
+                        ],
+                        {
+                         "fontFamily": "Material Design Icons",
+                         "fontWeight": "normal",
+                         "fontStyle": "normal"
+                        },
+                        {}
+                       ]
+                      },
+                      "children": [
+                       "󰷰"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
                }
               ]
              }
@@ -23825,7 +25001,7 @@
                     "type": "View",
                     "props": {
                      "style": {
-                      "width": 97.33333333333333
+                      "width": 118.66666666666667
                      }
                     },
                     "children": [
@@ -23888,7 +25064,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -23926,7 +25102,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -23992,14 +25168,161 @@
                    "minWidth": 65
                   },
                   null,
-                  [
-                   {}
-                  ],
+                  {
+                   "marginLeft": 56,
+                   "paddingLeft": 0
+                  },
                   null
                  ],
                  "testID": "text-input-outlined"
                 },
                 "children": null
+               }
+              ]
+             },
+             {
+              "type": "View",
+              "props": {
+               "style": [
+                {
+                 "position": "absolute",
+                 "width": 24,
+                 "height": 24,
+                 "justifyContent": "center",
+                 "alignItems": "center"
+                },
+                {
+                 "top": 19,
+                 "left": 16
+                }
+               ]
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "width": 40,
+                  "height": 40,
+                  "margin": 0,
+                  "borderRadius": 20,
+                  "backgroundColor": "transparent"
+                 },
+                 "testID": "left-icon-adornment-container-outer-layer",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "style": {
+                    "shadowColor": "#000",
+                    "shadowOpacity": 0,
+                    "shadowOffset": {
+                     "width": 0,
+                     "height": 0
+                    },
+                    "shadowRadius": 0,
+                    "backgroundColor": "transparent",
+                    "overflow": "hidden",
+                    "elevation": 0,
+                    "borderWidth": 0,
+                    "borderColor": "rgb(130, 117, 104)",
+                    "borderRadius": 20,
+                    "flex": 1
+                   },
+                   "testID": "left-icon-adornment-container",
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "View",
+                    "props": {
+                     "centered": true,
+                     "accessibilityTraits": "button",
+                     "accessibilityComponentType": "button",
+                     "accessibilityRole": "none",
+                     "testID": "left-icon-adornment",
+                     "tabIndex": -1,
+                     "aria-hidden": true,
+                     "accessible": true,
+                     "accessibilityState": {
+                      "disabled": false
+                     },
+                     "focusable": false,
+                     "accessibilityValue": {},
+                     "hitSlop": {
+                      "top": 6,
+                      "left": 6,
+                      "bottom": 6,
+                      "right": 6
+                     },
+                     "style": [
+                      {
+                       "overflow": "hidden"
+                      },
+                      [
+                       {
+                        "flexGrow": 1,
+                        "justifyContent": "center",
+                        "alignItems": "center"
+                       },
+                       null
+                      ]
+                     ],
+                     "collapsable": false
+                    },
+                    "children": [
+                     {
+                      "type": "Text",
+                      "props": {
+                       "selectable": false,
+                       "allowFontScaling": false,
+                       "pointerEvents": "none",
+                       "accessibilityElementsHidden": true,
+                       "importantForAccessibility": "no-hide-descendants",
+                       "style": [
+                        {
+                         "fontSize": 24,
+                         "color": "rgba(31, 27, 22, 0.38)"
+                        },
+                        [
+                         {
+                          "transform": [
+                           {
+                            "scaleX": 1
+                           }
+                          ],
+                          "lineHeight": 24
+                         },
+                         {
+                          "backgroundColor": "transparent"
+                         }
+                        ],
+                        {
+                         "fontFamily": "Material Design Icons",
+                         "fontWeight": "normal",
+                         "fontStyle": "normal"
+                        },
+                        {}
+                       ]
+                      },
+                      "children": [
+                       "󰇰"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
                }
               ]
              }
@@ -24199,7 +25522,7 @@
                     "type": "View",
                     "props": {
                      "style": {
-                      "width": 97.33333333333333
+                      "width": 118.66666666666667
                      }
                     },
                     "children": [
@@ -24262,7 +25585,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -24300,7 +25623,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -24364,14 +25687,161 @@
                    "minWidth": 65
                   },
                   null,
-                  [
-                   {}
-                  ],
+                  {
+                   "marginLeft": 56,
+                   "paddingLeft": 0
+                  },
                   null
                  ],
                  "testID": "text-input-outlined"
                 },
                 "children": null
+               }
+              ]
+             },
+             {
+              "type": "View",
+              "props": {
+               "style": [
+                {
+                 "position": "absolute",
+                 "width": 24,
+                 "height": 24,
+                 "justifyContent": "center",
+                 "alignItems": "center"
+                },
+                {
+                 "top": 19,
+                 "left": 16
+                }
+               ]
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "width": 40,
+                  "height": 40,
+                  "margin": 0,
+                  "borderRadius": 20,
+                  "backgroundColor": "transparent"
+                 },
+                 "testID": "left-icon-adornment-container-outer-layer",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "style": {
+                    "shadowColor": "#000",
+                    "shadowOpacity": 0,
+                    "shadowOffset": {
+                     "width": 0,
+                     "height": 0
+                    },
+                    "shadowRadius": 0,
+                    "backgroundColor": "transparent",
+                    "overflow": "hidden",
+                    "elevation": 0,
+                    "borderWidth": 0,
+                    "borderColor": "rgb(130, 117, 104)",
+                    "borderRadius": 20,
+                    "flex": 1
+                   },
+                   "testID": "left-icon-adornment-container",
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "View",
+                    "props": {
+                     "centered": true,
+                     "accessibilityTraits": "button",
+                     "accessibilityComponentType": "button",
+                     "accessibilityRole": "none",
+                     "testID": "left-icon-adornment",
+                     "tabIndex": -1,
+                     "aria-hidden": true,
+                     "accessible": true,
+                     "accessibilityState": {
+                      "disabled": false
+                     },
+                     "focusable": false,
+                     "accessibilityValue": {},
+                     "hitSlop": {
+                      "top": 6,
+                      "left": 6,
+                      "bottom": 6,
+                      "right": 6
+                     },
+                     "style": [
+                      {
+                       "overflow": "hidden"
+                      },
+                      [
+                       {
+                        "flexGrow": 1,
+                        "justifyContent": "center",
+                        "alignItems": "center"
+                       },
+                       null
+                      ]
+                     ],
+                     "collapsable": false
+                    },
+                    "children": [
+                     {
+                      "type": "Text",
+                      "props": {
+                       "selectable": false,
+                       "allowFontScaling": false,
+                       "pointerEvents": "none",
+                       "accessibilityElementsHidden": true,
+                       "importantForAccessibility": "no-hide-descendants",
+                       "style": [
+                        {
+                         "fontSize": 24,
+                         "color": "rgba(31, 27, 22, 0.38)"
+                        },
+                        [
+                         {
+                          "transform": [
+                           {
+                            "scaleX": 1
+                           }
+                          ],
+                          "lineHeight": 24
+                         },
+                         {
+                          "backgroundColor": "transparent"
+                         }
+                        ],
+                        {
+                         "fontFamily": "Material Design Icons",
+                         "fontWeight": "normal",
+                         "fontStyle": "normal"
+                        },
+                        {}
+                       ]
+                      },
+                      "children": [
+                       "󰠔"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
                }
               ]
              }
@@ -24811,7 +26281,7 @@
                     "type": "View",
                     "props": {
                      "style": {
-                      "width": 97.33333333333333
+                      "width": 118.66666666666667
                      }
                     },
                     "children": [
@@ -24874,7 +26344,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -24912,7 +26382,7 @@
                         "left": 0,
                         "paddingHorizontal": 16,
                         "top": 32,
-                        "maxWidth": 97.33333333333333,
+                        "maxWidth": 118.66666666666667,
                         "opacity": 0,
                         "transform": [
                          {
@@ -24975,14 +26445,161 @@
                    "minWidth": 65
                   },
                   null,
-                  [
-                   {}
-                  ],
+                  {
+                   "marginLeft": 56,
+                   "paddingLeft": 0
+                  },
                   null
                  ],
                  "testID": "text-input-outlined"
                 },
                 "children": null
+               }
+              ]
+             },
+             {
+              "type": "View",
+              "props": {
+               "style": [
+                {
+                 "position": "absolute",
+                 "width": 24,
+                 "height": 24,
+                 "justifyContent": "center",
+                 "alignItems": "center"
+                },
+                {
+                 "top": 19,
+                 "left": 16
+                }
+               ]
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "width": 40,
+                  "height": 40,
+                  "margin": 0,
+                  "borderRadius": 20,
+                  "backgroundColor": "transparent"
+                 },
+                 "testID": "left-icon-adornment-container-outer-layer",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "style": {
+                    "shadowColor": "#000",
+                    "shadowOpacity": 0,
+                    "shadowOffset": {
+                     "width": 0,
+                     "height": 0
+                    },
+                    "shadowRadius": 0,
+                    "backgroundColor": "transparent",
+                    "overflow": "hidden",
+                    "elevation": 0,
+                    "borderWidth": 0,
+                    "borderColor": "rgb(130, 117, 104)",
+                    "borderRadius": 20,
+                    "flex": 1
+                   },
+                   "testID": "left-icon-adornment-container",
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "View",
+                    "props": {
+                     "centered": true,
+                     "accessibilityTraits": "button",
+                     "accessibilityComponentType": "button",
+                     "accessibilityRole": "none",
+                     "testID": "left-icon-adornment",
+                     "tabIndex": -1,
+                     "aria-hidden": true,
+                     "accessible": true,
+                     "accessibilityState": {
+                      "disabled": false
+                     },
+                     "focusable": false,
+                     "accessibilityValue": {},
+                     "hitSlop": {
+                      "top": 6,
+                      "left": 6,
+                      "bottom": 6,
+                      "right": 6
+                     },
+                     "style": [
+                      {
+                       "overflow": "hidden"
+                      },
+                      [
+                       {
+                        "flexGrow": 1,
+                        "justifyContent": "center",
+                        "alignItems": "center"
+                       },
+                       null
+                      ]
+                     ],
+                     "collapsable": false
+                    },
+                    "children": [
+                     {
+                      "type": "Text",
+                      "props": {
+                       "selectable": false,
+                       "allowFontScaling": false,
+                       "pointerEvents": "none",
+                       "accessibilityElementsHidden": true,
+                       "importantForAccessibility": "no-hide-descendants",
+                       "style": [
+                        {
+                         "fontSize": 24,
+                         "color": "rgba(31, 27, 22, 0.38)"
+                        },
+                        [
+                         {
+                          "transform": [
+                           {
+                            "scaleX": 1
+                           }
+                          ],
+                          "lineHeight": 24
+                         },
+                         {
+                          "backgroundColor": "transparent"
+                         }
+                        ],
+                        {
+                         "fontFamily": "Material Design Icons",
+                         "fontWeight": "normal",
+                         "fontStyle": "normal"
+                        },
+                        {}
+                       ]
+                      },
+                      "children": [
+                       "󰚡"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
                }
               ]
              }
@@ -25537,7 +27154,7 @@
                      ]
                     },
                     "children": [
-                     "󰈈"
+                     "󰛐"
                     ]
                    }
                   ]
@@ -25682,7 +27299,7 @@
                   "type": "View",
                   "props": {
                    "style": {
-                    "width": 97.33333333333333
+                    "width": 118.66666666666667
                    }
                   },
                   "children": [
@@ -25745,7 +27362,7 @@
                       "left": 0,
                       "paddingHorizontal": 16,
                       "top": 32,
-                      "maxWidth": 97.33333333333333,
+                      "maxWidth": 118.66666666666667,
                       "opacity": 0,
                       "transform": [
                        {
@@ -25783,7 +27400,7 @@
                       "left": 0,
                       "paddingHorizontal": 16,
                       "top": 32,
-                      "maxWidth": 97.33333333333333,
+                      "maxWidth": 118.66666666666667,
                       "opacity": 0,
                       "transform": [
                        {
@@ -25848,14 +27465,161 @@
                  "minWidth": 65
                 },
                 null,
-                [
-                 {}
-                ],
+                {
+                 "marginLeft": 56,
+                 "paddingLeft": 0
+                },
                 null
                ],
                "testID": "text-input-outlined"
               },
               "children": null
+             }
+            ]
+           },
+           {
+            "type": "View",
+            "props": {
+             "style": [
+              {
+               "position": "absolute",
+               "width": 24,
+               "height": 24,
+               "justifyContent": "center",
+               "alignItems": "center"
+              },
+              {
+               "top": 19,
+               "left": 16
+              }
+             ]
+            },
+            "children": [
+             {
+              "type": "View",
+              "props": {
+               "style": {
+                "shadowColor": "#000",
+                "shadowOpacity": 0,
+                "shadowOffset": {
+                 "width": 0,
+                 "height": 0
+                },
+                "shadowRadius": 0,
+                "width": 40,
+                "height": 40,
+                "margin": 0,
+                "borderRadius": 20,
+                "backgroundColor": "transparent"
+               },
+               "testID": "left-icon-adornment-container-outer-layer",
+               "collapsable": false
+              },
+              "children": [
+               {
+                "type": "View",
+                "props": {
+                 "style": {
+                  "shadowColor": "#000",
+                  "shadowOpacity": 0,
+                  "shadowOffset": {
+                   "width": 0,
+                   "height": 0
+                  },
+                  "shadowRadius": 0,
+                  "backgroundColor": "transparent",
+                  "overflow": "hidden",
+                  "elevation": 0,
+                  "borderWidth": 0,
+                  "borderColor": "rgb(130, 117, 104)",
+                  "borderRadius": 20,
+                  "flex": 1
+                 },
+                 "testID": "left-icon-adornment-container",
+                 "collapsable": false
+                },
+                "children": [
+                 {
+                  "type": "View",
+                  "props": {
+                   "centered": true,
+                   "accessibilityTraits": "button",
+                   "accessibilityComponentType": "button",
+                   "accessibilityRole": "none",
+                   "testID": "left-icon-adornment",
+                   "tabIndex": -1,
+                   "aria-hidden": true,
+                   "accessible": true,
+                   "accessibilityState": {
+                    "disabled": false
+                   },
+                   "focusable": false,
+                   "accessibilityValue": {},
+                   "hitSlop": {
+                    "top": 6,
+                    "left": 6,
+                    "bottom": 6,
+                    "right": 6
+                   },
+                   "style": [
+                    {
+                     "overflow": "hidden"
+                    },
+                    [
+                     {
+                      "flexGrow": 1,
+                      "justifyContent": "center",
+                      "alignItems": "center"
+                     },
+                     null
+                    ]
+                   ],
+                   "collapsable": false
+                  },
+                  "children": [
+                   {
+                    "type": "Text",
+                    "props": {
+                     "selectable": false,
+                     "allowFontScaling": false,
+                     "pointerEvents": "none",
+                     "accessibilityElementsHidden": true,
+                     "importantForAccessibility": "no-hide-descendants",
+                     "style": [
+                      {
+                       "fontSize": 24,
+                       "color": "rgb(80, 69, 57)"
+                      },
+                      [
+                       {
+                        "transform": [
+                         {
+                          "scaleX": 1
+                         }
+                        ],
+                        "lineHeight": 24
+                       },
+                       {
+                        "backgroundColor": "transparent"
+                       }
+                      ],
+                      {
+                       "fontFamily": "Material Design Icons",
+                       "fontWeight": "normal",
+                       "fontStyle": "normal"
+                      },
+                      {}
+                     ]
+                    },
+                    "children": [
+                     "󰸘"
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
              }
             ]
            }
@@ -28105,7 +29869,7 @@
                  ]
                 },
                 "children": [
-                 "󰈈"
+                 "󰛐"
                 ]
                }
               ]

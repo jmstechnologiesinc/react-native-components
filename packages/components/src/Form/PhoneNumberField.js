@@ -82,6 +82,7 @@ const PhoneNumberField = ({
                 // would go to the number no longer on screen.
                 onSelectCountry={() => onChangeText?.('')}
                 onPressFlag={readOnly ? undefined : () => actionSheetRef.current.show()}
+                flagAccessibilityLabel={localized('changeCountry')}
             />
             {/* The input's own helper text (owner, 2026-11-29): what typing the number agrees to. */}
             <FieldSupportingText

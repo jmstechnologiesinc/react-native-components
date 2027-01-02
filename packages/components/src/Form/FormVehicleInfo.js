@@ -152,6 +152,7 @@ const FormVehicleInfo = ({
             label={localized(label)}
             value={value}
             {...hints}
+            clearable
             onChangeText={(text) => inputActionHandler(field, text)}
         />
     );
