@@ -355,7 +355,8 @@ const FormBusinessInfo = ({
                         value={location ?? ''}
                         predefinedPlaces={false}
                         showGps={false}
-                        onPress={(place) => inputActionHandler('location', place.description ?? '')}
+                        // With the place's id: its text alone can name another place to the server (daxir-qa #463).
+                        onPress={(place) => inputActionHandler('location', place.description ?? '', place.place_id)}
                         // Typing over the picked address drops it, as the driver's (owner, G3, daxir-qa #230): the
                         // store is never saved at an address other than the one on screen (daxir-qa #475).
                         onChangeText={() => inputActionHandler('location', '')}
