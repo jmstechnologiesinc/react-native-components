@@ -2,7 +2,7 @@ import React from 'react';
 
 import { Chip } from 'react-native-paper';
 
-import { FIELD_MAX_LENGTH } from '@jmstechnologiesinc/commons';
+import { FIELD_MAX_LENGTH, MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 import { VENDOR_INDUSTRIES_MAPPING, VENDOR_INDUSTRIES } from '@jmstechnologiesinc/vendor';
 
 import ScreenWrapper from '../ScreenWrapper';
@@ -93,6 +93,15 @@ export const BUSINESS_INFO_FIELDS = Object.freeze([
     'line2',
 ]);
 
+// The data MD3's own contact form gives an icon, and the ones it draws (Text fields › Guidelines; owner, 2027-01-02).
+// The store's address has its search's.
+const CONTACT_ICONS = Object.freeze({
+    company: 'briefcase-outline',
+    address: 'home-outline',
+    phone: MATERIAL_ICONS.call,
+    email: 'email-outline',
+});
+
 const FormBusinessInfo = ({
     isDisabled,
     readOnly = false,
@@ -145,6 +154,7 @@ const FormBusinessInfo = ({
             value={line2}
             autoCapitalize="characters"
             autoCorrect={false}
+            clearable
             onChangeText={(text) => inputActionHandler('line2', text)}
         />
     );
@@ -162,6 +172,8 @@ const FormBusinessInfo = ({
                         label={localized('phoneNumber')}
                         value={phoneNumber}
                         keyboardType="numeric"
+                        leadingIcon={CONTACT_ICONS.phone}
+                        clearable
                         onChangeText={(text) => inputActionHandler('phoneNumber', text)}
                         helper={localized('helpTextStorePhoneNumber')}
                     />
@@ -186,6 +198,8 @@ const FormBusinessInfo = ({
                     autoCorrect={false}
                     keyboardType="email-address"
                     textContentType="emailAddress"
+                    leadingIcon={CONTACT_ICONS.email}
+                    clearable
                     onChangeText={(text) => inputActionHandler('email', text)}
                     helper={localized('helpTextStoreEmail')}
                 />
@@ -206,6 +220,8 @@ const FormBusinessInfo = ({
                 autoCapitalize="words"
                 // The company's name, not the person's: the browser offers none of its saved ones.
                 autoComplete="off"
+                leadingIcon={CONTACT_ICONS.company}
+                clearable
                 onChangeText={(text) => inputActionHandler('legalName', text)}
                 helper={localized('helpTextLegalBusinessName')}
             />
@@ -242,6 +258,8 @@ const FormBusinessInfo = ({
                 label={localized('taxAddress')}
                 value={taxAddress}
                 autoCapitalize="words"
+                leadingIcon={CONTACT_ICONS.address}
+                clearable
                 onChangeText={(text) => inputActionHandler('taxAddress', text)}
                 helper={localized('helpTextTaxAddress')}
             />
@@ -267,6 +285,9 @@ const FormBusinessInfo = ({
                         // The store's title is its Stripe company name: it stops at the length the server takes
                         // (commons FIELD_MAX_LENGTH; daxir-qa #180) while it is typed, and is shown whole read-only.
                         {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.STORE_NAME })}
+                        // The sign-up, which asks no contact here, draws none: MD3's own «Create your account» has none.
+                        leadingIcon={showPhoneNumber || showEmail ? CONTACT_ICONS.company : undefined}
+                        clearable
                         onChangeText={(text) => inputActionHandler('title', text)}
                     />
 
@@ -279,6 +300,7 @@ const FormBusinessInfo = ({
                         readOnly={readOnly}
                         label={localized('storeHighlightsDescription')}
                         value={description}
+                        clearable
                         onChangeText={(text) => inputActionHandler('description', text)}
                     />
 
@@ -295,6 +317,7 @@ const FormBusinessInfo = ({
                             autoCapitalize="none"
                             autoCorrect={false}
                             keyboardType="url"
+                            clearable
                             onChangeText={(text) => inputActionHandler('website', text)}
                             helper={localized('noWebsiteEnterSocialMedia')}
                         />

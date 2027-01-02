@@ -45,6 +45,7 @@ const FormPersonInfo = ({
                 // maximum; daxir-qa #180) while it is typed; a stored one is shown whole, as FormDriverInfo's
                 // date of birth is.
                 {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.FIRST_NAME })}
+                clearable
                 onChangeText={(text) => inputActionHandler('firstName', text)}
             />
 
@@ -59,6 +60,7 @@ const FormPersonInfo = ({
                 value={lastName}
                 autoCapitalize="words"
                 {...(readOnly ? null : { maxLength: FIELD_MAX_LENGTH.LAST_NAME })}
+                clearable
                 onChangeText={(text) => inputActionHandler('lastName', text)}
                 helper={lastNameHelperText}
             />

@@ -23,6 +23,7 @@ import renderer, { act } from 'react-test-renderer';
 
 import { Button, HelperText, TextInput as PaperTextInput, Provider } from 'react-native-paper';
 
+import { setI18nConfig } from '../../Localization/Localization';
 import { appTheme } from '../../Theme/appTheme';
 import { FormFieldRefsContext } from '../FormField';
 import FormPhoneNumber from '../FormPhoneNumber';
@@ -105,6 +106,21 @@ describe('Form.PhoneNumber with the package', () => {
             expect(lineId).toBeTruthy();
             expect(describedBy).toBe(lineId);
         }
+    });
+
+    // MD3, Icon buttons › Accessibility: the label names the action (owner, 2027-01-02).
+    it('names the flag button by what it does', () => {
+        setI18nConfig();
+        let tree;
+        act(() => {
+            tree = renderer.create(
+                <Provider theme={appTheme}>
+                    <FormPhoneNumber value="" showSubmitButton={false} onChangeText={() => {}} />
+                </Provider>
+            );
+        });
+        expect(tree.root.findByType(PaperTextInput.Icon).props.accessibilityLabel).toBe('Change country');
+        act(() => tree.unmount());
     });
 
     // The server compares the form's number with the one Firebase Auth verified, which is E.164: a national prefix

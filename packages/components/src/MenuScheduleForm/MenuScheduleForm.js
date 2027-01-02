@@ -6,7 +6,7 @@ import { TextInput, IconButton, Button, Switch } from 'react-native-paper';
 import { en, es, registerTranslation, TimePickerModal } from 'react-native-paper-dates';
 import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
 
-import { FieldBlock, FieldSupportingText } from '../Form/FormField';
+import { DECORATIVE_ICON, FieldBlock, FieldSupportingText } from '../Form/FormField';
 import ListItem from '../List/ListItem';
 import ListSubheader from '../List/ListSubheader';
 import { currentLocale, localized } from '../Localization/Localization';
@@ -90,7 +90,7 @@ const TimeField = ({ label, value, error, onChange }) => {
                         // button that keyboards and assistive technology reach, not a second control inside it
                         // (WAI-ARIA 1.2: a button's children are presentational), so the icon is no tab stop and
                         // is hidden from them.
-                        right={<TextInput.Icon icon="clock-outline" onPress={open} focusable={false} aria-hidden />}
+                        right={<TextInput.Icon icon="clock-outline" onPress={open} {...DECORATIVE_ICON} />}
                     />
                 </View>
             </Pressable>

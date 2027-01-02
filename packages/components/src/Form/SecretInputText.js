@@ -37,7 +37,7 @@ const SecretInputText = ({ label, value, onChangeText, disabled, readOnly = fals
             right={
                 canReveal ? (
                     <TextInput.Icon
-                        icon={isTextSecureEntry ? 'eye' : 'eye-off'}
+                        icon={isTextSecureEntry ? 'eye-outline' : 'eye-off-outline'}
                         onPress={() => setIsTextSecureEntry(!isTextSecureEntry)}
                         // An icon-only button names its action (Material Web icon-button.md, aria-label).
                         accessibilityLabel={localized(isTextSecureEntry ? 'global.showSecret' : 'global.hideSecret', {

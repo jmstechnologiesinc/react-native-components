@@ -22,6 +22,7 @@ const StripeFormAccountBank = ({
             label={localized('accountHolder')}
             value={accountHolder}
             autoCapitalize="words"
+            clearable
             onChangeText={(text) => inputActionHandler('accountHolder', text)}
         />
         <FormField
@@ -33,6 +34,7 @@ const StripeFormAccountBank = ({
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="number-pad"
+            clearable
             onChangeText={(text) => inputActionHandler('routingNumber', text)}
         />
         <FormField
@@ -44,6 +46,7 @@ const StripeFormAccountBank = ({
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="number-pad"
+            clearable
             onChangeText={(text) => inputActionHandler('bankAccountNumber', text)}
         />
         <FormField
@@ -55,6 +58,7 @@ const StripeFormAccountBank = ({
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="number-pad"
+            clearable
             onChangeText={(text) => inputActionHandler('reenterAccountNumber', text)}
         />
     </ScreenWrapper.Section>

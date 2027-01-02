@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 
 import { TextInput } from 'react-native-paper';
 
+import { MATERIAL_ICONS } from '@jmstechnologiesinc/commons';
+
 import { localized } from '../Localization/Localization';
 import ScreenWrapper from '../ScreenWrapper';
 import { calendarDateText } from './utils';
@@ -77,6 +79,8 @@ const FormDriverInfo = ({
                 {...(readOnly ? null : { placeholder: localized('driverDateFormat') })}
                 value={readOnly && initialDateOfBirth !== undefined ? initialDateOfBirth : dateOfBirth}
                 {...(readOnly ? null : { keyboardType: 'numeric', maxLength: 10 })}
+                leadingIcon={MATERIAL_ICONS.calendar}
+                clearable
                 onChangeText={(text) => {
                     const date = calendarDateText(text);
                     setDateOfBirth(date);
